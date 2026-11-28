@@ -1,0 +1,123 @@
+/*
+ * XOYO Launcher (bản chỉnh sửa của ZalithLauncher2, GPL-3.0; xem NOTICE.md)
+ *
+ * Rust Edition: chạy Minecraft bằng engine Starling (MIT, xem NOTICE.md).
+ * Java Edition không đi qua file này.
+ *
+ * Starling tự làm mọi việc cài đặt trong lần mở đầu tiên (đăng nhập, tải file từ Mojang,
+ * chuẩn bị tài nguyên). XOYO chỉ kiểm tra điều kiện, mở GameActivity và nhận diện đã cài hay chưa.
+ */
+package com.movtery.zalithlauncher.rust
+
+import android.app.Activity
+import android.app.ActivityManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.StatFs
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.movtery.zalithlauncher.R
+import io.github.juanluci.starling.GameActivity
+import java.io.File
+
+object RustEdition {
+    /** Phiên bản Minecraft mà Starling ghim trong research-lock.json. Starling chỉ chạy đúng bản này. */
+    const val VERSION = "26.3"
+
+    const val EDITION_JAVA = "JAVA"
+    const val EDITION_RUST = "RUST"
+
+    /** Giá trị android.hardware.vulkan.version mà Starling yêu cầu: Vulkan 1.0.3. */
+    private const val VULKAN_MIN = 0x400003
+    private const val FREE_STORAGE_MIN = 2L * 1024 * 1024 * 1024
+    private const val RAM_RECOMMENDED = 4L * 1024 * 1024 * 1024
+    private const val NATIVE_LIB = "libhorizon_android.so"
+
+    /**
+     * Một điều kiện trên trang Rust Edition.
+     * [advisory] = chỉ khuyến nghị, không chặn việc cài.
+     */
+    data class Check(@StringRes val label: Int, val ok: Boolean, val advisory: Boolean = false)
+
+    /** Thư viện native có trong bản build này không (CI chép libhorizon_android.so vào jniLibs). */
+    fun isNativeLibPresent(context: Context): Boolean =
+        File(context.applicationInfo.nativeLibraryDir, NATIVE_LIB).isFile
+
+    /**
+     * Đã cài khi Starling đã hoàn tất cả hai bước: tải file Mojang (starling-files.json)
+     * và chuẩn bị tài nguyên (horizon-resources.json). Gốc dữ liệu là getFilesDir() của app.
+     */
+    fun isInstalled(context: Context): Boolean {
+        val root = context.filesDir
+        return File(root, "resources/horizon-resources.json").isFile &&
+            File(root, "minecraft/starling-files.json").isFile
+    }
+
+    fun checks(context: Context): List<Check> {
+        val pm = context.packageManager
+        val activityManager = context.getSystemService(ActivityManager::class.java)
+        val memory = ActivityManager.MemoryInfo().also { activityManager?.getMemoryInfo(it) }
+        val freeBytes = StatFs(context.filesDir.path).availableBytes
+        return listOf(
+            Check(R.string.rust_edition_check_abi, Build.SUPPORTED_ABIS.contains("arm64-v8a")),
+            Check(R.string.rust_edition_check_sdk, Build.VERSION.SDK_INT >= Build.VERSION_CODES.O),
+            Check(
+                R.string.rust_edition_check_vulkan,
+                pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VULKAN_MIN)
+            ),
+            Check(R.string.rust_edition_check_native, isNativeLibPresent(context)),
+            Check(R.string.rust_edition_check_storage, freeBytes >= FREE_STORAGE_MIN),
+            Check(R.string.rust_edition_check_ram, memory.totalMem >= RAM_RECOMMENDED, advisory = true),
+        )
+    }
+
+    /** Có thể bắt đầu cài: mọi điều kiện bắt buộc đều đạt. */
+    fun canInstall(checks: List<Check>): Boolean = checks.none { !it.advisory && !it.ok }
+
+    /**
+     * Mở Starling. Trả về false nếu không mở được (thiếu thư viện native hoặc không tìm thấy activity).
+     * Lần đầu, Starling tự hiện màn đăng nhập và tải; XOYO không chờ kết quả.
+     */
+    fun launch(context: Context): Boolean {
+        if (!isNativeLibPresent(context)) return false
+        val intent = Intent(context, GameActivity::class.java)
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+}
+
+/**
+ * Trạng thái đã cài Rust Edition, tính lại mỗi khi màn hình quay lại foreground
+ * (người dùng vừa thoát khỏi Starling sau khi cài xong).
+ */
+@Composable
+fun rememberRustInstalled(): Boolean {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeCount by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeCount++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return remember(resumeCount) { RustEdition.isInstalled(context) }
+}

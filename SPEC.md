@@ -128,11 +128,15 @@ Khác:
 
 Người duyệt đã đồng ý đổi build và native để tích hợp Starling thật (xem mục 7). Được sửa thêm đúng các mục sau:
 - `StarlingEngine/**`: mã Starling vendor từ `starling-client/starling`, nhánh `starling`, commit `0e5bb58` (MIT). Không sửa tay trong `crates/` hay `third_party/`. Muốn cập nhật thì vendor lại từ upstream.
-- `.github/workflows/xoyo-ci.yml`: thêm job `starling-native`. Không đổi job `build`.
-- `ZalithLauncher/build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml`: nối task build `libhorizon_android.so` qua cargo-ndk và nhóm Java của Starling.
-- `ZalithLauncher/src/main/AndroidManifest.xml`: khai báo NativeActivity của Starling.
+- `.github/workflows/xoyo-ci.yml`: thêm job `starling-native`. Job `build` chỉ thêm `needs: starling-native` và một bước tải artifact `libhorizon_android.so` vào `jniLibs` (để APK chứa engine). Xem mục 7, cần người duyệt xác nhận.
+- `ZalithLauncher/build.gradle.kts`: thêm `res.srcDirs("src/main/rust-res")` cho source set `main`. Không dùng cargo-ndk trong Gradle, vì build Starling quá lâu cho job `build` (60 phút).
+- `ZalithLauncher/proguard-rules.pro`: giữ nguyên lớp Java của Starling khi R8 chạy ở bản release.
+- `ZalithLauncher/src/main/AndroidManifest.xml`: khai báo GameActivity (NativeActivity của Starling), LauncherActivity, DiagnosticsActivity và WorkService. Không khai báo `uses-feature` Vulkan là bắt buộc, để không chặn cài XOYO trên thiết bị khác.
+- `ZalithLauncher/src/main/java/io/github/juanluci/starling/**`: nhóm Java của Starling (11 file, MIT), chép nguyên văn từ `packaging/android/java`. Bỏ `GameFolderProvider` và `UpdateProvider`, vì một mở thư mục game ra app Files của hệ thống, một là kênh cập nhật. Chỉ thêm một dòng import `com.movtery.zalithlauncher.R` vào hai file dùng tài nguyên app. **Không đổi tên package**: tên symbol JNI `Java_io_github_juanluci_starling_*` cố định trong Rust.
+- `ZalithLauncher/src/main/rust-res/**`: tài nguyên Android của Starling (`packaging/android/res`), kèm `values/starling_colors.xml` do XOYO tự định nghĩa (xem mục 7).
 - `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/**`: trang Rust Edition và cầu nối khởi chạy. Java Edition không đổi.
 - `NOTICE.md`: chỉ thêm mục mới cho Starling.
+- Không sao chép `libhorizon_android.so` của Hyper Launcher 3 (xem mục 7).
 
 ---
 
@@ -231,6 +235,7 @@ Lưu bằng MMKV. UI đọc bằng `LauncherSettings.<thuộc tính>.state` và 
 | `launcherLiquidGlass` | `launcherLiquidGlass` | Boolean | `false` |
 | `launcherCustomFontPath` | `launcherCustomFontPath` | String, đường dẫn file font trong `filesDir/fonts/` (rỗng = font mặc định) | `""` |
 | `launcherHomeOverviewHidden` | `launcherHomeOverviewHidden` | Boolean | `false` |
+| `launcherHomeEdition` | `launcherHomeEdition` | String: `JAVA` hoặc `RUST`. Chỉ có tác dụng khi Rust Edition đã cài | `JAVA` |
 | `videoBackgroundVolume` | `videoBackgroundVolume` | Int, 0..100 | `0` |
 | `backgroundBlur` | `backgroundBlur` | Int, 0..40 | `0` |
 | `backgroundBlurType` | `backgroundBlurType` | enum `BackgroundBlur` | `Background` |
@@ -339,6 +344,9 @@ Yêu cầu mới, ngày 2026-11-26 (chưa có người duyệt trả lời):
 - [2026-11-26] [A.I #2] đã làm thay bởi Claude theo yêu cầu người dùng (A.I #2 hết token): nạp plugin song song trong splash (`SplashActivity`); kiểm tra tài nguyên song song; nền riêng theo phiên bản (`Version.getBackgroundFile`, `BackgroundViewModel`, mục menu trên thẻ phiên bản); rail loại tải nối vào `navigateToDownload` (`DownloadScreen.kt`, `DownloadTypeRail.kt`). Chưa làm: chuyển trang bằng lò xo (`SwapClock` dùng độ trễ snap để tránh chồng lớp, cần thiết kế lại có kiểm chứng trên máy); bỏ `awaitEnterStart` ở `BaseScreen` (giờ chỉ Welcome và Unpacking còn dùng, giữ để không lệch timeline chuyển trang).
 
 - [2026-11-28] [Người duyệt] quyết định: (1) gỡ Liquid Island (trình phát nhạc, có ở PR #2) và giữ nguyên Liquid Glass; phần giao diện Liquid Island làm ảnh hưởng được khôi phục về trạng thái trước đó (commit `00089c3`, CI xanh). (2) duyệt đổi build và native để tích hợp Starling thật làm Rust Edition, phạm vi mục 2.5. lý do: yêu cầu của người dùng ngày 2026-11-28.
+- [2026-11-29] [A.I #2] cần [Người duyệt] xác nhận đổi build cho Rust Edition: (a) job `build` giờ chờ `starling-native` và nhúng `libhorizon_android.so` vào APK, nên APK có engine nhưng CI chậm hơn theo thời gian build Starling; (b) lối vào cài Rust Edition là mục "Cài Rust Edition" trong menu phiên bản của thẻ, chỉ hiện khi chưa cài, vì thẻ phải giữ nguyên khi chưa cài. Người chưa có phiên bản Java nào sẽ chưa thấy mục này, vì thẻ mở màn quản lý phiên bản; cần chọn lối khác nếu muốn; (c) lần mở đầu tiên do Starling tự làm (đăng nhập Microsoft, tải từ Mojang, chuẩn bị). Engine Starling không công bố API cài đặt cho Java, nên không có thanh tiến trình kiểu Hyper. lý do: yêu cầu của người dùng ngày 2026-11-29.
+- [2026-11-29] [A.I #2] đã làm: không sao chép `libhorizon_android.so` của Hyper Launcher 3 (blob 60 MB, nguồn không kiểm chứng được, mã Hyper là LGPL-3.0). Engine được build từ `StarlingEngine/` trong CI. Hàm cài của Hyper (`HorizonInstaller`) không có trong mã Starling, nên không dùng.
+- [2026-11-29] [A.I #2] cần [Người duyệt] chọn màu thật cho Rust Edition: mã Starling dùng `R.color.starling_*` nhưng bộ res của Starling không có các màu đó. XOYO tự định nghĩa bảng màu tối trung tính trong `rust-res/values/starling_colors.xml`. lý do: để build qua và trang Rust Edition đọc được.
 
 ---
 

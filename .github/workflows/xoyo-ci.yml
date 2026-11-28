@@ -22,6 +22,7 @@ jobs:
   build:
     name: Build và kiểm thử
     runs-on: ubuntu-latest
+    needs: starling-native
     timeout-minutes: 60
 
     steps:
@@ -74,6 +75,12 @@ jobs:
           else
             echo "Chưa có secret XOYO_KEYSTORE_BASE64: APK dùng khóa debug cố định trong repo."
           fi
+
+      - name: Tải libhorizon_android.so (Rust Edition) từ job starling-native
+        uses: actions/download-artifact@v4
+        with:
+          name: libhorizon_android-arm64-v8a
+          path: ZalithLauncher/src/main/jniLibs/arm64-v8a
 
       - name: Chạy unit test và build bản debug
         env:
