@@ -194,7 +194,7 @@ private fun MouseHotspotPreview(
             initialValue = 1f,
             targetValue = 0.5f,
             animationSpec = infiniteRepeatable(
-                animation = motionTween(1000, easing = LinearEasing),
+                animation = tween(1000, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse
             )
         )

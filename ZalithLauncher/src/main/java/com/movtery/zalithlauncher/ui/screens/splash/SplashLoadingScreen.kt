@@ -85,7 +85,7 @@ fun SplashLoadingScreen(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = motionTween(durationMillis = 2800, easing = LinearEasing),
+            animation = tween(durationMillis = 2800, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "SplashFloatOffset"
@@ -188,7 +188,7 @@ fun SplashLoadingScreen(
                                     initialValue = 0f,
                                     targetValue = 1f,
                                     animationSpec = infiniteRepeatable(
-                                        animation = motionTween(1100, easing = LinearEasing),
+                                        animation = tween(1100, easing = LinearEasing),
                                         repeatMode = RepeatMode.Restart
                                     ),
                                     label = "SplashIndeterminateOffset"
