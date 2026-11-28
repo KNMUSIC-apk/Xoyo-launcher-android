@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -131,7 +133,7 @@ fun <E: TitledNavKey> NavBackStack<E>.addIfEmpty(navKey: E) {
 fun rememberSwapTween(): FiniteAnimationSpec<Float> {
     val level = LauncherSettings.launcherAnimateSpeedLevel.state
     return remember(level) {
-        tween(durationMillis = SwapTimeline.time(SwapTimeline.CONTENT_BASE))
+        motionTween(durationMillis = SwapTimeline.time(SwapTimeline.CONTENT_BASE))
     }
 }
 

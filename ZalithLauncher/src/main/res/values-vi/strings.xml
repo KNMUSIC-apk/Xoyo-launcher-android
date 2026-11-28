@@ -1747,6 +1747,11 @@
     <string name="diag_no_issues">Không phát hiện vấn đề đã biết trong log gần nhất.</string>
     <string name="settings_launcher_reduced_motion_title">Giảm chuyển động</string>
     <string name="settings_launcher_reduced_motion_summary">Tắt hiệu ứng đổi kích thước và màu của sidebar. Hữu ích trên máy yếu.</string>
+    <string name="settings_launcher_animation_quality_title">Chất lượng chuyển động</string>
+    <string name="animation_quality_auto">Tự động</string>
+    <string name="animation_quality_high">Cao</string>
+    <string name="animation_quality_balanced">Cân bằng</string>
+    <string name="animation_quality_performance">Hiệu năng</string>
 
     <!-- XOYO: server hub -->
     <string name="hub_server_intro">Chỉ hiện các máy chủ bạn đã thêm. Trạng thái lấy từ ping thật tới từng máy chủ, không có dữ liệu mẫu.</string>

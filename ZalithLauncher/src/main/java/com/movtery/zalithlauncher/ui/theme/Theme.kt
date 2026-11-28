@@ -621,6 +621,19 @@ fun ZalithLauncherTheme(
 
     val context = LocalContext.current
 
+    // XOYO: hệ số chuyển động cho motionTween(): chất lượng, giảm chuyển động và trạng thái máy
+    val motionQuality = LauncherSettings.launcherAnimationQuality.state
+    val reducedMotion = LauncherSettings.launcherReducedMotion.state
+    val motionSpec = remember(motionQuality, reducedMotion) {
+        MotionSpec.resolve(
+            quality = motionQuality,
+            reducedSetting = reducedMotion,
+            systemAnimationsOff = isSystemAnimationOff(context),
+            lowRam = isLowRamDevice(context),
+        )
+    }
+    androidx.compose.runtime.SideEffect { MotionPrefs.spec = motionSpec }
+
     val targetColorScheme = remember(darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle) {
         when {
             dynamicColor && colorTheme == ColorThemeType.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {

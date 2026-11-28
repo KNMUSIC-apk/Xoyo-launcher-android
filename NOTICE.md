@@ -107,6 +107,6 @@ Các thư viện và thành phần native đi kèm (thư mục `libs/`, `ZalithL
 
 - `StarlingEngine/`: mã engine Rust của Starling (https://github.com/starling-client/starling, nhánh `starling`, commit `0e5bb58`), giấy phép MIT. Xem `StarlingEngine/LICENSE` và `StarlingEngine/THIRD_PARTY_NOTICES.md`. Dự án này không đóng gói mã hay tài nguyên Minecraft; người chơi tự có file game của họ.
 - Các fork đi kèm trong `StarlingEngine/third_party/`: wgpu-hal, winit, android-activity, naga, libmimalloc-sys. Giấy phép và ghi chú nằm trong `StarlingEngine/THIRD_PARTY_NOTICES.md`.
-- `ZalithLauncher/src/main/java/io/github/juanluci/starling/`: nhóm Java của Starling (`packaging/android/java`, MIT), chép nguyên văn trừ hai provider không dùng (`GameFolderProvider`, `UpdateProvider`) và một dòng import `com.movtery.zalithlauncher.R`.
+- `ZalithLauncher/src/main/java/io/github/juanluci/starling/`: nhóm Java của Starling (`packaging/android/java`, MIT), chép nguyên văn trừ `GameFolderProvider` (không dùng trong XOYO), và thêm một dòng import `com.movtery.zalithlauncher.R` ở hai file dùng tài nguyên.
 - `ZalithLauncher/src/main/rust-res/`: tài nguyên Android của Starling (`packaging/android/res`, MIT). File `values/starling_colors.xml` do XOYO tự định nghĩa.
 - `libhorizon_android.so` của Hyper Launcher 3 không được dùng. Mã Hyper (LGPL-3.0) không được sao chép vào dự án này.

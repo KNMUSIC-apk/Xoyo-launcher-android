@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.control
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -183,7 +185,7 @@ fun BoxScope.MinecraftHotbar(
                 if (isInitialized) {
                     hotbarUpdateAnim.snapTo(0.5f)
                     delay(1000L.milliseconds)
-                    hotbarUpdateAnim.animateTo(0f, tween(800))
+                    hotbarUpdateAnim.animateTo(0f, motionTween(800))
                 } else {
                     isInitialized = true
                 }

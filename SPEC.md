@@ -132,7 +132,7 @@ Người duyệt đã đồng ý đổi build và native để tích hợp Starl
 - `ZalithLauncher/build.gradle.kts`: thêm `res.srcDirs("src/main/rust-res")` cho source set `main`. Không dùng cargo-ndk trong Gradle, vì build Starling quá lâu cho job `build` (60 phút).
 - `ZalithLauncher/proguard-rules.pro`: giữ nguyên lớp Java của Starling khi R8 chạy ở bản release.
 - `ZalithLauncher/src/main/AndroidManifest.xml`: khai báo GameActivity (NativeActivity của Starling), LauncherActivity, DiagnosticsActivity và WorkService. Không khai báo `uses-feature` Vulkan là bắt buộc, để không chặn cài XOYO trên thiết bị khác.
-- `ZalithLauncher/src/main/java/io/github/juanluci/starling/**`: nhóm Java của Starling (11 file, MIT), chép nguyên văn từ `packaging/android/java`. Bỏ `GameFolderProvider` và `UpdateProvider`, vì một mở thư mục game ra app Files của hệ thống, một là kênh cập nhật. Chỉ thêm một dòng import `com.movtery.zalithlauncher.R` vào hai file dùng tài nguyên app. **Không đổi tên package**: tên symbol JNI `Java_io_github_juanluci_starling_*` cố định trong Rust.
+- `ZalithLauncher/src/main/java/io/github/juanluci/starling/**`: nhóm Java của Starling (12 file, MIT), chép nguyên văn từ `packaging/android/java`. Bỏ `GameFolderProvider`, vì nó mở thư mục game ra app Files của hệ thống. Giữ `UpdateProvider` (không export) vì `installUpdate` của `StarlingActivity` dùng nó. Chỉ thêm một dòng import `com.movtery.zalithlauncher.R` vào hai file dùng tài nguyên app. **Không đổi tên package**: tên symbol JNI `Java_io_github_juanluci_starling_*` cố định trong Rust.
 - `ZalithLauncher/src/main/rust-res/**`: tài nguyên Android của Starling (`packaging/android/res`), kèm `values/starling_colors.xml` do XOYO tự định nghĩa (xem mục 7).
 - `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/**`: trang Rust Edition và cầu nối khởi chạy. Java Edition không đổi.
 - `NOTICE.md`: chỉ thêm mục mới cho Starling.
@@ -228,6 +228,7 @@ Lưu bằng MMKV. UI đọc bằng `LauncherSettings.<thuộc tính>.state` và 
 | `launcherTaskMenuExpanded` | `launcherTaskMenuExpanded` | Boolean | `true` |
 | `launcherSidebarExpanded` | `launcherSidebarExpanded` | Boolean | `true` |
 | `launcherReducedMotion` | `launcherReducedMotion` | Boolean | `false` |
+| `launcherAnimationQuality` | `launcherAnimationQuality` | enum `AnimationQuality`: `AUTO`, `HIGH`, `BALANCED`, `PERFORMANCE`. Hệ số 1.0, 0.7, 0.4; AUTO chọn BALANCED khi máy RAM thấp | `AUTO` |
 | `launcherQuickActions` | `launcherQuickActions` | String, danh sách CSV | `CREATE_PROFILE,MANAGE_VERSIONS,INSTALL_MODS,INSTALL_SHADERS,INSTALL_RESOURCE_PACKS,MANAGE_WORLDS,PERFORMANCE,OPEN_GAME_FOLDER` |
 | `performanceCustomPresets` | `performanceCustomPresets` | String, JSON | `[]` |
 | `launcherBackgroundOpacity` | `launcherBackgroundOpacity` | Int, 20..100 | `80` |

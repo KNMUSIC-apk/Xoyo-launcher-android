@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.filemanager.ui
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -255,7 +257,7 @@ fun FileManagerRootScreen(
                                 onExit()
                             }
                             if (gestureAlpha.value < 1f) {
-                                gestureAlpha.animateTo(1f, tween(FmAnimations.FADE_IN_MS))
+                                gestureAlpha.animateTo(1f, motionTween(FmAnimations.FADE_IN_MS))
                             }
                         } catch (e: CancellationException) {
                             // 手势取消：onBack 协程已被取消，须在 NonCancellable 中执行回弹动画

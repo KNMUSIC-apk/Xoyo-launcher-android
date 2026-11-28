@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -96,7 +98,7 @@ fun Modifier.imePanRoot(): Modifier = composed {
 
     val offsetY by animateFloatAsState(
         targetValue = state.panOffsetY(imeHeightPx).toFloat(),
-        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+        animationSpec = motionTween(durationMillis = 150, easing = FastOutSlowInEasing),
         label = "imePanOffset"
     )
 

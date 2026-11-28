@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -179,7 +181,7 @@ private class MarqueeModifierNode(
                     offset.snapTo(0f)
                     offset.animateTo(
                         targetValue = maxScroll,
-                        animationSpec = tween(
+                        animationSpec = motionTween(
                             durationMillis = (maxScroll / velocityPxPerMs).roundToInt().coerceAtLeast(1),
                             easing = LinearEasing
                         )

@@ -4,6 +4,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -750,7 +752,7 @@ private fun SheetGroupHeader(
     }
     val chevronRotation by animateFloatAsState(
         targetValue = if (open) 180f else 0f,
-        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 180),
+        animationSpec = if (reducedMotion) snap() else motionTween(durationMillis = 180),
         label = "sheetGroupChevron"
     )
     Row(

@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.splash
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -204,13 +206,13 @@ private fun Modifier.welcomeEntrance(
     val slideProgress = swapAnimateProgressAsState(
         isVisible = isVisible && enter,
         animationSpec = if (isVisible) {
-            tween(
+            motionTween(
                 durationMillis = durationMillis,
                 delayMillis = delayMillis,
                 easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
             )
         } else {
-            tween(
+            motionTween(
                 durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ITEM),
                 easing = LinearEasing
             )
@@ -219,13 +221,13 @@ private fun Modifier.welcomeEntrance(
     val opacity = swapAnimateAlphaProgressAsState(
         isVisible = isVisible && enter,
         animationSpec = if (isVisible) {
-            tween(
+            motionTween(
                 durationMillis = 800,
                 delayMillis = delayMillis,
                 easing = LinearEasing
             )
         } else {
-            tween(
+            motionTween(
                 durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ALPHA),
                 easing = LinearEasing
             )

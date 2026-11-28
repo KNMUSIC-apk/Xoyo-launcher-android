@@ -4,6 +4,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.splash
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -83,7 +85,7 @@ fun SplashLoadingScreen(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = LinearEasing),
+            animation = motionTween(durationMillis = 2800, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "SplashFloatOffset"
@@ -92,7 +94,7 @@ fun SplashLoadingScreen(
     val rawProgress = state.progress
     val animatedProgress by animateFloatAsState(
         targetValue = (rawProgress ?: 0f).coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
+        animationSpec = motionTween(durationMillis = 500, easing = FastOutSlowInEasing),
         label = "SplashProgress"
     )
     val percent = (animatedProgress * 100).roundToInt()
@@ -186,7 +188,7 @@ fun SplashLoadingScreen(
                                     initialValue = 0f,
                                     targetValue = 1f,
                                     animationSpec = infiniteRepeatable(
-                                        animation = tween(1100, easing = LinearEasing),
+                                        animation = motionTween(1100, easing = LinearEasing),
                                         repeatMode = RepeatMode.Restart
                                     ),
                                     label = "SplashIndeterminateOffset"

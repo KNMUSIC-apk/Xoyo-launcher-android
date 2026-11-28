@@ -100,6 +100,14 @@ object LauncherSettings : SettingsRegistry() {
     val launcherReducedMotion = boolSetting("launcherReducedMotion", false)
 
     /**
+     * XOYO: chất lượng chuyển động. AUTO chọn theo máy (máy RAM thấp dùng Cân bằng).
+     */
+    val launcherAnimationQuality = enumSetting(
+        "launcherAnimationQuality",
+        com.movtery.zalithlauncher.ui.theme.AnimationQuality.AUTO
+    )
+
+    /**
      * XOYO：các bộ cấu hình tối ưu do người dùng lưu (JSON)
      */
     val performanceCustomPresets = stringSetting("performanceCustomPresets", "[]")

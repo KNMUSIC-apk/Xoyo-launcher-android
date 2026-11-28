@@ -3269,6 +3269,11 @@
     <string name="diag_no_issues">No known problems in the latest log.</string>
     <string name="settings_launcher_reduced_motion_title">Reduce motion</string>
     <string name="settings_launcher_reduced_motion_summary">Turn off the sidebar width and colour animations. Helpful on slower devices.</string>
+    <string name="settings_launcher_animation_quality_title">Animation quality</string>
+    <string name="animation_quality_auto">Auto</string>
+    <string name="animation_quality_high">High</string>
+    <string name="animation_quality_balanced">Balanced</string>
+    <string name="animation_quality_performance">Performance</string>
 
     <!-- XOYO: server hub -->
     <string name="hub_server_intro">Only servers you added are shown. Status comes from real pings to each server, never from sample data.</string>

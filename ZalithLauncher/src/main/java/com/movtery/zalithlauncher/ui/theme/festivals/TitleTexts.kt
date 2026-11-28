@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.theme.festivals
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -55,8 +57,8 @@ fun FestivalTitleText(
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                scale.animateTo(1.1f, tween(durationMillis = 200, easing = LinearEasing))
-                scale.animateTo(1f, tween(durationMillis = 200, easing = LinearEasing))
+                scale.animateTo(1.1f, motionTween(durationMillis = 200, easing = LinearEasing))
+                scale.animateTo(1f, motionTween(durationMillis = 200, easing = LinearEasing))
             }
         }
     }

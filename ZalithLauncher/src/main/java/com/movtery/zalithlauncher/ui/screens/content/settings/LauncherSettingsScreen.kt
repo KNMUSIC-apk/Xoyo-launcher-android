@@ -258,6 +258,15 @@ fun LauncherSettingsScreen(
                         summary = stringResource(R.string.settings_launcher_full_screen_summary)
                     )
 
+                    ListSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = LauncherSettings.launcherAnimationQuality,
+                        items = com.movtery.zalithlauncher.ui.theme.AnimationQuality.entries,
+                        title = stringResource(R.string.settings_launcher_animation_quality_title),
+                        getItemText = { stringResource(it.textRes) }
+                    )
+
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Bottom,

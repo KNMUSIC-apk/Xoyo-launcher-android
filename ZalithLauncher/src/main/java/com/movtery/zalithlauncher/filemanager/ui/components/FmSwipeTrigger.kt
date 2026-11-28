@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.filemanager.ui.components
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -90,13 +92,13 @@ fun Modifier.fmSwipeTrigger(
                     val reached = abs(state.offsetX.value) >= state.triggerPx
                     scope.launch {
                         if (reached && triggerable) onTriggered()
-                        state.offsetX.animateTo(0f, tween(FmAnimations.SWIPE_BACK_MS))
+                        state.offsetX.animateTo(0f, motionTween(FmAnimations.SWIPE_BACK_MS))
                         state.isDragging = false
                     }
                 },
                 onDragCancel = {
                     scope.launch {
-                        state.offsetX.animateTo(0f, tween(FmAnimations.SWIPE_BACK_MS))
+                        state.offsetX.animateTo(0f, motionTween(FmAnimations.SWIPE_BACK_MS))
                         state.isDragging = false
                     }
                 }

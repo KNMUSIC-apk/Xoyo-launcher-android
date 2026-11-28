@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.utils.animation
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 
@@ -36,14 +38,14 @@ fun <E> getAnimateTween(
 fun <E> getAnimateTween(
     durationMillis: Int,
     delayMillis: Int = 0
-): FiniteAnimationSpec<E> = tween(
+): FiniteAnimationSpec<E> = motionTween(
     durationMillis = durationMillis,
     delayMillis = delayMillis
 )
 
 fun <E> getEnterTween(
     delayMillis: Int = 0
-): FiniteAnimationSpec<E> = tween(
+): FiniteAnimationSpec<E> = motionTween(
     durationMillis = getAnimateSpeed(),
     delayMillis = delayMillis,
     easing = EnterTranslateEasing

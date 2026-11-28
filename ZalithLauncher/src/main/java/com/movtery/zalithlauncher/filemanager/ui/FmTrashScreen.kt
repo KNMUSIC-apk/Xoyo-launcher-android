@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.filemanager.ui
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -286,8 +288,8 @@ private fun TrashContent(
         AnimatedContent(
             targetState = contentState,
             transitionSpec = {
-                fadeIn(tween(FmAnimations.FADE_IN_MS)) togetherWith
-                    fadeOut(tween(FmAnimations.FADE_OUT_MS))
+                fadeIn(motionTween(FmAnimations.FADE_IN_MS)) togetherWith
+                    fadeOut(motionTween(FmAnimations.FADE_OUT_MS))
             },
             label = "fm-trash-content"
         ) { items ->

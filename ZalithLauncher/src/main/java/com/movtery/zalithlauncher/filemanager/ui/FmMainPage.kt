@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.filemanager.ui
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -300,8 +302,8 @@ private fun MainContent(
         AnimatedContent(
             targetState = contentState,
             transitionSpec = {
-                fadeIn(tween(FmAnimations.FADE_IN_MS)) togetherWith
-                    fadeOut(tween(FmAnimations.FADE_OUT_MS))
+                fadeIn(motionTween(FmAnimations.FADE_IN_MS)) togetherWith
+                    fadeOut(motionTween(FmAnimations.FADE_OUT_MS))
             },
             label = "fm-content"
         ) { state ->

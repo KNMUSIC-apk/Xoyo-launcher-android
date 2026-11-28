@@ -4,6 +4,8 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.theme.motionTween
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -107,7 +109,7 @@ fun ShootingStarsOverlay(
     val progress by animateFloatAsState(
         targetValue = if (state.active) 1f else 0f,
         animationSpec = if (state.active) {
-            tween(durationMillis = STAR_DURATION_MS.toInt(), easing = LinearEasing)
+            motionTween(durationMillis = STAR_DURATION_MS.toInt(), easing = LinearEasing)
         } else {
             snap()
         },
