@@ -137,6 +137,10 @@ Người duyệt đã đồng ý đổi build và native để tích hợp Starl
 - `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/**`: trang Rust Edition và cầu nối khởi chạy. Java Edition không đổi.
 - `NOTICE.md`: chỉ thêm mục mới cho Starling.
 - Không sao chép `libhorizon_android.so` của Hyper Launcher 3 (xem mục 7).
+- Bộ chuẩn bị và Java launcher (người duyệt đã nói "Làm all", ngày 2026-11-29). Vendor thêm từ cùng commit upstream `97dd365` (các file đã kiểm tra khớp với bản vendor): `StarlingEngine/mods/horizon/src/test/java/**` (405 file Java gốc của exporter, bắt buộc để `compile-exporters` chạy), `StarlingEngine/tools/build_android_exporters.py`, `StarlingEngine/packaging/android/native/java_launcher.c`. Jar Minecraft 26.3 được tải từ Mojang lúc CI build, kiểm tra bằng SHA-1 ghim trong `research-lock.json`. Không commit file nhị phân, không commit file game.
+- CI: job `starling-kit` (JDK 25, Rust 1.99.1, NDK 28.2) build `prepare-kit.zip` bằng `.github/scripts/make_prepare_kit.py` và `libstarling_java.so`, `libstarling_javac.so`, `libc++_shared.so` bằng clang của NDK. Job `build` chờ thêm `starling-kit`, chép kit vào `assets/` và `.so` vào `jniLibs/arm64-v8a/`, rồi kiểm tra trong APK. Không đổi lệnh Gradle.
+- Engine, sửa tay (người duyệt đã duyệt ngày 2026-11-28, "Duyệt sửa engine, làm kiểu Hyper"): `StarlingEngine/crates/horizon-client/src/android_lib.rs` và `preparer.rs`, để cài chạy được từ XOYO không cần NativeActivity, có tiến trình. Các file khác trong `crates/` và `third_party/` vẫn không sửa tay.
+- Kotlin: `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/` (cầu nối cài, dialog tiến trình).
 
 ---
 
