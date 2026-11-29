@@ -292,7 +292,9 @@ private fun SelectGameVersionContent(
             )
         }
         PullToRefreshLayout(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             isRefreshing = false,
             enabled = viewModel.versionState !is VersionState.Loading,
             onRefresh = { viewModel.refresh(true) }
