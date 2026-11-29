@@ -128,6 +128,13 @@ jobs:
             "${BT}apksigner" verify --verbose --print-certs "$f"
             echo "-- Thông tin gói (aapt2):"
             "${BT}aapt2" dump badging "$f" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)"
+            # Engine Starling phải nằm trong APK: .so của NativeActivity và lớp GameActivity trong dex.
+            # Ghi ra file trước khi grep để không có SIGPIPE khi pipefail bật.
+            unzip -Z1 "$f" > "$RUNNER_TEMP/entries.txt"
+            grep -qx 'lib/arm64-v8a/libhorizon_android.so' "$RUNNER_TEMP/entries.txt" || { echo "::error::APK thiếu lib/arm64-v8a/libhorizon_android.so"; exit 1; }
+            unzip -p "$f" 'classes*.dex' > "$RUNNER_TEMP/dex.bin"
+            grep -a -q 'Lio/github/juanluci/starling/GameActivity;' "$RUNNER_TEMP/dex.bin" || { echo "::error::APK thiếu GameActivity của Starling"; exit 1; }
+            echo "-- Engine Starling: có libhorizon_android.so và GameActivity."
           done
 
       - name: Lưu báo cáo kiểm thử khi lỗi
