@@ -3395,7 +3395,11 @@
     <string name="rust_install_keep_open">Keep the app open until setup finishes.</string>
     <string name="rust_install_close">Close</string>
     <string name="rust_edition_credit">Engine: Starling (MIT). See NOTICE.md.</string>
-    <string name="rust_edition_menu_install">Install Rust Edition</string>
+    <string name="rust_edition_card_title">Minecraft Rust Edition %1$s</string>
+    <string name="rust_edition_card_installed">Installed. Tap Open to play.</string>
+    <string name="rust_edition_card_not_installed">Not installed. Downloads and prepares on this device. Needs internet, done once.</string>
+    <string name="rust_edition_card_install">Download</string>
+    <string name="rust_edition_card_open">Open</string>
     <string name="rust_edition_version_title">Minecraft %1$s</string>
     <string name="rust_edition_version_summary">Starling engine · arm64</string>
 </resources>

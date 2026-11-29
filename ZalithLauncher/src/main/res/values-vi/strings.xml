@@ -1873,7 +1873,11 @@
     <string name="rust_install_keep_open">Giữ app mở cho đến khi cài xong.</string>
     <string name="rust_install_close">Đóng</string>
     <string name="rust_edition_credit">Engine: Starling (giấy phép MIT). Xem NOTICE.md.</string>
-    <string name="rust_edition_menu_install">Cài Rust Edition</string>
+    <string name="rust_edition_card_title">Minecraft Rust Edition %1$s</string>
+    <string name="rust_edition_card_installed">Đã cài. Bấm Mở để chơi.</string>
+    <string name="rust_edition_card_not_installed">Chưa cài. Tải và chuẩn bị trên máy, cần mạng và chỉ làm một lần.</string>
+    <string name="rust_edition_card_install">Tải về</string>
+    <string name="rust_edition_card_open">Mở</string>
     <string name="rust_edition_version_title">Minecraft %1$s</string>
     <string name="rust_edition_version_summary">Engine Starling · arm64</string>
 </resources>

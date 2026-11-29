@@ -99,6 +99,7 @@ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.rust.RustEditionDownloadCard
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.classes.Quadruple
 import com.movtery.zalithlauncher.utils.formatDate
@@ -248,7 +249,8 @@ fun SelectGameVersionScreen(
                 isVisible = isVisible,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
-                onVersionSelect = onVersionSelect
+                onVersionSelect = onVersionSelect,
+                showRustEdition = true
             )
         }
 
@@ -262,7 +264,8 @@ fun SelectGameVersionScreen(
                 isVisible = isVisible,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
-                onVersionSelect = onVersionSelect
+                onVersionSelect = onVersionSelect,
+                showRustEdition = false
             )
         }
     }
@@ -273,7 +276,8 @@ private fun SelectGameVersionContent(
     isVisible: Boolean,
     viewModel: VersionsViewModel,
     eventViewModel: EventViewModel,
-    onVersionSelect: (MinecraftVersion) -> Unit
+    onVersionSelect: (MinecraftVersion) -> Unit,
+    showRustEdition: Boolean
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
@@ -282,8 +286,13 @@ private fun SelectGameVersionContent(
             .fillMaxSize()
             .animated(ctx)
     ) {
+        if (showRustEdition) {
+            RustEditionDownloadCard(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        }
         PullToRefreshLayout(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.weight(1f),
             isRefreshing = false,
             enabled = viewModel.versionState !is VersionState.Loading,
             onRefresh = { viewModel.refresh(true) }

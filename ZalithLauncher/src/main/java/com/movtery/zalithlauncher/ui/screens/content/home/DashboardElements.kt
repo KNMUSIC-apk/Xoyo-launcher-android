@@ -240,20 +240,6 @@ private fun VersionLaunchCard(
                             }
                         )
                     }
-                    if (!rustInstalled) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.rust_edition_menu_install),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            },
-                            onClick = {
-                                showList = false
-                                onOpenRust()
-                            }
-                        )
-                    }
                 }
             }
 
