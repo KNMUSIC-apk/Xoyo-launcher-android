@@ -362,6 +362,54 @@ extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInstaller_nativeStar
     }
 }
 
+/// `RustInput.token(token, down)`: a binding of XOYO's control layout held or released
+/// (com.movtery.zalithlauncher.rust.RustInput).
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInput_token(
+    mut env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    token: jni::objects::JString,
+    down: jni::sys::jboolean,
+) {
+    if let Ok(token) = env.get_string(&token) {
+        horizon_client::xoyo_input::push(horizon_client::xoyo_input::Event::Token(
+            String::from(token),
+            down != 0,
+        ));
+    }
+}
+
+/// `RustInput.look(dx, dy)`: a camera drag on XOYO's control layout, in screen pixels.
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInput_look(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    dx: f32,
+    dy: f32,
+) {
+    horizon_client::xoyo_input::push(horizon_client::xoyo_input::Event::Look(dx, dy));
+}
+
+/// `RustInput.fps(on)`: the launcher's in-game switch for the FPS overlay.
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInput_fps(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    on: jni::sys::jboolean,
+) {
+    horizon_client::xoyo_input::push(horizon_client::xoyo_input::Event::Fps(on != 0));
+}
+
+/// `RustInput.overlay(on)`: XOYO's control window is up, or the player took it away.
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInput_overlay(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    on: jni::sys::jboolean,
+) {
+    horizon_client::xoyo_input::set_overlay(on != 0);
+}
+
 /// `RustInstaller.nativeStatus()`: where the install is (see `xoyo_install`).
 #[unsafe(no_mangle)]
 extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInstaller_nativeStatus(

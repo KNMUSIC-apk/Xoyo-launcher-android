@@ -286,6 +286,10 @@ public class StarlingActivity extends NativeActivity {
         super.onResume();
         displayPreferences.listen(true);
         displayPreferences.layout();
+        // XOYO: the launcher's own control layout, in a window over this one (SPEC mục 2.5).
+        // Posted: the activity's window has a token only after onResume returns.
+        getWindow().getDecorView().post(
+                () -> com.movtery.zalithlauncher.rust.RustControlOverlay.install(this));
     }
 
     @Override

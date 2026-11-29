@@ -26,3 +26,5 @@ pub mod game;
 pub mod diagnostics;
 pub mod orb_limits;
 pub mod performance;
+// XOYO's control overlay's input (android_lib.rs, game/starling/mobile_controls): not the agent's.
+pub mod xoyo_input;

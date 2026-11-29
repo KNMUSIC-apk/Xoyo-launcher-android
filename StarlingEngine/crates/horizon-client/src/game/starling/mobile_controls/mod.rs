@@ -96,7 +96,9 @@ impl Game<'_> {
                 })
     }
     pub(in crate::game) fn mobile_controls_enabled(&self) -> bool {
-        cfg!(target_os = "android")
+        // XOYO's own control window takes the touches while it is up: Starling's controls, drawn
+        // under it, would answer a touch the player never gave them.
+        cfg!(target_os = "android") && !horizon_client::xoyo_input::overlay()
     }
     pub(in crate::game) fn mobile_pad_end(&mut self, released: bool) {
         if released {
@@ -367,6 +369,10 @@ impl Game<'_> {
     }
     pub(in crate::game) fn mobile_draw(&self, b: &mut HudBatch) {
         use horizon_client::android_control_ui as ui;
+        // The launcher draws the controls in its own window over this one (xoyo_input).
+        if horizon_client::xoyo_input::overlay() {
+            return;
+        }
         if !self.has_touch()
             && !self.settings.keypad.enabled
             && self.mobile.controls.editor.is_none()
@@ -813,6 +819,35 @@ impl Game<'_> {
     pub(super) fn android_custom_events(&mut self) {
         for (name, down) in self.mobile.controls.key_events() {
             self.android_custom_token_edge(&name, down);
+        }
+    }
+
+    /// What XOYO's control window sent since the last frame (xoyo_input), taken up as Starling's
+    /// own touch controls would: the same tokens, the same look curve, the same FPS overlay.
+    pub(in crate::game) fn xoyo_input(&mut self) {
+        for event in horizon_client::xoyo_input::take() {
+            match event {
+                horizon_client::xoyo_input::Event::Token(token, down) => {
+                    self.android_custom_token_edge(&token, down);
+                }
+                horizon_client::xoyo_input::Event::Look(dx, dy) => {
+                    // The launcher sends pixels and cannot know the game's surface size, so the
+                    // turn uses the thumb curve of `camera_delta_with_mouse` against a
+                    // 1080p-class surface.
+                    // shortcut: fixed pixel reference, tune it if a device turns too fast or slow.
+                    let m = self.settings.sensitivity.clamp(0.0, 1.0) as f64;
+                    let ss = m * 0.6 + 0.2;
+                    let scale = (ss * ss * ss * 8.0).max(0.15) * 1.75 * 0.15;
+                    self.turn_player(dx as f64 * scale, dy as f64 * scale);
+                }
+                horizon_client::xoyo_input::Event::Fps(on) => {
+                    self.settings.horizon.overlay = if on {
+                        horizon_client::graphics::Overlay::Fps
+                    } else {
+                        horizon_client::graphics::Overlay::Off
+                    };
+                }
+            }
         }
     }
 

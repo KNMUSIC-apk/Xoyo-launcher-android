@@ -8196,6 +8196,10 @@ impl Game<'_> {
         Ok(rendered)
     }
     fn render_frame(&mut self) -> Result<bool> {
+        // XOYO's control window (xoyo_input) draws the touch controls; the game takes what the
+        // player pressed there once a frame.
+        #[cfg(target_os = "android")]
+        self.xoyo_input();
         self.render_with(|renderer, frame| {
             horizon_client::spans::time("renderer", || renderer.render(frame))
         })
