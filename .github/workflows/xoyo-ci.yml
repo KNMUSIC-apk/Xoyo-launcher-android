@@ -92,7 +92,8 @@ jobs:
         run: |
           mkdir -p ZalithLauncher/src/main/assets ZalithLauncher/src/main/jniLibs/arm64-v8a
           cp starling-kit/prepare-kit.zip starling-kit/lowbudget.zip ZalithLauncher/src/main/assets/
-          cp starling-kit/libstarling_java.so starling-kit/libstarling_javac.so starling-kit/libc++_shared.so ZalithLauncher/src/main/jniLibs/arm64-v8a/
+          cp starling-kit/libstarling_java.so starling-kit/libstarling_javac.so ZalithLauncher/src/main/jniLibs/arm64-v8a/
+          # libc++_shared.so đã có trong APK từ CMake của app; copy thêm sẽ trùng (mergeDebugNativeLibs lỗi).
 
       - name: Chạy unit test và build bản debug
         env:
@@ -300,7 +301,6 @@ jobs:
           SRC=StarlingEngine/packaging/android/native/java_launcher.c
           "$BIN/aarch64-linux-android26-clang" -O2 -fPIE -pie -Wall -Werror -Wl,-z,max-page-size=16384 -o starling-kit/libstarling_java.so "$SRC" -ldl
           "$BIN/aarch64-linux-android26-clang" -O2 -fPIE -pie -Wall -Werror -DJAVAC -Wl,-z,max-page-size=16384 -o starling-kit/libstarling_javac.so "$SRC" -ldl
-          cp "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" starling-kit/
           ls -l starling-kit
 
       - name: Đưa kit và Java launcher lên làm artifact
