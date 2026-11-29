@@ -4,8 +4,8 @@
  * Rust Edition: chạy Minecraft bằng engine Starling (MIT, xem NOTICE.md).
  * Java Edition không đi qua file này.
  *
- * Starling tự làm mọi việc cài đặt trong lần mở đầu tiên (đăng nhập, tải file từ Mojang,
- * chuẩn bị tài nguyên). XOYO chỉ kiểm tra điều kiện, mở GameActivity và nhận diện đã cài hay chưa.
+ * XOYO cài trong app (RustInstaller, RustInstallDialog: file từ Mojang, rồi tài nguyên, cùng
+ * đường đi với màn cài của Starling). Mở game là GameActivity của Starling.
  */
 package com.movtery.zalithlauncher.rust
 
@@ -57,13 +57,17 @@ object RustEdition {
 
     /**
      * Đã cài khi Starling đã hoàn tất cả hai bước: tải file Mojang (starling-files.json)
-     * và chuẩn bị tài nguyên (horizon-resources.json). Gốc dữ liệu là getFilesDir() của app.
+     * và chuẩn bị tài nguyên. Gốc là getFilesDir(): tài nguyên ở .local/horizon-client/<VERSION>
+     * (resources_in trong preparer.rs, khi game chạy trong thư mục riêng của app).
      */
     fun isInstalled(context: Context): Boolean {
         val root = context.filesDir
-        return File(root, "resources/horizon-resources.json").isFile &&
+        return File(root, ".local/horizon-client/$VERSION/horizon-resources.json").isFile &&
             File(root, "minecraft/starling-files.json").isFile
     }
+
+    /** Tăng sau mỗi lần cài xong trong app, để thẻ phiên bản đọc lại trạng thái. */
+    val installTick = mutableIntStateOf(0)
 
     fun checks(context: Context): List<Check> {
         val pm = context.packageManager
@@ -119,5 +123,6 @@ fun rememberRustInstalled(): Boolean {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    return remember(resumeCount) { RustEdition.isInstalled(context) }
+    val tick = RustEdition.installTick.intValue
+    return remember(resumeCount, tick) { RustEdition.isInstalled(context) }
 }

@@ -30,6 +30,7 @@ fun RustEditionDialog(onDismiss: () -> Unit) {
     val checks = remember(installed) { RustEdition.checks(context) }
     val canInstall = RustEdition.canInstall(checks)
     var startFailed by remember { mutableStateOf(false) }
+    var installing by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -88,7 +89,9 @@ fun RustEditionDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 enabled = installed || canInstall,
-                onClick = { startFailed = !RustEdition.launch(context) }
+                onClick = {
+                    if (installed) startFailed = !RustEdition.launch(context) else installing = true
+                }
             ) {
                 Text(
                     stringResource(
@@ -103,4 +106,11 @@ fun RustEditionDialog(onDismiss: () -> Unit) {
             }
         }
     )
+
+    if (installing) {
+        RustInstallDialog(onClose = { ok ->
+            installing = false
+            if (ok) RustEdition.installTick.intValue++
+        })
+    }
 }
