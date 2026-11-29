@@ -142,6 +142,13 @@ Người duyệt đã đồng ý đổi build và native để tích hợp Starl
 - Engine, sửa tay (người duyệt đã duyệt ngày 2026-11-28, "Duyệt sửa engine, làm kiểu Hyper"): `StarlingEngine/crates/horizon-client/src/android_lib.rs` và `preparer.rs`, để cài chạy được từ XOYO không cần NativeActivity, có tiến trình. Các file khác trong `crates/` và `third_party/` vẫn không sửa tay.
 - Engine, sửa tay thêm (người duyệt đã duyệt ngày 2026-11-29, "Hãy làm"): bỏ nút Launcher (hub `android_control_ui.rs`, menu tạm dừng `game/interface/screens.rs`, màn chính `title.rs`, `startup_menu.rs`, `world_session.rs`, `mobile_controls/mod.rs`), và bỏ rung khi phá block (`game.rs`, `game/network/remote/break_prediction.rs`, `game/starling/touch/mod.rs`). Nút Launcher ở màn thiết lập lần đầu (`setup/onboarding.rs`) giữ nguyên.
 - Kotlin: `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/` (cầu nối cài, dialog tiến trình).
+- Engine, sửa tay thêm cho điều khiển XOYO trong Rust Edition (đề nghị ngày 2026-11-29, **chờ người duyệt**):
+  - File mới `StarlingEngine/crates/horizon-client/src/xoyo_input.rs`: hàng đợi sự kiện nhập của app (phím, chuột, con trỏ, bật/tắt FPS, tắt điều khiển cảm ứng của Starling). Tách khỏi kênh `control.rs`, vì kênh đó bị chặn bởi `no_ai`.
+  - `StarlingEngine/crates/horizon-client/src/lib.rs`: thêm `pub mod xoyo_input;`.
+  - `StarlingEngine/crates/horizon-client/src/android_lib.rs`: thêm các hàm JNI `Java_com_movtery_zalithlauncher_rust_RustInput_*` (key, cursor, button, overlay, touch), chỉ đẩy vào hàng đợi.
+  - `StarlingEngine/crates/horizon-client/src/game.rs`: mỗi khung lấy hết hàng đợi và đưa vào `handle_window_event_inner`; tắt vẽ và xử lý điều khiển cảm ứng của Starling khi app bật lớp phủ XOYO.
+  - `StarlingEngine/crates/horizon-client/src/game/starling/mobile_controls/mod.rs`: cờ đó chặn điều khiển cảm ứng của Starling.
+- Kotlin, thêm cho điều khiển XOYO: `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/RustInput.kt` (JNI), `RustControlOverlay.kt` (ControlBoxLayout với EventHandler, đặt trong cửa sổ WindowManager riêng) và `ZalithLauncher/src/main/java/io/github/juanluci/starling/StarlingActivity.java` (thêm lời gọi bật/tắt lớp phủ trong `onCreate`/`onDestroy`).
 
 ---
 
@@ -368,6 +375,7 @@ Yêu cầu mới, ngày 2026-11-26 (chưa có người duyệt trả lời):
 - [2026-11-29] [A.I #2] chưa làm, yêu cầu của người duyệt: (1) Rust Edition có điều khiển và nút cài đặt hiện FPS như Java Edition; (2) nút Launcher trong game về launcher XOYO, không về Starling. Cần thiết kế riêng: overlay XOYO trên cửa sổ Starling kèm cầu nối input qua engine, hoặc host game mới của XOYO. Phải chạy thử trên máy thật.
 - [2026-11-29] [A.I #3] đã làm theo "Hãy làm": bỏ nút Launcher (hub, menu tạm dừng, màn chính), bỏ rung khi phá block, giữ rung khi tách stack. Chưa kiểm chứng trên máy thật.
 - [2026-11-29] [A.I #3] vẫn chưa làm: điều khiển XOYO và nút cài đặt hiện FPS trong Rust Edition. Engine chưa có kênh nhập riêng cho app (kênh điều khiển hiện chỉ dành cho agent, bị ràng buộc bởi "No AI"), và lớp phủ XOYO (LayerController) là Compose, chưa có cách gắn vào NativeActivity. Cần làm từng bước và thử trên máy thật.
+- [2026-11-29] [A.I #3] đề nghị [Người duyệt] duyệt phần thêm của mục 2.5 (điều khiển XOYO trong Rust Edition): lớp phủ Compose dùng lại `LayerController.ControlBoxLayout`, chỉ thay `EventHandler`; đặt trong một cửa sổ `WindowManager` riêng trên cửa sổ NativeActivity, không dùng `addContentView`, để cửa sổ game vẫn nhận chạm của engine khi lớp phủ tắt. Nhập điệu đi qua hàng đợi mới `xoyo_input` rồi bơm vào `handle_window_event_inner`, không đi qua kênh agent. FPS: nút cài đặt trong lớp phủ đổi `Overlay::Fps` có sẵn. Ngược lại, engine phải tắt điều khiển cảm ứng của Starling khi lớp phủ XOYO bật. lý do: đây là đường còn lại để có cùng layout như Java Edition mà không viết lại bộ điều khiển trong engine. Rủi ro: chưa kiểm chứng trên máy thật, và phiên này không có `cargo`/JDK/`gh`, nên CI là chỗ kiểm duy nhất; độ trễ input và việc lớp phủ có ăn chạm của cửa sổ game hay không chỉ biết được khi chạy thật.
 
 ---
 
