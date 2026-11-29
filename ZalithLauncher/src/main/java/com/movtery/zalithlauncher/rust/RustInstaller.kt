@@ -17,7 +17,7 @@ object RustInstaller {
     private val loaded: Boolean by lazy { runCatching { System.loadLibrary(LIBRARY) }.isSuccess }
 
     @JvmStatic
-    private external fun nativeStart(privateDir: String, kit: String, library: String): Boolean
+    private external fun nativeStart(privateDir: String, gameDir: String, kit: String, library: String): Boolean
 
     @JvmStatic
     private external fun nativeStatus(): String?
@@ -39,6 +39,7 @@ object RustInstaller {
         }
         return nativeStart(
             context.filesDir.absolutePath,
+            RustEdition.gameFolder(context).absolutePath,
             kit.absolutePath,
             context.applicationInfo.nativeLibraryDir
         )

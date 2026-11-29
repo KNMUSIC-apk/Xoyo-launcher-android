@@ -10,12 +10,14 @@
 package com.movtery.zalithlauncher.rust
 
 import android.app.Activity
+import android.Manifest
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Environment
 import android.os.StatFs
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -44,6 +46,8 @@ object RustEdition {
     private const val FREE_STORAGE_MIN = 2L * 1024 * 1024 * 1024
     private const val RAM_RECOMMENDED = 4L * 1024 * 1024 * 1024
     private const val NATIVE_LIB = "libhorizon_android.so"
+    /** Tên file yêu cầu chơi của Starling (ha_launcher::PLAY), trong filesDir. */
+    private const val PLAY_REQUEST = "launcher-play"
 
     /**
      * Một điều kiện trên trang Rust Edition.
@@ -56,14 +60,33 @@ object RustEdition {
         File(context.applicationInfo.nativeLibraryDir, NATIVE_LIB).isFile
 
     /**
-     * Đã cài khi Starling đã hoàn tất cả hai bước: tải file Mojang (starling-files.json)
-     * và chuẩn bị tài nguyên. Gốc là getFilesDir(): tài nguyên ở .local/horizon-client/<VERSION>
-     * (resources_in trong preparer.rs, khi game chạy trong thư mục riêng của app).
+     * Đã cài khi Starling đã hoàn tất cả hai bước: tải file Mojang (starling-files.json, trong
+     * filesDir) và chuẩn bị tài nguyên (.local/horizon-client/<VERSION> trong [gameFolder]).
      */
     fun isInstalled(context: Context): Boolean {
-        val root = context.filesDir
-        return File(root, ".local/horizon-client/$VERSION/horizon-resources.json").isFile &&
-            File(root, "minecraft/starling-files.json").isFile
+        return File(gameFolder(context), ".local/horizon-client/$VERSION/horizon-resources.json").isFile &&
+            File(context.filesDir, "minecraft/starling-files.json").isFile
+    }
+
+    /**
+     * Thư mục game mà Starling đọc tài nguyên (android.rs game_folder, StarlingActivity.sharedFolder):
+     * bộ nhớ chung khi được cấp quyền và ghi được, không thì filesDir. Cài và kiểm tra phải cùng chỗ.
+     */
+    fun gameFolder(context: Context): File {
+        val name = when {
+            context.packageName.endsWith(".dev") -> "StarlingDev"
+            context.packageName.endsWith(".preview") -> "StarlingPreview"
+            else -> "Starling"
+        }
+        val allowed = if (Build.VERSION.SDK_INT >= 30) {
+            Environment.isExternalStorageManager()
+        } else {
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+        val shared = File(Environment.getExternalStorageDirectory(), name)
+        if (allowed && (shared.isDirectory || shared.mkdirs()) && shared.canWrite()) return shared
+        return context.filesDir
     }
 
     /** Tăng sau mỗi lần cài xong trong app, để thẻ phiên bản đọc lại trạng thái. */
@@ -96,6 +119,8 @@ object RustEdition {
      */
     fun launch(context: Context): Boolean {
         if (!isNativeLibPresent(context)) return false
+        // Starling's "Play" request (ha_launcher PLAY): the game starts, not its launcher screen.
+        runCatching { File(context.filesDir, PLAY_REQUEST).writeText("") }
         val intent = Intent(context, GameActivity::class.java)
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {

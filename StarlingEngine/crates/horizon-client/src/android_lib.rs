@@ -270,8 +270,9 @@ mod xoyo_install {
         status().clone()
     }
 
-    /// Starts the install on a thread of its own. False when one is under way.
-    pub fn start(private: PathBuf, kit: PathBuf, library: PathBuf) -> bool {
+    /// Starts the install on a thread of its own. False when one is under way. `game` is the game
+    /// folder Starling reads its resources from (XOYO picks it as android::main does).
+    pub fn start(private: PathBuf, game: PathBuf, kit: PathBuf, library: PathBuf) -> bool {
         {
             let mut now = status();
             if matches!(now.split('|').next(), Some("files" | "java" | "unpack" | "prepare")) {
@@ -282,12 +283,12 @@ mod xoyo_install {
         // SAFETY: before the install's thread starts; the same folders android::main gives the game.
         unsafe {
             std::env::set_var("HORIZON_PRIVATE", &private);
-            std::env::set_var("HORIZON_HOME", &private);
+            std::env::set_var("HORIZON_HOME", &game);
         }
         let spawned = std::thread::Builder::new()
             .name("xoyo-install".into())
             .spawn(move || {
-                set(match run(&private, &kit, library) {
+                set(match run(&game, &kit, library) {
                     Ok(()) => "done".into(),
                     Err(reason) => format!("error|{reason}"),
                 });
@@ -298,7 +299,7 @@ mod xoyo_install {
         true
     }
 
-    fn run(private: &Path, kit: &Path, library: PathBuf) -> Result<(), String> {
+    fn run(game: &Path, kit: &Path, library: PathBuf) -> Result<(), String> {
         let kit_bytes = std::fs::read(kit).map_err(|e| format!("{}: {e}", kit.display()))?;
         accounts::download_files();
         loop {
@@ -312,7 +313,7 @@ mod xoyo_install {
             std::thread::sleep(Duration::from_millis(250));
         }
         preparer::start_with(
-            preparer::resources_in(private),
+            preparer::resources_in(game),
             Some(Carried {
                 kit: kit_bytes,
                 library,
@@ -335,23 +336,25 @@ mod xoyo_install {
     }
 }
 
-/// `RustInstaller.nativeStart(private, kit, library)`: starts Starling's install from XOYO. False
-/// when one is under way, or the paths do not read.
+/// `RustInstaller.nativeStart(private, game, kit, library)`: starts Starling's install from XOYO.
+/// False when one is under way, or the paths do not read.
 #[unsafe(no_mangle)]
 extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInstaller_nativeStart(
     mut env: jni::JNIEnv,
     _class: jni::objects::JClass,
     private: jni::objects::JString,
+    game: jni::objects::JString,
     kit: jni::objects::JString,
     library: jni::objects::JString,
 ) -> jni::sys::jboolean {
     let private = env.get_string(&private).map(String::from);
+    let game = env.get_string(&game).map(String::from);
     let kit = env.get_string(&kit).map(String::from);
     let library = env.get_string(&library).map(String::from);
-    let (Ok(private), Ok(kit), Ok(library)) = (private, kit, library) else {
+    let (Ok(private), Ok(game), Ok(kit), Ok(library)) = (private, game, kit, library) else {
         return jni::sys::JNI_FALSE;
     };
-    let started = xoyo_install::start(private.into(), kit.into(), library.into());
+    let started = xoyo_install::start(private.into(), game.into(), kit.into(), library.into());
     if started {
         jni::sys::JNI_TRUE
     } else {
