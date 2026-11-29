@@ -175,7 +175,7 @@ object RustControlOverlay {
 
     /** Bố cục đang chọn trong launcher; chưa chọn thì lấy file đầu tiên có trong thư mục. */
     private fun layoutFile(): File? {
-        val selected = ControlSettings.controlLayout.state
+        val selected = ControlSettings.controlLayout.getValue()
         if (selected.isNotEmpty()) {
             val file = File(PathManager.DIR_CONTROL_LAYOUTS, selected)
             if (file.isFile) return file
