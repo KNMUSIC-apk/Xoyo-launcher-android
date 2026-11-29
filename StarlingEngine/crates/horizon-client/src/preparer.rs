@@ -59,9 +59,27 @@ fn home() -> PathBuf {
     crate::logging::private_home().join("preparer")
 }
 
+/// What the app hands the preparer when it starts it itself, without the platform's hooks (XOYO's
+/// install, android_lib.rs): the kit's zip and the folder of the Java launchers.
+pub struct Carried {
+    pub kit: Vec<u8>,
+    pub library: PathBuf,
+}
+
+/// The folder the game reads its prepared resources from, when the game runs in `game`.
+pub fn resources_in(game: &Path) -> PathBuf {
+    game.join(".local/horizon-client")
+        .join(horizon_core::VANILLA_VERSION)
+}
+
 /// Prepare the fetched files into `resources` (the folder the game reads), on a thread of its
 /// own; `stage` follows it.
 pub fn start(resources: PathBuf) {
+    start_with(resources, None);
+}
+
+/// [`start`] with what the app carries itself, when `carried` is set.
+pub fn start_with(resources: PathBuf, carried: Option<Carried>) {
     let Some(runtime) = starling_account::java::android_runtime(std::env::consts::ARCH) else {
         *shared() = Stage::Failed("On 32-bit x86, import prepared resources as a .starling file. An Android x86 Java 25 runtime is not available.".into());
         return;
@@ -80,7 +98,7 @@ pub fn start(resources: PathBuf) {
     let spawned = std::thread::Builder::new()
         .name("preparer".into())
         .spawn(move || {
-            let result = run(&resources, started);
+            let result = run(&resources, started, carried.as_ref());
             *shared() = match result {
                 Ok(()) => {
                     log::info!(
@@ -100,15 +118,18 @@ pub fn start(resources: PathBuf) {
     }
 }
 
-fn run(resources: &Path, started: Instant) -> Result<(), String> {
+fn run(resources: &Path, started: Instant, carried: Option<&Carried>) -> Result<(), String> {
     let runtime = starling_account::java::android_runtime(std::env::consts::ARCH)
         .ok_or("No Java runtime is available for this architecture.")?;
     let server_jar = crate::accounts::server_jar()
         .ok_or("The game files are not all there: download them again.")?;
-    let library = crate::platform::library_dir().ok_or("Starling cannot find its own files.")?;
+    let library = match carried {
+        Some(carried) => carried.library.clone(),
+        None => crate::platform::library_dir().ok_or("Starling cannot find its own files.")?,
+    };
     let home = home();
     let kit = home.join("kit");
-    unpack_kit(&kit)?;
+    unpack_kit(&kit, carried.map(|c| c.kit.as_slice()))?;
     if !horizon_prepare::exporters::available(&kit) {
         return Err("The app's exporter bundle is missing, outdated or damaged. Install the current APK again.".into());
     }
@@ -246,7 +267,7 @@ pub fn drop_downloads(resources: &Path) {
 #[cfg(unix)]
 fn add_sounds(resources: &Path) -> Result<(), String> {
     let kit = home().join("kit");
-    unpack_kit(&kit)?;
+    unpack_kit(&kit, None)?;
     let version = horizon_prepare::artifacts::Lock::read(&kit)?.version;
     let target = kit.join(".local/horizon-client").join(&version);
     // A link left by a stop midway, or the work of a preparation cut short.
@@ -341,11 +362,19 @@ fn crc32(bytes: &[u8]) -> u32 {
 }
 
 /// The kit the app carries, over `dir` (its sources replaced, horizon-prepare's work kept).
-fn unpack_kit(dir: &Path) -> Result<(), String> {
-    let bytes = crate::platform::asset("prepare-kit.zip")
-        .ok_or("Starling's preparer is missing from the app: install it again.")?;
+fn unpack_kit(dir: &Path, carried: Option<&[u8]>) -> Result<(), String> {
+    let owned;
+    let bytes: &[u8] = match carried {
+        Some(bytes) => bytes,
+        None => {
+            owned = crate::platform::asset("prepare-kit.zip").ok_or(
+                "Starling's preparer is missing from the app: install it again.",
+            )?;
+            owned.as_slice()
+        }
+    };
     install::reset_kit_sources(dir)?;
-    unpack(&bytes, dir)
+    unpack(bytes, dir)
 }
 
 /// A zip the app carries over `dir`, its entries kept inside it.

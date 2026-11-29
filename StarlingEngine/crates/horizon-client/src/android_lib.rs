@@ -242,3 +242,131 @@ extern "system" fn Java_io_github_juanluci_starling_DiagnosticsActivity_makeRepo
         }
     }
 }
+
+/// Starling's install started by XOYO (com.movtery.zalithlauncher.rust.RustInstaller), with no
+/// NativeActivity: no platform hooks are registered in this process, so the downloads and the
+/// preparing run without them (keep_working does nothing). The same steps as Starling's own setup:
+/// the official files, then the game's resources in the folder the game reads.
+mod xoyo_install {
+    use std::path::{Path, PathBuf};
+    use std::sync::{Mutex, MutexGuard, PoisonError};
+    use std::time::Duration;
+
+    use horizon_client::accounts::{self, Files};
+    use horizon_client::preparer::{self, Carried, Stage};
+
+    /// Where the install is: "" (not started), "files|done|all", "java|done|all", "unpack",
+    /// "prepare|line", "done" or "error|reason".
+    fn status() -> MutexGuard<'static, String> {
+        static STATUS: Mutex<String> = Mutex::new(String::new());
+        STATUS.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn set(text: String) {
+        *status() = text;
+    }
+
+    pub fn current() -> String {
+        status().clone()
+    }
+
+    /// Starts the install on a thread of its own. False when one is under way.
+    pub fn start(private: PathBuf, kit: PathBuf, library: PathBuf) -> bool {
+        {
+            let mut now = status();
+            if matches!(now.split('|').next(), Some("files" | "java" | "unpack" | "prepare")) {
+                return false;
+            }
+            *now = "files|0|0".into();
+        }
+        // SAFETY: before the install's thread starts; the same folders android::main gives the game.
+        unsafe {
+            std::env::set_var("HORIZON_PRIVATE", &private);
+            std::env::set_var("HORIZON_HOME", &private);
+        }
+        let spawned = std::thread::Builder::new()
+            .name("xoyo-install".into())
+            .spawn(move || {
+                set(match run(&private, &kit, library) {
+                    Ok(()) => "done".into(),
+                    Err(reason) => format!("error|{reason}"),
+                });
+            });
+        if let Err(e) = spawned {
+            set(format!("error|{e}"));
+        }
+        true
+    }
+
+    fn run(private: &Path, kit: &Path, library: PathBuf) -> Result<(), String> {
+        let kit_bytes = std::fs::read(kit).map_err(|e| format!("{}: {e}", kit.display()))?;
+        accounts::download_files();
+        loop {
+            match accounts::files() {
+                Files::Ready => break,
+                Files::Failed(reason) => return Err(reason),
+                Files::Missing => return Err("the game files did not start downloading".into()),
+                Files::Checking => set("files|0|0".into()),
+                Files::Downloading(p) => set(format!("files|{}|{}", p.files, p.files_total)),
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        preparer::start_with(
+            preparer::resources_in(private),
+            Some(Carried {
+                kit: kit_bytes,
+                library,
+            }),
+        );
+        loop {
+            match preparer::stage() {
+                Stage::Done => {
+                    preparer::clear();
+                    return Ok(());
+                }
+                Stage::Failed(reason) => return Err(reason),
+                Stage::Idle => return Err("the preparing did not start".into()),
+                Stage::Java(done, total, _) => set(format!("java|{done}|{total}")),
+                Stage::Unpacking => set("unpack".into()),
+                Stage::Preparing(line) => set(format!("prepare|{line}")),
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+    }
+}
+
+/// `RustInstaller.nativeStart(private, kit, library)`: starts Starling's install from XOYO. False
+/// when one is under way, or the paths do not read.
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInstaller_nativeStart(
+    mut env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+    private: jni::objects::JString,
+    kit: jni::objects::JString,
+    library: jni::objects::JString,
+) -> jni::sys::jboolean {
+    let private = env.get_string(&private).map(String::from);
+    let kit = env.get_string(&kit).map(String::from);
+    let library = env.get_string(&library).map(String::from);
+    let (Ok(private), Ok(kit), Ok(library)) = (private, kit, library) else {
+        return jni::sys::JNI_FALSE;
+    };
+    let started = xoyo_install::start(private.into(), kit.into(), library.into());
+    if started {
+        jni::sys::JNI_TRUE
+    } else {
+        jni::sys::JNI_FALSE
+    }
+}
+
+/// `RustInstaller.nativeStatus()`: where the install is (see `xoyo_install`).
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_movtery_zalithlauncher_rust_RustInstaller_nativeStatus(
+    mut env: jni::JNIEnv,
+    _class: jni::objects::JClass,
+) -> jni::sys::jstring {
+    match env.new_string(xoyo_install::current()) {
+        Ok(text) => text.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
