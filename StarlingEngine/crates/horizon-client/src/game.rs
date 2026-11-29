@@ -4154,7 +4154,6 @@ impl Game<'_> {
             return Ok(false);
         }
         self.input_feedback(horizon_client::input_source::Feedback::BlockBroken);
-        self.touch_vibrate(touch::BREAK_BUZZ);
         let broken = state;
         let facts = self.res.facts().get(state).clone();
         let held = self.held().cloned();

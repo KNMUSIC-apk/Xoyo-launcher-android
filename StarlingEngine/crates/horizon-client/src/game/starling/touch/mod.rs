@@ -37,9 +37,8 @@ pub(super) const HELP: &[&str] = &[
 
 /// How long a tap holds the use trigger: vanilla samples input once a tick.
 const USE_PULSE: Duration = Duration::from_millis(60);
-/// How long the phone buzzes when the player breaks a block, and when a held finger splits a
-/// stack (milliseconds).
-pub(super) const BREAK_BUZZ: u32 = 25;
+/// How long the phone buzzes when a held finger splits a stack (milliseconds). Breaking a block
+/// does not buzz.
 const SPLIT_BUZZ: u32 = 15;
 /// The layout's file, beside options.txt.
 pub(super) const LAYOUT_FILE: &str = "touch-layout.json";
@@ -691,8 +690,8 @@ impl Game<'_> {
         self.touch_taps() && self.touch_aim_point().is_none()
     }
 
-    /// A short buzz of the phone (Bedrock's "Vibrate when breaking blocks" and "when splitting
-    /// items"): while the touch screen plays and the layout leaves vibration on. Only the client's
+    /// A short buzz of the phone (Bedrock's "Vibrate when splitting items"): while the touch screen
+    /// plays and the layout leaves vibration on. Only the client's
     /// game buzzes: the integrated server's breaks the same block (`player_break_block`) with
     /// controls it never loaded, so their default left the phone buzzing with vibration off.
     pub(super) fn touch_vibrate(&self, millis: u32) {
