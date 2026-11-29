@@ -35,6 +35,12 @@ enum class AnimationQuality(@StringRes val textRes: Int) {
  */
 data class MotionSpec(val durationScale: Float, val reduced: Boolean) {
 
+    /**
+     * Vòng lặp vô hạn (skeleton nhấp nháy) chỉ chạy khi không giảm chuyển động và không ở PERFORMANCE:
+     * mỗi vòng lặp vẽ lại một khung hình mỗi lần, nên đây là chỗ tiết kiệm lớn nhất.
+     */
+    val loops: Boolean get() = !reduced && durationScale > PERFORMANCE_SCALE
+
     fun durationOf(baseMs: Int): Int {
         if (baseMs <= 0) return 0
         return if (reduced) {
@@ -46,6 +52,7 @@ data class MotionSpec(val durationScale: Float, val reduced: Boolean) {
 
     companion object {
         const val REDUCED_MAX_MS = 120
+        const val PERFORMANCE_SCALE = 0.4f
         val Default = MotionSpec(durationScale = 1f, reduced = false)
 
         /**
@@ -65,7 +72,7 @@ data class MotionSpec(val durationScale: Float, val reduced: Boolean) {
             }
             val scale = when (effective) {
                 AnimationQuality.BALANCED -> 0.7f
-                AnimationQuality.PERFORMANCE -> 0.4f
+                AnimationQuality.PERFORMANCE -> PERFORMANCE_SCALE
                 else -> 1f
             }
             return MotionSpec(

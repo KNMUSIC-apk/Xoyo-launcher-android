@@ -1,6 +1,7 @@
 package com.movtery.zalithlauncher.ui.theme
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,5 +54,13 @@ class MotionSpecTest {
     fun zeroDurationStaysZero() {
         assertEquals(0, MotionSpec.resolve(AnimationQuality.HIGH, true, false, false).durationOf(0))
         assertEquals(0, MotionSpec.resolve(AnimationQuality.PERFORMANCE, false, false, false).durationOf(0))
+    }
+
+    @Test
+    fun loopsOnlyOutsidePerformanceAndReduced() {
+        assertTrue(MotionSpec.resolve(AnimationQuality.HIGH, false, false, false).loops)
+        assertTrue(MotionSpec.resolve(AnimationQuality.BALANCED, false, false, false).loops)
+        assertFalse(MotionSpec.resolve(AnimationQuality.PERFORMANCE, false, false, false).loops)
+        assertFalse(MotionSpec.resolve(AnimationQuality.HIGH, true, false, false).loops)
     }
 }
