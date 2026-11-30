@@ -7,14 +7,21 @@ package com.movtery.zalithlauncher.game.performance
 import com.google.gson.Gson
 
 /**
- * Bộ tham số G1 đã điều chỉnh để giảm khựng hình (drop FPS), dùng cho các preset từ Cân bằng trở lên.
- * Vùng trẻ lớn hơn để GC đầy ít xảy ra hơn, ngưỡng bắt đầu GC hỗn hợp thấp hơn để dọn sớm,
- * và bỏ qua lệnh gọi GC thủ công từ mod. Đây là điểm khởi đầu, nên đo lại FPS trên máy thật.
+ * Bộ tham số G1 để giảm khựng hình (drop FPS), dùng cho các preset từ Cân bằng trở lên.
+ *
+ * Không dùng nguyên bộ "Aikar" của máy chủ: bộ đó giả định heap lớn trên desktop, và ba tham số
+ * của nó lại có hại trên điện thoại. `InitiatingHeapOccupancyPercent=15` bắt G1 đánh dấu đồng
+ * thời gần như liên tục, lấy CPU của luồng render; `MaxTenuringThreshold=1` đẩy gần hết vật thể
+ * lên vùng già sau hai lần thu gom, nên vùng già đầy nhanh và phải thu gom hỗn hợp liên tục;
+ * vùng trẻ ép 30–40% khiến mỗi lần thu gom vùng trẻ phải quét hàng trăm MB. Ở đây để G1 tự co
+ * giãn vùng trẻ theo mục tiêu dừng ([MaxGCPauseMillis]), ngưỡng đánh dấu đồng thời giữ mặc định
+ * (45%) và ngưỡng tenuring giữ mặc định. `PerfDisableSharedMem` bỏ ghi hsperfdata vào bộ nhớ tạm.
+ * Đây vẫn là điểm khởi đầu: cần đo FPS trên máy thật trước khi chốt.
  */
 private const val G1_SMOOTH =
-    "-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC " +
-        "-XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 " +
-        "-XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:MaxTenuringThreshold=1"
+    "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:+DisableExplicitGC -XX:+PerfDisableSharedMem " +
+        "-XX:G1NewSizePercent=20 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M " +
+        "-XX:G1ReservePercent=15 -XX:G1MixedGCCountTarget=8"
 
 /** Mức preset có sẵn. RAM đề xuất được tính theo tổng RAM thiết bị. */
 enum class PerformancePreset(

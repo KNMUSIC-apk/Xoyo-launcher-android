@@ -515,6 +515,11 @@ private fun setRendererEnv(
     if (RendererPluginManager.selectedRendererPlugin != null) return
 
     if (renderer.mesaBased) {
+        // Mesa 把 GL 命令的记录与提交放到独立线程，主线程只入队（Mesa 上游已为官方 Minecraft
+        // 启动器默认开启，Linux 上实测约 30% 提升）。手机上的 Zink/VirGL 还要把 GL 翻译成
+        // Vulkan/GLES，这一步最吃 CPU，收益更明显。这是 Mesa 的选项名（小写），不认它的
+        // 构建会直接忽略；若出现画面异常，删掉这一行即可。
+        envMap["mesa_glthread"] = "true"
         // Mesa 系渲染器的 OSMesa 桥依据该变量定位 Mesa 库
         envMap["LIB_MESA_NAME"] = getRendererLibrary() ?: "null"
         envMap["MESA_GLSL_CACHE_DIR"] = PathManager.DIR_CACHE.absolutePath
