@@ -168,10 +168,13 @@ object RustControlOverlay {
             PixelFormat.TRANSLUCENT,
         ).apply { this.token = token }
 
+    /**
+     * Một cửa sổ panel nằm trong khung cửa sổ game, không `FLAG_LAYOUT_IN_SCREEN`: khung đó đã
+     * trừ vùng camera cutout và phần viền khi game đặt tỉ lệ khung hình, nên toạ độ bố cục trùng
+     * với vùng vẽ của game. Để cờ này thì lớp phủ phủ cả màn hình và lệch đúng phần khung đó.
+     */
     private val baseFlags: Int
-        get() = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        get() = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 
     /** Bố cục đang chọn trong launcher; chưa chọn thì lấy file đầu tiên có trong thư mục. */
     private fun layoutFile(): File? {

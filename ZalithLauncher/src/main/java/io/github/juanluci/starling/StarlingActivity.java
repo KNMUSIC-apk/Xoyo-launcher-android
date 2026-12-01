@@ -52,6 +52,7 @@ import android.security.keystore.KeyProperties;
 import android.system.ErrnoException;
 import android.system.Os;
 import java.io.File;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
@@ -202,6 +203,11 @@ public class StarlingActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // XOYO's Play asks for the game before the game's thread starts (super.onCreate below).
+        Intent launch = getIntent();
+        if (launch != null && launch.getBooleanExtra(EXTRA_XOYO_DIRECT, false)) {
+            requestGame();
+        }
         StartupRecovery.begin(this);
         loadGame();
         // Before super.onCreate starts the game's thread, which reads it first thing.
@@ -265,6 +271,66 @@ public class StarlingActivity extends NativeActivity {
         hideSystemBars();
     }
 
+    /** XOYO's Play (RustEdition.launch): start the game, not Starling's launcher page. */
+    public static final String EXTRA_XOYO_DIRECT = "xoyo.direct";
+
+    /** Starling's own requests in the app's files, read when its start picks launcher or game. */
+    private static final String PLAY_MARKER = "launcher-play";
+    private static final String LAUNCHER_MARKER = "launcher-open";
+
+    /** The engine runs the game in this process, not its launcher page (xoyoGameStarted). */
+    private volatile boolean inGame;
+
+    /**
+     * Asks the engine's start for the game: Play's request is written, and a request to open the
+     * launcher (the game's own Launcher button) is dropped, since the game's wins over it.
+     */
+    private void requestGame() {
+        File storage = getFilesDir();
+        //noinspection ResultOfMethodCallIgnored
+        new File(storage, LAUNCHER_MARKER).delete();
+        File play = new File(storage, PLAY_MARKER);
+        if (play.isFile()) {
+            return;
+        }
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            play.createNewFile();
+        } catch (IOException e) {
+            android.util.Log.w("starling", "cannot ask the engine for the game's start", e);
+        }
+    }
+
+    /**
+     * Play while this process still runs Starling's launcher page (singleTask keeps the activity
+     * instead of starting a new one): the engine cannot start its game after its launcher in one
+     * process, so the app starts again into the game, as the engine's own Play does.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null || !intent.getBooleanExtra(EXTRA_XOYO_DIRECT, false)) {
+            return;
+        }
+        setIntent(intent);
+        requestGame();
+        if (inGame) {
+            // The game is the window in front: it runs on, as the Play that started it did.
+            return;
+        }
+        restart();
+    }
+
+    /**
+     * android_lib.rs calls it once the engine starts the game in this process (its launcher page
+     * ends the process instead): XOYO's control layout goes up over the game, and only there.
+     */
+    public void xoyoGameStarted() {
+        inGame = true;
+        getWindow().getDecorView().post(
+                () -> com.movtery.zalithlauncher.rust.RustControlOverlay.INSTANCE.install(this));
+    }
+
     /**
      * Tells the game where the camera cutout reaches into the window (in landscape, along the
      * short edge it sits on), so the touch controls and the chat keep clear of it (#166).
@@ -286,10 +352,13 @@ public class StarlingActivity extends NativeActivity {
         super.onResume();
         displayPreferences.listen(true);
         displayPreferences.layout();
-        // XOYO: the launcher's own control layout, in a window over this one (SPEC mục 2.5).
-        // Posted: the activity's window has a token only after onResume returns.
-        getWindow().getDecorView().post(
-                () -> com.movtery.zalithlauncher.rust.RustControlOverlay.INSTANCE.install(this));
+        // XOYO: the launcher's own control layout, in a window over this one (SPEC mục 2.5), and
+        // only over the game: Starling's launcher page keeps its own controls.
+        if (inGame) {
+            // Posted: the activity's window has a token only after onResume returns.
+            getWindow().getDecorView().post(
+                    () -> com.movtery.zalithlauncher.rust.RustControlOverlay.INSTANCE.install(this));
+        }
     }
 
     @Override

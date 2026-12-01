@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.movtery.zalithlauncher.R
 import io.github.juanluci.starling.GameActivity
+import io.github.juanluci.starling.StarlingActivity
 import java.io.File
 
 object RustEdition {
@@ -122,6 +123,8 @@ object RustEdition {
         // Starling's "Play" request (ha_launcher PLAY): the game starts, not its launcher screen.
         runCatching { File(context.filesDir, PLAY_REQUEST).writeText("") }
         val intent = Intent(context, GameActivity::class.java)
+        // Vào thẳng game, kể cả khi màn launcher của Starling đang chạy (StarlingActivity.onNewIntent).
+        intent.putExtra(StarlingActivity.EXTRA_XOYO_DIRECT, true)
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             context.startActivity(intent)

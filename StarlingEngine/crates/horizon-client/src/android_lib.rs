@@ -65,6 +65,10 @@ const NATIVE_LIBRARIES: &str = "native-libs";
 /// `load_code`). A build of this library with native mods compiled in
 /// (packaging/android/native_build.sh) has none in that folder.
 fn start(startup: horizon_client::entry::Startup) {
+    // XOYO: this process runs the game, not Starling's launcher page (that one ends the process
+    // without reaching here), so the launcher's control layout goes up now and only now:
+    // StarlingActivity.xoyoGameStarted.
+    xoyo_game_started();
     let (entries, slots, native) = native_libraries();
     horizon_client::entry::start(
         native,
@@ -72,6 +76,26 @@ fn start(startup: horizon_client::entry::Startup) {
         horizon_mod_host::code_runtime(),
         startup,
     );
+}
+
+/// `StarlingActivity.xoyoGameStarted`: the engine's start is the game's, so XOYO's control layout
+/// belongs over this window. Called on the game's thread; the activity posts the layout itself.
+fn xoyo_game_started() {
+    let app = horizon_client::android::android_app();
+    // SAFETY: the VM and the activity are NativeActivity's and live as long as the process, as
+    // android::with_activity does it inside horizon-client (which this crate cannot reach).
+    let Ok(vm) = (unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }) else {
+        return;
+    };
+    let Ok(mut env) = vm.attach_current_thread() else {
+        return;
+    };
+    let activity = unsafe { jni::objects::JObject::from_raw(app.activity_as_ptr().cast()) };
+    let _ = env.call_method(&activity, "xoyoGameStarted", "()V", &[]);
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_describe();
+        let _ = env.exception_clear();
+    }
 }
 
 /// The native mod libraries of [`NATIVE_LIBRARIES`], checked and opened, with their packages. Each
