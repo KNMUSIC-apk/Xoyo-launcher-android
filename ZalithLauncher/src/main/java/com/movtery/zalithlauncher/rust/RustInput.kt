@@ -8,6 +8,11 @@
 package com.movtery.zalithlauncher.rust
 
 import com.movtery.inputmap.keycodes.ControlEventKeycode
+import com.movtery.layer_controller.event.ClickEvent
+import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_DOWN
+import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_DOWN_SINGLE
+import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_UP
+import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_UP_SINGLE
 
 object RustInput {
     private const val LIBRARY = "horizon_android"
@@ -33,8 +38,28 @@ object RustInput {
     @JvmStatic
     external fun overlay(on: Boolean)
 
-    /** Token của engine cho một sự kiện "GLFW_..." của bố cục, `null` khi không có phím tương ứng. */
-    fun tokenOf(eventKey: String): String? = GLFW_TOKENS[eventKey]
+    /** Token của engine cho một lần bấm của bố cục, `null` khi engine không có gì để làm.
+     *
+     * Bố cục dùng hai kiểu sự kiện: `Key` (phím GLFW) và `LauncherEvent` (nút chuột, cuộn, và
+     * các nút engine như "Virtual Mouse"). Cả hai đều đổi được sang token của engine; chỉ những
+     * sự kiện của chính launcher (bàn phím, menu) là không có đường tương ứng. */
+    fun tokenFor(event: ClickEvent): String? = when (event.type) {
+        ClickEvent.Type.Key -> GLFW_TOKENS[event.key] ?: engineToken(event.key)
+        ClickEvent.Type.LauncherEvent -> GLFW_TOKENS[event.key] ?: launcherToken(event.key)
+        else -> null
+    }
+
+    /** Bố cục ghi thẳng tên token của engine ("mouse.virtual.toggle", "key.keyboard.w"). */
+    private fun engineToken(key: String): String? = key.takeIf {
+        it.startsWith("key.") || it.startsWith("mouse.") || it.startsWith("action:")
+    }
+
+    /** Sự kiện launcher của Java Edition đổi sang token engine tương ứng. */
+    private fun launcherToken(key: String): String? = when (key) {
+        LAUNCHER_EVENT_SCROLL_UP, LAUNCHER_EVENT_SCROLL_UP_SINGLE -> "mouse.scroll.up"
+        LAUNCHER_EVENT_SCROLL_DOWN, LAUNCHER_EVENT_SCROLL_DOWN_SINGLE -> "mouse.scroll.down"
+        else -> engineToken(key)
+    }
 
     private val GLFW_TOKENS: Map<String, String> = buildMap {
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ".forEach { c ->

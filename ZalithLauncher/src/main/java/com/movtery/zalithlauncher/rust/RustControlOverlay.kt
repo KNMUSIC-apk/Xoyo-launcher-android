@@ -13,6 +13,7 @@ package com.movtery.zalithlauncher.rust
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Point
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -22,7 +23,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,6 +87,18 @@ object RustControlOverlay {
         val token = activity.window.decorView.windowToken ?: return
 
         val state = OverlayOwner().apply { start() }
+        // Bố cục của người chơi được thiết kế trên cả màn hình (trình soạn bố cục), nhưng cửa sổ
+        // game có thể nhỏ hơn màn hình: engine đặt tỉ lệ khung hình và tránh camera cutout, nên
+        // cửa sổ lùi vào trong một chút. Vẽ bố cục theo toạ độ màn hình rồi dời vào cửa sổ, để
+        // nút ở mép trái/phải đứng đúng chỗ đã đặt chứ không lệch vào trong.
+        val origin = IntArray(2)
+        activity.window.decorView.getLocationOnScreen(origin)
+        val display = Point()
+        // Cả màn hình, không phải cửa sổ: engine đặt lại kích thước cửa sổ game theo tỉ lệ khung
+        // hình, nên `currentWindowMetrics` đã là cửa sổ đó rồi.
+        @Suppress("DEPRECATION")
+        activity.windowManager.defaultDisplay.getRealSize(display)
+        val density = activity.resources.displayMetrics.density
         val compose = ComposeView(activity).apply {
             setViewTreeLifecycleOwner(state)
             setViewTreeSavedStateRegistryOwner(state)
@@ -91,7 +106,13 @@ object RustControlOverlay {
             setContent {
                 val observable = remember { ObservableControlLayout(layout) }
                 ZalithLauncherTheme {
-                    RustControls(observable)
+                    RustControls(
+                        layout = observable,
+                        canvasX = -origin[0] / density,
+                        canvasY = -origin[1] / density,
+                        canvasWidth = display.x / density,
+                        canvasHeight = display.y / density,
+                    )
                 }
             }
         }
@@ -152,9 +173,9 @@ object RustControlOverlay {
         RustInput.overlay(on)
         if (!on) {
             // Tắt lớp phủ giữa một lần bấm: nhả mọi phím đang giữ, để nhân vật không chạy mãi.
-            for (event in PRESSED.toList()) {
-                RustInput.tokenOf(event)?.let { token -> RustInput.token(token, false) }
-                PRESSED.remove(event)
+            for (token in PRESSED.toList()) {
+                RustInput.token(token, false)
+                PRESSED.remove(token)
             }
         }
     }
@@ -203,45 +224,59 @@ object RustControlOverlay {
         }
 
     @Composable
-    private fun RustControls(layout: ObservableControlLayout) {
+    private fun RustControls(
+        layout: ObservableControlLayout,
+        canvasX: Float,
+        canvasY: Float,
+        canvasWidth: Float,
+        canvasHeight: Float,
+    ) {
         val handler = remember {
             EventHandler { event, pressed -> onLayoutEvent(event, pressed) }
         }
         var fps by remember { mutableStateOf(false) }
         var dragged by remember { mutableStateOf<Offset?>(null) }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // Kéo ở chỗ trống là xoay camera, như ngón tay trên điều khiển của Starling:
-                // chỉ nhận những điểm mà bố cục không lấy.
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Final)
-                            val change = event.changes.firstOrNull { it.pressed }
-                            if (change == null || event.changes.any { it.isConsumed }) {
-                                dragged = null
-                                continue
-                            }
-                            val previous = dragged
-                            dragged = change.position
-                            if (previous != null) {
-                                RustInput.look(
-                                    change.position.x - previous.x,
-                                    change.position.y - previous.y,
-                                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .offset(x = canvasX.dp, y = canvasY.dp)
+                    .requiredSize(width = canvasWidth.dp, height = canvasHeight.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Kéo ở chỗ trống là xoay camera, như ngón tay trên điều khiển của Starling:
+                        // chỉ nhận những điểm mà bố cục không lấy.
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Final)
+                                    val change = event.changes.firstOrNull { it.pressed }
+                                    if (change == null || event.changes.any { it.isConsumed }) {
+                                        dragged = null
+                                        continue
+                                    }
+                                    val previous = dragged
+                                    dragged = change.position
+                                    if (previous != null) {
+                                        RustInput.look(
+                                            change.position.x - previous.x,
+                                            change.position.y - previous.y,
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
+                ) {
+                    ControlBoxLayout(
+                        modifier = Modifier.fillMaxSize(),
+                        observedLayout = layout,
+                        eventHandler = handler,
+                        isCursorGrabbing = true,
+                        checkOccupiedPointers = { false },
+                    ) {}
                 }
-        ) {
-            ControlBoxLayout(
-                modifier = Modifier.fillMaxSize(),
-                observedLayout = layout,
-                eventHandler = handler,
-                isCursorGrabbing = true,
-                checkOccupiedPointers = { false },
-            ) {}
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -276,10 +311,11 @@ object RustControlOverlay {
     }
 
     private fun onLayoutEvent(event: ClickEvent, pressed: Boolean) {
-        // Sự kiện của launcher (mở menu, đổi bàn phím) chưa có trong Rust Edition; chỉ gửi phím.
-        if (event.type != ClickEvent.Type.Key) return
-        val token = RustInput.tokenOf(event.key) ?: return
-        if (pressed) PRESSED.add(event.key) else PRESSED.remove(event.key)
+        // Bố cục dùng cả `Key` (phím) và `LauncherEvent` (nút chuột, cuộn, "Virtual Mouse");
+        // cả hai đi qua bảng token của engine. Chỉ sự kiện của riêng launcher (mở bàn phím,
+        // mở menu) là chưa có đường tương ứng trong Rust Edition.
+        val token = RustInput.tokenFor(event) ?: return
+        if (pressed) PRESSED.add(token) else PRESSED.remove(token)
         RustInput.token(token, pressed)
     }
 }

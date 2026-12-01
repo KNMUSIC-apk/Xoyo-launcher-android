@@ -831,6 +831,13 @@ impl Game<'_> {
                     self.android_custom_token_edge(&token, down);
                 }
                 horizon_client::xoyo_input::Event::Look(dx, dy) => {
+                    // The launcher's virtual pointer is up (its "Mouse" button) and it takes the
+                    // drag: the pointer moves, as a finger does on the game's own controls, and
+                    // the player does not turn.
+                    if self.mobile.ui.virtual_mouse {
+                        self.xoyo_pointer(dx, dy);
+                        continue;
+                    }
                     // The launcher sends pixels and cannot know the game's surface size, so the
                     // turn uses the thumb curve of `camera_delta_with_mouse` against a
                     // 1080p-class surface.
@@ -848,6 +855,41 @@ impl Game<'_> {
                     };
                 }
             }
+        }
+    }
+
+    /// A drag on XOYO's layout while its virtual pointer is up: the pointer moves, not the
+    /// player. The launcher counts pixels of the whole display; the pointer lives in the
+    /// game's own GUI pixels, so the drag is divided by the frame's scale first.
+    fn xoyo_pointer(&mut self, dx: f32, dy: f32) {
+        let Some(b) = self.gui_batch() else {
+            return;
+        };
+        if b.width <= 0.0 || b.height <= 0.0 || b.scale <= 0.0 {
+            return;
+        }
+        let speed = self
+            .mobile
+            .controls
+            .settings
+            .virtual_mouse_sensitivity
+            .clamp(0.25, 4.);
+        let step = speed / b.scale;
+        self.cursor = (
+            (self.cursor.0 + dx * step).clamp(0., b.width),
+            (self.cursor.1 + dy * step).clamp(0., b.height),
+        );
+        let position = self.interface_window_point(self.cursor, b.scale);
+        if let Some(id) = self.window.as_ref().map(|w| w.id()) {
+            self.handle_window_event(
+                &SyntheticLoop,
+                id,
+                WindowEvent::CursorMoved {
+                    device_id: DeviceId::dummy(),
+                    position,
+                },
+                InputOrigin::User,
+            );
         }
     }
 
@@ -995,7 +1037,12 @@ impl Game<'_> {
         if name == "mouse.virtual.toggle" {
             if down {
                 if !self.mobile.controls.settings.virtual_mouse_enabled {
-                    return;
+                    // XOYO's layout asks for the pointer with its own "Mouse" button, which is
+                    // the player's request: the game's touch setting comes on with it, and
+                    // shows in the options as any other switch.
+                    self.mobile.controls.settings.virtual_mouse_enabled = true;
+                    self.settings.touch = self.mobile.controls.settings.clone();
+                    let _ = self.mobile.controls.settings.save();
                 }
                 if self.pad_in_menu() {
                     self.mobile.controls.settings.virtual_mouse_hidden ^= true;
