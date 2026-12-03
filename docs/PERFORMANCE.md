@@ -72,7 +72,7 @@ Mục tiêu lấy từ yêu cầu. Cột "Kết quả" chỉ điền khi có s�
 | RAM đỉnh | giảm 15% | NOT TESTED | NOT TESTED | NOT TESTED |
 | CPU khi rảnh | giảm 30% | NOT TESTED | NOT TESTED | NOT TESTED |
 | Frame ≤ 16,7 ms | ≥ 90% | NOT TESTED | NOT TESTED | NOT TESTED |
-| Dung lượng APK | giảm 10% nếu có thể | NOT TESTED (xem mục 5) | NOT TESTED | NOT TESTED |
+| Dung lượng APK | giảm 10% nếu có thể | 267M (run `46658840338`, `03ed29e`) | 212M (run `47213440160`, `bce0efb`) | **-20,6%** (đo bằng `ls -lh`, APK debug arm64) |
 | I/O đĩa không cần thiết | giảm 25% | NOT TESTED | NOT TESTED | NOT TESTED |
 | Rò rỉ bộ nhớ | 0 lần lặp lại được | NOT TESTED | NOT TESTED | NOT TESTED |
 
@@ -80,9 +80,16 @@ Mục tiêu lấy từ yêu cầu. Cột "Kết quả" chỉ điền khi có s�
 
 ## 5. Kích thước APK
 
-Mục xóa Starling làm bản build có ít mã hơn. Không có số liệu "trước" lấy từ cùng cấu hình build. Số sau khi gỡ sẽ điền từ artifact CI khi có quyền đọc run. Cho đến lúc đó: NOT TESTED.
+Đo từ log bước "Thống kê APK" của CI, cùng cấu hình `-Darch=arm64`, APK debug arm64.
 
----
+| Lần đo | Run | Commit | Kích thước |
+|---|---|---|---|
+| Baseline (có Starling) | `46658840338` | `03ed29e` | 267M |
+| Sau khi gỡ Starling | `47213440160` (attempt 2) | `bce0efb` | 212M |
+
+Mức giảm 20,6% đến từ việc gỡ Starling (`libhorizon_android.so`, dex của Starling, assets kit). Đây không phải tối ưu runtime. Đo bằng `ls -lh` nên độ chính xác khoảng 1 MB.
+
+Lần chạy đầu của `bce0efb` thất bại do không tải được plugin Gradle `foojay-resolver` (lỗi mạng của runner, không liên quan thay đổi). Chạy lại job một lần thì xanh. Settings không đổi.
 
 ## 6. Điểm nghẽn còn lại
 
