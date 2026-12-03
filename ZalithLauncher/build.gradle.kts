@@ -355,10 +355,6 @@ android {
         }
     }
     sourceSets {
-        getByName("main") {
-            // Rust Edition: tài nguyên Android của Starling (SPEC mục 2.5)
-            res.srcDirs("src/main/rust-res")
-        }
         getByName("test") {
             //HMCL 的 GameVersionNumber 通过 getResourceAsStream 读取 /assets/game/*.txt
             resources.srcDir("build/generated/unitTestResources")

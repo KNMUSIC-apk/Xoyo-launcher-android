@@ -139,12 +139,6 @@ object LauncherSettings : SettingsRegistry() {
     val launcherHomeOverviewHidden = boolSetting("launcherHomeOverviewHidden", false)
 
     /**
-     * XOYO: thẻ "Phiên bản Minecraft" đang chọn Java Edition ("JAVA") hay Rust Edition ("RUST").
-     * Chỉ có tác dụng khi Rust Edition đã cài.
-     */
-    val launcherHomeEdition = stringSetting("launcherHomeEdition", "JAVA")
-
-    /**
      * 启动器视频背景音量
      */
     val videoBackgroundVolume = intSetting("videoBackgroundVolume", 0, 0..100)

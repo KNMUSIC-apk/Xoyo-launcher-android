@@ -22,7 +22,6 @@ jobs:
   build:
     name: Build và kiểm thử
     runs-on: ubuntu-latest
-    needs: [starling-native, starling-kit]
     timeout-minutes: 60
 
     steps:
@@ -76,25 +75,6 @@ jobs:
             echo "Chưa có secret XOYO_KEYSTORE_BASE64: APK dùng khóa debug cố định trong repo."
           fi
 
-      - name: Tải libhorizon_android.so (Rust Edition) từ job starling-native
-        uses: actions/download-artifact@v4
-        with:
-          name: libhorizon_android-arm64-v8a
-          path: ZalithLauncher/src/main/jniLibs/arm64-v8a
-
-      - name: Tải kit và Java launcher của Starling từ job starling-kit
-        uses: actions/download-artifact@v4
-        with:
-          name: starling-kit
-          path: starling-kit
-
-      - name: Đặt kit vào assets và Java launcher vào jniLibs
-        run: |
-          mkdir -p ZalithLauncher/src/main/assets ZalithLauncher/src/main/jniLibs/arm64-v8a
-          cp starling-kit/prepare-kit.zip starling-kit/lowbudget.zip ZalithLauncher/src/main/assets/
-          cp starling-kit/libstarling_java.so starling-kit/libstarling_javac.so ZalithLauncher/src/main/jniLibs/arm64-v8a/
-          # libc++_shared.so đã có trong APK từ CMake của app; copy thêm sẽ trùng (mergeDebugNativeLibs lỗi).
-
       - name: Chạy unit test và build bản debug
         env:
           # Client ID là public, nhưng đưa qua secret để không phải commit vào repo.
@@ -141,17 +121,6 @@ jobs:
             "${BT}apksigner" verify --verbose --print-certs "$f"
             echo "-- Thông tin gói (aapt2):"
             "${BT}aapt2" dump badging "$f" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)"
-            # Engine Starling phải nằm trong APK: .so của NativeActivity và lớp GameActivity trong dex.
-            # Ghi ra file trước khi grep để không có SIGPIPE khi pipefail bật.
-            unzip -Z1 "$f" > "$RUNNER_TEMP/entries.txt"
-            grep -qx 'lib/arm64-v8a/libhorizon_android.so' "$RUNNER_TEMP/entries.txt" || { echo "::error::APK thiếu lib/arm64-v8a/libhorizon_android.so"; exit 1; }
-            unzip -p "$f" 'classes*.dex' > "$RUNNER_TEMP/dex.bin"
-            grep -a -q 'Lio/github/juanluci/starling/GameActivity;' "$RUNNER_TEMP/dex.bin" || { echo "::error::APK thiếu GameActivity của Starling"; exit 1; }
-            # Bộ chuẩn bị và Java launcher: nếu thiếu, cài Rust Edition sẽ lỗi trên máy.
-            for entry in assets/prepare-kit.zip assets/lowbudget.zip lib/arm64-v8a/libstarling_java.so lib/arm64-v8a/libstarling_javac.so; do
-              grep -qx "$entry" "$RUNNER_TEMP/entries.txt" || { echo "::error::APK thiếu $entry"; exit 1; }
-            done
-            echo "-- Engine Starling: có libhorizon_android.so, GameActivity, bộ chuẩn bị và Java launcher."
           done
 
       - name: Lưu báo cáo kiểm thử khi lỗi
@@ -205,107 +174,3 @@ jobs:
             --title "XOYO Launcher debug $TAG" \
             --notes "Bản debug tự động từ commit $GITHUB_SHA. Đây là bản chỉnh sửa không chính thức (Unofficial Modified Version), chỉ dùng để thử nghiệm."
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].browser_download_url'
-
-  starling-native:
-    name: Build Starling (libhorizon_android.so)
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-
-    steps:
-      - name: Lấy mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Cài Android NDK 28.2 (Starling)
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "ndk;28.2.13676358"
-
-      - name: Cài Rust 1.99.1 và target arm64
-        uses: dtolnay/rust-toolchain@1.99.1
-        with:
-          components: rust-src
-          targets: aarch64-linux-android
-
-      - name: Cache Rust (StarlingEngine)
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: StarlingEngine
-
-      - name: Cài cargo-ndk 3.5.4
-        run: cargo install cargo-ndk --version 3.5.4 --locked
-
-      - name: Build libhorizon_android.so (arm64, profile quick)
-        working-directory: StarlingEngine
-        env:
-          RUSTC_BOOTSTRAP: "1"
-          CARGO_INCREMENTAL: "0"
-          HORIZON_GAME_BUILD_ID: xoyo-${{ github.sha }}
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          CLANG_RT=$(find "$ANDROID_NDK_HOME" -name 'libclang_rt.builtins-aarch64-android.a' | sort | tail -1)
-          test -n "$CLANG_RT" || { echo "Không tìm thấy libclang_rt.builtins-aarch64-android.a"; exit 1; }
-          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,--build-id=sha1 -Z has-thread-local=yes -C link-arg=$CLANG_RT"
-          cargo ndk -t arm64-v8a --platform 26 build -Zbuild-std=std,panic_unwind --profile quick -p horizon-android
-          test -f target/aarch64-linux-android/quick/libhorizon_android.so
-
-      - name: Đưa libhorizon_android.so lên làm artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: libhorizon_android-arm64-v8a
-          path: StarlingEngine/target/aarch64-linux-android/quick/libhorizon_android.so
-          if-no-files-found: error
-
-  # Bộ chuẩn bị (prepare-kit.zip) và Java launcher của Starling. Exporter build từ jar Minecraft
-  # 26.3 tải từ Mojang lúc build, kiểm tra SHA-1 ghim trong research-lock.json. Không commit file game.
-  starling-kit:
-    name: Build bộ chuẩn bị và Java launcher của Starling
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-
-    steps:
-      - name: Lấy mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Cài JDK 25 (exporter của Starling, java_major 25)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      - name: Cài Android NDK 28.2 (Starling)
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "ndk;28.2.13676358"
-
-      - name: Cài Rust 1.99.1
-        uses: dtolnay/rust-toolchain@1.99.1
-
-      - name: Cache Rust (StarlingEngine)
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: StarlingEngine
-
-      - name: Build exporter (tools/build_android_exporters.py)
-        working-directory: StarlingEngine
-        run: python3 tools/build_android_exporters.py
-
-      - name: Đóng gói prepare-kit.zip và lowbudget.zip
-        run: python3 .github/scripts/make_starling_assets.py StarlingEngine starling-kit
-
-      - name: Build java và javac launcher (NDK clang, arm64)
-        run: |
-          NDK="$ANDROID_HOME/ndk/28.2.13676358"
-          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          SRC=StarlingEngine/packaging/android/native/java_launcher.c
-          "$BIN/aarch64-linux-android26-clang" -O2 -fPIE -pie -Wall -Werror -Wl,-z,max-page-size=16384 -o starling-kit/libstarling_java.so "$SRC" -ldl
-          "$BIN/aarch64-linux-android26-clang" -O2 -fPIE -pie -Wall -Werror -DJAVAC -Wl,-z,max-page-size=16384 -o starling-kit/libstarling_javac.so "$SRC" -ldl
-          ls -l starling-kit
-
-      - name: Đưa kit và Java launcher lên làm artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: starling-kit
-          path: starling-kit/
-          if-no-files-found: error

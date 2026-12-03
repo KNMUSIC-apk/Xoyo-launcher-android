@@ -124,33 +124,9 @@ Khác:
 
 ---
 
-### 2.5 Starling (Rust Edition), được người duyệt cho phép ngày 2026-11-28
+### 2.5 Starling (Rust Edition): đã gỡ bỏ ngày 2026-12-04
 
-Người duyệt đã đồng ý đổi build và native để tích hợp Starling thật (xem mục 7). Được sửa thêm đúng các mục sau:
-- `StarlingEngine/**`: mã Starling vendor từ `starling-client/starling`, nhánh `starling`, commit `0e5bb58` (MIT). Không sửa tay trong `crates/` hay `third_party/`. Muốn cập nhật thì vendor lại từ upstream.
-- `.github/workflows/xoyo-ci.yml`: thêm job `starling-native`. Job `build` chỉ thêm `needs: starling-native` và một bước tải artifact `libhorizon_android.so` vào `jniLibs` (để APK chứa engine). Xem mục 7, cần người duyệt xác nhận.
-- `ZalithLauncher/build.gradle.kts`: thêm `res.srcDirs("src/main/rust-res")` cho source set `main`. Không dùng cargo-ndk trong Gradle, vì build Starling quá lâu cho job `build` (60 phút).
-- `ZalithLauncher/proguard-rules.pro`: giữ nguyên lớp Java của Starling khi R8 chạy ở bản release.
-- `ZalithLauncher/src/main/AndroidManifest.xml`: khai báo GameActivity (NativeActivity của Starling), LauncherActivity, DiagnosticsActivity và WorkService. Không khai báo `uses-feature` Vulkan là bắt buộc, để không chặn cài XOYO trên thiết bị khác.
-- `ZalithLauncher/src/main/java/io/github/juanluci/starling/**`: nhóm Java của Starling (12 file, MIT), chép nguyên văn từ `packaging/android/java`. Bỏ `GameFolderProvider`, vì nó mở thư mục game ra app Files của hệ thống. Giữ `UpdateProvider` (không export) vì `installUpdate` của `StarlingActivity` dùng nó. Chỉ thêm một dòng import `com.movtery.zalithlauncher.R` vào hai file dùng tài nguyên app. **Không đổi tên package**: tên symbol JNI `Java_io_github_juanluci_starling_*` cố định trong Rust.
-- `ZalithLauncher/src/main/rust-res/**`: tài nguyên Android của Starling (`packaging/android/res`), kèm `values/starling_colors.xml` do XOYO tự định nghĩa (xem mục 7).
-- `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/**`: trang Rust Edition và cầu nối khởi chạy. Java Edition không đổi.
-- `NOTICE.md`: chỉ thêm mục mới cho Starling.
-- Không sao chép `libhorizon_android.so` của Hyper Launcher 3 (xem mục 7).
-- Bộ chuẩn bị và Java launcher (người duyệt đã nói "Làm all", ngày 2026-11-29). Vendor thêm từ cùng commit upstream `97dd365` (các file đã kiểm tra khớp với bản vendor): `StarlingEngine/mods/horizon/src/test/java/**` (405 file Java gốc của exporter, bắt buộc để `compile-exporters` chạy), `StarlingEngine/tools/build_android_exporters.py`, `StarlingEngine/packaging/android/native/java_launcher.c`. Jar Minecraft 26.3 được tải từ Mojang lúc CI build, kiểm tra bằng SHA-1 ghim trong `research-lock.json`. Không commit file nhị phân, không commit file game.
-- CI: job `starling-kit` (JDK 25, Rust 1.99.1, NDK 28.2) build `prepare-kit.zip` bằng `.github/scripts/make_prepare_kit.py` và `libstarling_java.so`, `libstarling_javac.so`, `libc++_shared.so` bằng clang của NDK. Job `build` chờ thêm `starling-kit`, chép kit vào `assets/` và `.so` vào `jniLibs/arm64-v8a/`, rồi kiểm tra trong APK. Không đổi lệnh Gradle.
-- Engine, sửa tay (người duyệt đã duyệt ngày 2026-11-28, "Duyệt sửa engine, làm kiểu Hyper"): `StarlingEngine/crates/horizon-client/src/android_lib.rs`, `preparer.rs` và `preparer_install.rs` (file mới tách từ `preparer.rs`, **chờ người duyệt**), để cài chạy được từ XOYO không cần NativeActivity, có tiến trình. Các file khác trong `crates/` và `third_party/` vẫn không sửa tay.
-- Engine, sửa tay thêm (người duyệt đã duyệt ngày 2026-11-29, "Hãy làm"): bỏ nút Launcher (hub `android_control_ui.rs`, menu tạm dừng `game/interface/screens.rs`, màn chính `title.rs`, `startup_menu.rs`, `world_session.rs`, `mobile_controls/mod.rs`), và bỏ rung khi phá block (`game.rs`, `game/network/remote/break_prediction.rs`, `game/starling/touch/mod.rs`). Nút Launcher ở màn thiết lập lần đầu (`setup/onboarding.rs`) giữ nguyên.
-- Kotlin: `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/` (cầu nối cài, dialog tiến trình).
-- Engine, sửa tay thêm cho điều khiển XOYO trong Rust Edition (đề nghị ngày 2026-11-29, **chờ người duyệt**):
-  - File mới `StarlingEngine/crates/horizon-client/src/xoyo_input.rs`: hàng đợi sự kiện nhập của app (phím, chuột, con trỏ, bật/tắt FPS, tắt điều khiển cảm ứng của Starling). Tách khỏi kênh `control.rs`, vì kênh đó bị chặn bởi `no_ai`.
-  - `StarlingEngine/crates/horizon-client/src/lib.rs`: thêm `pub mod xoyo_input;`.
-  - `StarlingEngine/crates/horizon-client/src/android_lib.rs`: thêm các hàm JNI `Java_com_movtery_zalithlauncher_rust_RustInput_*` (key, cursor, button, overlay, touch), chỉ đẩy vào hàng đợi.
-  - `StarlingEngine/crates/horizon-client/src/game.rs`: mỗi khung lấy hết hàng đợi và đưa vào `handle_window_event_inner`; tắt vẽ và xử lý điều khiển cảm ứng của Starling khi app bật lớp phủ XOYO.
-  - `StarlingEngine/crates/horizon-client/src/game/starling/mobile_controls/mod.rs`: cờ đó chặn điều khiển cảm ứng của Starling; kéo của lớp phủ đi con trỏ ảo khi nó đang bật, và `mouse.virtual.toggle` bật luôn cài đặt chuột ảo của engine.
-- Engine, sửa tay thêm cho màn khởi động (đề nghị ngày 2026-12-01, **chờ người duyệt**): `StarlingEngine/crates/horizon-client/src/android_control_theme.rs` — dòng chữ lớn giữa màn khởi động đổi từ "Starling" sang "XOYO".
-- Kotlin, thêm cho điều khiển XOYO: `ZalithLauncher/src/main/java/com/movtery/zalithlauncher/rust/RustInput.kt` (JNI), `RustControlOverlay.kt` (ControlBoxLayout với EventHandler, đặt trong cửa sổ WindowManager riêng) và `ZalithLauncher/src/main/java/io/github/juanluci/starling/StarlingActivity.java` (thêm lời gọi bật/tắt lớp phủ trong `onCreate`/`onDestroy`).
-
+Mục này không còn phạm vi sửa. Theo yêu cầu người dùng ngày 2026-12-04, đã xóa Starling và Rust Edition: `StarlingEngine/`, nhóm Java `io/github/juanluci/starling/`, `rust/`, `rust-res/`, `.github/scripts/make_starling_assets.py`, các job CI `starling-native` và `starling-kit`, và các chuỗi `rust_*`. PetLib (module Rust) được giữ, xem mục 7.
 ---
 
 ## 3. Hợp đồng UI ↔ Logic
@@ -249,7 +225,6 @@ Lưu bằng MMKV. UI đọc bằng `LauncherSettings.<thuộc tính>.state` và 
 | `launcherLiquidGlass` | `launcherLiquidGlass` | Boolean | `false` |
 | `launcherCustomFontPath` | `launcherCustomFontPath` | String, đường dẫn file font trong `filesDir/fonts/` (rỗng = font mặc định) | `""` |
 | `launcherHomeOverviewHidden` | `launcherHomeOverviewHidden` | Boolean | `false` |
-| `launcherHomeEdition` | `launcherHomeEdition` | String: `JAVA` hoặc `RUST`. Chỉ có tác dụng khi Rust Edition đã cài | `JAVA` |
 | `videoBackgroundVolume` | `videoBackgroundVolume` | Int, 0..100 | `0` |
 | `backgroundBlur` | `backgroundBlur` | Int, 0..40 | `0` |
 | `backgroundBlurType` | `backgroundBlurType` | enum `BackgroundBlur` | `Background` |
@@ -387,6 +362,7 @@ Yêu cầu mới, ngày 2026-11-26 (chưa có người duyệt trả lời):
 - [2026-12-01] [A.I #3] kết quả CI cho thay đổi trên (run `46626017301`, commit `02e5697`): `starling-native` (`libhorizon_android.so`, tức là `xoyo_game_started` trong `android_lib.rs` biên dịch được), `starling-kit` và job `build` (biên dịch Kotlin/Java + `assembleDebug` + APK hợp lệ) đều xanh; job đăng Release bỏ qua vì `publish=false`. Lần chạy đầu đỏ ở unit test có sẵn `BatchDownloaderE2ETest > aborts batch early on consecutive systemic failures` (`assertTrue(batch.lastRunFailures.isNotEmpty())`, 0,015 giây) — test của bộ tải xuống, không liên quan thay đổi này và không sửa gì; chạy lại job lỗi (attempt 2) thì xanh. CI chỉ xác nhận biên dịch: chưa có máy thật để thử xem bấm Chơi có vào thẳng game không, `onNewIntent` có được gọi khi màn launcher đang mở không, và lớp phủ còn lệch hay không.
 - [2026-12-01] [A.I #3] đã làm theo yêu cầu người dùng "không ấn được nút, không mở được chuột ảo, thay chữ Starling thành XOYO trên màn khởi động, nút bên trái bị lệch". (a) Nút không ấn được: `RustControlOverlay.onLayoutEvent` chỉ nhận `ClickEvent.Type.Key` có trong bảng GLFW, nên mọi nút của bố cục là `LauncherEvent` (đánh/đặt, chuột trái/phải/giữa, cuộn) và mọi token engine ghi thẳng ("mouse.virtual.toggle") đều bị bỏ — bấm không có gì xảy ra. Đã thêm `RustInput.tokenFor` để đổi cả hai kiểu sự kiện sang token engine (nút chuột qua bảng GLFW, cuộn qua token `mouse.scroll.up/down`, token engine đi thẳng). (b) Chuột ảo không mở được: hai lý do — token "mouse.virtual.toggle" bị bỏ như trên, và cài đặt `virtual_mouse_enabled` của engine mặc định tắt nên nút đó thoát ngay. Đã sửa trong `mobile_controls/mod.rs`: nút bật thì cài đặt bật theo (hiện trong options của engine như mọi công tắc khác), và khi con trỏ ảo đang bật thì kéo trên bố cục di chuyển con trỏ (`xoyo_pointer`, GUI pixel của engine) thay vì xoay camera. (c) Chữ trên màn khởi động: `android_control_theme.rs` đổi "Starling" thành "XOYO" (file engine mới, **chờ người duyệt**). (d) Lệch nút bên trái: cửa sổ lớp phủ là cửa sổ game, mà engine đặt lại kích thước cửa sổ game theo tỉ lệ khung hình và vùng camera cutout, nên bố cục (thiết kế trên cả màn hình trong trình soạn) bị co và dời vào trong. Lớp phủ giờ vẽ bố cục theo toạ độ cả màn hình rồi dời vào cửa sổ (`getRealSize` + `getLocationOnScreen`), nên nút ở mép đứng đúng chỗ đã đặt. Chưa kiểm chứng trên máy thật: chưa biết bố cục của người dùng có nút nào là `LauncherEvent`, chuột ảo có hiện và di chuyển đúng không, và mép có còn lệch không. Nếu chuột ảo hiện mà không di chuyển, xem `xoyo_pointer`; nếu mép vẫn lệch, kiểm tra `getLocationOnScreen` của decor trong logcat.
 
+- [2026-12-04] [A.I] làm theo yêu cầu người dùng "REMOVE RUST / STARLING": xóa Starling và Rust Edition như mục 2.5, gỡ khóa `launcherHomeEdition` (mục 3.3), khôi phục trang chủ và trang chọn phiên bản về trạng thái trước Rust Edition, bỏ hai job CI Starling và các bước APK kiểm tra Starling, bỏ mục Starling trong NOTICE.md. Giữ PetLib: đây là module Rust cho animation model skin ở sảnh, tính năng người dùng yêu cầu ở vòng trước. Chưa được kiểm chứng: build CI, cài APK trên máy, và toàn bộ số đo hiệu năng (xem `docs/PERFORMANCE.md`).
 ---
 
 ## 8. Quy trình làm việc

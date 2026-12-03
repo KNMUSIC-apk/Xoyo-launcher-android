@@ -103,13 +103,4 @@ Giao diện được thiết kế theo đặc tả của dự án. Không sao ch
 
 Các thư viện và thành phần native đi kèm (thư mục `libs/`, `ZalithLauncher/src/main/jni/`, `LWJGL/`) giữ nguyên giấy phép và thông báo bản quyền của chúng. Cần rà soát lại danh sách này trước khi phát hành.
 
-### Starling (Rust Edition)
-
-- `StarlingEngine/`: mã engine Rust của Starling (https://github.com/starling-client/starling, nhánh `starling`, commit `0e5bb58`), giấy phép MIT. Xem `StarlingEngine/LICENSE` và `StarlingEngine/THIRD_PARTY_NOTICES.md`. Dự án này không đóng gói mã hay tài nguyên Minecraft; người chơi tự có file game của họ.
-- Các fork đi kèm trong `StarlingEngine/third_party/`: wgpu-hal, winit, android-activity, naga, libmimalloc-sys. Giấy phép và ghi chú nằm trong `StarlingEngine/THIRD_PARTY_NOTICES.md`.
-- `ZalithLauncher/src/main/java/io/github/juanluci/starling/`: nhóm Java của Starling (`packaging/android/java`, MIT), chép nguyên văn trừ `GameFolderProvider` (không dùng trong XOYO), và thêm một dòng import `com.movtery.zalithlauncher.R` ở hai file dùng tài nguyên.
-- `ZalithLauncher/src/main/rust-res/`: tài nguyên Android của Starling (`packaging/android/res`, MIT). File `values/starling_colors.xml` do XOYO tự định nghĩa.
-- Vendor thêm để build bộ chuẩn bị (MIT, từ `starling-client/starling` commit `97dd365`): `StarlingEngine/mods/horizon/src/test/java/` (mã exporter Java), `StarlingEngine/tools/build_android_exporters.py`, `StarlingEngine/packaging/android/native/java_launcher.c`, `StarlingEngine/packaging/lowbudget/pack/` (skin của Starling). Không chứa file game Minecraft: CI tải jar Minecraft 26.3 từ Mojang lúc build, kiểm tra SHA-1 ghim trong `research-lock.json`.
-- `.github/scripts/make_starling_assets.py`: do XOYO viết, đóng gói `prepare-kit.zip` và `lowbudget.zip` theo `assets()` trong `packaging/android/build_apk.py` của Starling.
-- Engine Starling sửa tay (theo SPEC mục 2.5): `crates/horizon-client/src/preparer.rs` (`start_with`, `Carried`, `resources_in`) và `crates/horizon-client/src/android_lib.rs` (`xoyo_install`, JNI `RustInstaller`). Phần còn lại của `crates/` và `third_party/` không đổi.
 - `libhorizon_android.so` của Hyper Launcher 3 không được dùng. Mã Hyper (LGPL-3.0) không được sao chép vào dự án này.

@@ -59,6 +59,3 @@
 
 # SoraEditor language-textmate
 -keep class org.jcodings.** { *; }
-
-# Rust Edition (Starling): lớp Java được native gọi qua JNI và gọi ngược bằng tên (SPEC mục 2.5)
--keep class io.github.juanluci.starling.** { *; }

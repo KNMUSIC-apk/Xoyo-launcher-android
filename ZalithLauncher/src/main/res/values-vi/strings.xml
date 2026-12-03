@@ -1846,38 +1846,4 @@
     <string name="versions_manage_set_background">Đặt nền riêng</string>
     <string name="versions_manage_reset_background">Bỏ nền riêng</string>
 
-    <!-- XOYO: Rust Edition (Starling) -->
-    <string name="rust_edition_title">Rust Edition</string>
-    <string name="rust_edition_desc">Chạy Minecraft Java Edition bằng engine Rust Starling. Java Edition vẫn giữ nguyên.</string>
-    <string name="rust_edition_check_abi">Thiết bị ARM 64-bit (arm64-v8a)</string>
-    <string name="rust_edition_check_sdk">Android 8.0 trở lên</string>
-    <string name="rust_edition_check_vulkan">Vulkan 1.0.3 trở lên</string>
-    <string name="rust_edition_check_native">Bản build có thư viện engine</string>
-    <string name="rust_edition_check_storage">Còn trống ít nhất 2 GB bộ nhớ</string>
-    <string name="rust_edition_check_ram">Khuyến nghị RAM từ 4 GB</string>
-    <string name="rust_edition_status_installed">Đã cài: Minecraft %1$s</string>
-    <string name="rust_edition_status_not_installed">Chưa cài</string>
-    <string name="rust_edition_install">Cài đặt</string>
-    <string name="rust_edition_launch">Khởi chạy</string>
-    <string name="rust_edition_install_hint">Cài sẽ tải file game từ máy chủ Mojang và chuẩn bị trên thiết bị. Cần kết nối mạng, và việc này chỉ làm một lần. Khi chơi cần đăng nhập tài khoản Microsoft có Minecraft: Java Edition.</string>
-    <string name="rust_edition_start_failed">Không mở được Rust Edition. Hãy kiểm tra các điều kiện phía trên.</string>
-    <string name="rust_install_title">Cài đặt Rust Edition</string>
-    <string name="rust_install_preparing">Đang chuẩn bị…</string>
-    <string name="rust_install_files">Đang tải file game: %1$s / %2$s</string>
-    <string name="rust_install_java">Đang tải Java runtime: %1$s / %2$s MB</string>
-    <string name="rust_install_unpack">Đang giải nén…</string>
-    <string name="rust_install_prepare">Đang chuẩn bị tài nguyên: %1$s</string>
-    <string name="rust_install_done">Hoàn tất</string>
-    <string name="rust_install_failed">Cài đặt lỗi: %1$s</string>
-    <string name="rust_install_start_failed">Không bắt đầu được việc cài. Hãy kiểm tra các điều kiện trong Rust Edition.</string>
-    <string name="rust_install_keep_open">Giữ app mở cho đến khi cài xong.</string>
-    <string name="rust_install_close">Đóng</string>
-    <string name="rust_edition_credit">Engine: Starling (giấy phép MIT). Xem NOTICE.md.</string>
-    <string name="rust_edition_card_title">Minecraft Rust Edition %1$s</string>
-    <string name="rust_edition_card_installed">Đã cài. Bấm Mở để chơi.</string>
-    <string name="rust_edition_card_not_installed">Chưa cài. Tải và chuẩn bị trên máy, cần mạng và chỉ làm một lần.</string>
-    <string name="rust_edition_card_install">Tải về</string>
-    <string name="rust_edition_card_open">Mở</string>
-    <string name="rust_edition_version_title">Minecraft %1$s</string>
-    <string name="rust_edition_version_summary">Engine Starling · arm64</string>
 </resources>

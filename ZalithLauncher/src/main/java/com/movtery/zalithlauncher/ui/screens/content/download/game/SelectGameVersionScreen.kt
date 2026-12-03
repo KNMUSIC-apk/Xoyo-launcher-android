@@ -99,7 +99,6 @@ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
-import com.movtery.zalithlauncher.rust.RustEditionDownloadCard
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.classes.Quadruple
 import com.movtery.zalithlauncher.utils.formatDate
@@ -249,8 +248,7 @@ fun SelectGameVersionScreen(
                 isVisible = isVisible,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
-                onVersionSelect = onVersionSelect,
-                showRustEdition = true
+                onVersionSelect = onVersionSelect
             )
         }
 
@@ -264,8 +262,7 @@ fun SelectGameVersionScreen(
                 isVisible = isVisible,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
-                onVersionSelect = onVersionSelect,
-                showRustEdition = false
+                onVersionSelect = onVersionSelect
             )
         }
     }
@@ -276,8 +273,7 @@ private fun SelectGameVersionContent(
     isVisible: Boolean,
     viewModel: VersionsViewModel,
     eventViewModel: EventViewModel,
-    onVersionSelect: (MinecraftVersion) -> Unit,
-    showRustEdition: Boolean
+    onVersionSelect: (MinecraftVersion) -> Unit
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
@@ -286,11 +282,6 @@ private fun SelectGameVersionContent(
             .fillMaxSize()
             .animated(ctx)
     ) {
-        if (showRustEdition) {
-            RustEditionDownloadCard(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            )
-        }
         PullToRefreshLayout(
             modifier = Modifier
                 .fillMaxWidth()

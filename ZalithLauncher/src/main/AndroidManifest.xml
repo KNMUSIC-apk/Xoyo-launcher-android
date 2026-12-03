@@ -230,43 +230,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
-        <!-- XOYO: Rust Edition (Starling, MIT). Không export: chỉ XOYO mở các màn này.
-             Không khai báo uses-feature Vulkan là bắt buộc: thiết bị không đủ điều kiện
-             được kiểm tra trong RustEdition.checks(), Java Edition vẫn cài được. -->
-        <activity
-            android:name="io.github.juanluci.starling.GameActivity"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
-            android:resizeableActivity="false"
-            android:theme="@style/Starling.Game"
-            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender">
-            <meta-data android:name="android.app.lib_name" android:value="horizon_android" />
-            <meta-data android:name="android.app.func_name" android:value="starling_on_create" />
-        </activity>
-        <activity
-            android:name="io.github.juanluci.starling.LauncherActivity"
-            android:exported="false"
-            android:process=":launcher"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <activity
-            android:name="io.github.juanluci.starling.DiagnosticsActivity"
-            android:exported="false"
-            android:process=":diagnostics"
-            android:theme="@style/Starling.Game"
-            android:hardwareAccelerated="false" />
-        <service
-            android:name="io.github.juanluci.starling.WorkService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-        <!-- Bản cập nhật Starling đã tải, chỉ cho trình cài đặt (installUpdate). Không export. -->
-        <provider
-            android:name="io.github.juanluci.starling.UpdateProvider"
-            android:authorities="${applicationId}.updates"
-            android:exported="false"
-            android:grantUriPermissions="true" />
     </application>
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
