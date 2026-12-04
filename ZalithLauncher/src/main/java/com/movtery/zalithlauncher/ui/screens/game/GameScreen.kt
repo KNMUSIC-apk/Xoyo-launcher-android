@@ -85,6 +85,9 @@ import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerT
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.setting.ControlSettings
 import com.movtery.zalithlauncher.setting.GameUiSettings
+import com.movtery.zalithlauncher.context.GlobalContext
+import com.movtery.zalithlauncher.game.performance.DeviceMetricSampler
+import com.movtery.zalithlauncher.game.performance.OverlayDeviceMetrics
 import com.movtery.zalithlauncher.setting.MiscSettings
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.setting.enums.toAction
@@ -193,11 +196,17 @@ private class GameViewModel(
     /** XOYO: số đợt FPS tụt đột ngột trong lần chơi này */
     var stutterCount by mutableIntStateOf(0)
         private set
+    /** XOYO: số liệu RAM/CPU/GPU cho lớp phủ, null nghĩa là chưa đo được */
+    var deviceMetrics by mutableStateOf(OverlayDeviceMetrics())
+        private set
+    private val deviceSampler by lazy { DeviceMetricSampler(GlobalContext) }
+
     /** 开始帧率捕获 */
     fun startFpsCapture() {
         if (fpsJob?.isActive == true) return
         //新一轮捕获，重置历史记录
         fpsHistory = emptyList()
+        deviceMetrics = OverlayDeviceMetrics()
         fpsMax = 0
         fpsMin = 0
         fpsMaxResyncCountdown = -1
@@ -213,6 +222,13 @@ private class GameViewModel(
                     break
                 }
                 recordFps(CallbackBridge.getCurrentFps())
+                //XOYO: chỉ đọc RAM/CPU/GPU khi có mục được bật, mỗi giây một lần, ngoài luồng chính
+                val ram = GameUiSettings.showMemory.flow.value
+                val cpu = GameUiSettings.showCpu.flow.value
+                val gpu = GameUiSettings.showGpu.flow.value
+                if (ram || cpu || gpu) {
+                    deviceMetrics = withContext(Dispatchers.IO) { deviceSampler.sample(ram, cpu, gpu) }
+                }
                 delay(1000L.milliseconds)
             }
         }
@@ -843,8 +859,13 @@ fun GameScreen(
             if (GameUiSettings.showMenuBall.state) {
                 //在这里根据设置决定是否启用帧率捕获协程
                 val showFps = GameUiSettings.showFPS.state
-                DisposableEffect(showFps) {
-                    if (showFps) viewModel.startFpsCapture()
+                val showCpu = GameUiSettings.showCpu.state
+                val showGpu = GameUiSettings.showGpu.state
+                val showMemory = GameUiSettings.showMemory.state
+                //XOYO: bật bất kỳ mục nào trong lớp phủ thì mới chạy vòng lấy mẫu
+                val captureOn = showFps || showCpu || showGpu || showMemory
+                DisposableEffect(captureOn) {
+                    if (captureOn) viewModel.startFpsCapture()
                     onDispose {
                         viewModel.stopFpsCapture()
                     }
@@ -863,7 +884,13 @@ fun GameScreen(
                     fpsHistory = { viewModel.fpsHistory },
                     fpsMax = { viewModel.fpsMax },
                     fpsMin = { viewModel.fpsMin },
-                    showMemory = GameUiSettings.showMemory.state,
+                    showFps = showFps,
+                    metrics = { viewModel.deviceMetrics },
+                    showMemory = showMemory,
+                    showCpu = showCpu,
+                    showGpu = showGpu,
+                    vertical = GameUiSettings.overlayVertical.state,
+                    scale = GameUiSettings.overlayScale.state / 100f,
                     opened = viewModel.gameMenuState == MenuState.SHOW,
                     alpha = GameUiSettings.menuBallOpacity.state / 100f,
                     onClick = {

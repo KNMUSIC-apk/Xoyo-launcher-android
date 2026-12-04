@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -313,69 +314,80 @@ fun SearchAddonScreen(
     //安装前检查失败的提示
     var installMessage by remember { mutableStateOf<Int?>(null) }
 
+    /** XOYO: các mục đã tích để tải cùng lúc, khoá là "平台:projectId" */
+    val selectedAddons = remember { mutableStateMapOf<String, Pair<Platform, String>>() }
+
+    /** Cài một mục vào phiên bản đang chọn. Lỗi của mục này không làm dừng các mục sau. */
+    suspend fun installOne(platform: Platform, projectId: String, classes: PlatformClasses) {
+        val targetVersion = VersionsManager.currentVersion.value ?: return
+        installingKey = "${platform.name}:$projectId"
+        try {
+            val versions = getVersions(projectID = projectId, platform = platform)
+            val adapt = versions.initAll(projectId)
+                .mapWithVersions(classes)
+                .firstOrNull { it.isAdapt }
+                ?.versions
+                ?.firstOrNull()
+            if (adapt == null) {
+                installMessage = R.string.download_addon_no_compatible_version
+                return
+            }
+
+            downloadSingleForVersions(
+                version = adapt,
+                versions = listOf(targetVersion),
+                folder = classes.versionFolder.folderName,
+                onFileCopied = { _, _ ->
+                    //回调在下载任务的线程上执行，切回主线程再刷新已安装标注
+                    withContext(Dispatchers.Main) { onInstalled() }
+                },
+                submitError = submitError
+            )
+
+            if (classes == PlatformClasses.MOD) {
+                val dependencies = adapt.platformDependencies()
+                    .filter { it.type == PlatformDependencyType.REQUIRED }
+                    .mapNotNull { dependency ->
+                        val dependencyProjectId = dependency.projectId ?: return@mapNotNull null
+                        DependencyRequest(
+                            platform = dependency.platform,
+                            projectId = dependencyProjectId,
+                            versionId = dependency.versionId,
+                            classes = PlatformClasses.MOD,
+                            projectTitle = dependencyProjectId
+                        )
+                    }
+                downloadDependenciesForVersions(
+                    requests = dependencies,
+                    versions = listOf(targetVersion),
+                    submitError = submitError
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Logger.warning(TAG, "Failed to install the addon $projectId", e)
+            installMessage = R.string.download_addon_install_fetch_versions_failed
+        } finally {
+            installingKey = null
+        }
+    }
+
     /**
      * 一键安装：取与当前版本适配的最新资源版本，下载到当前版本对应目录
      * 模组还要带上必装依赖；整合包需要单独安装整个版本，这里不处理
      */
-    fun installAddon(platform: Platform, projectId: String, classes: PlatformClasses) {
-        val targetVersion = VersionsManager.currentVersion.value
-        if (targetVersion == null) {
+    fun installAddons(targets: List<Pair<Platform, String>>, classes: PlatformClasses) {
+        if (VersionsManager.currentVersion.value == null) {
             installMessage = R.string.download_addon_no_installed_versions
             return
         }
         if (classes == PlatformClasses.MOD_PACK) return
 
-        installingKey = "${platform.name}:$projectId"
+        //XOYO: tải lần lượt từng mục trong một coroutine để không tải song song quá nhiều file
         scope.launch {
-            try {
-                val versions = getVersions(projectID = projectId, platform = platform)
-                val adapt = versions.initAll(projectId)
-                    .mapWithVersions(classes)
-                    .firstOrNull { it.isAdapt }
-                    ?.versions
-                    ?.firstOrNull()
-                if (adapt == null) {
-                    installMessage = R.string.download_addon_no_compatible_version
-                    return@launch
-                }
-
-                downloadSingleForVersions(
-                    version = adapt,
-                    versions = listOf(targetVersion),
-                    folder = classes.versionFolder.folderName,
-                    onFileCopied = { _, _ ->
-                        //回调在下载任务的线程上执行，切回主线程再刷新已安装标注
-                        withContext(Dispatchers.Main) { onInstalled() }
-                    },
-                    submitError = submitError
-                )
-
-                if (classes == PlatformClasses.MOD) {
-                    val dependencies = adapt.platformDependencies()
-                        .filter { it.type == PlatformDependencyType.REQUIRED }
-                        .mapNotNull { dependency ->
-                            val dependencyProjectId = dependency.projectId ?: return@mapNotNull null
-                            DependencyRequest(
-                                platform = dependency.platform,
-                                projectId = dependencyProjectId,
-                                versionId = dependency.versionId,
-                                classes = PlatformClasses.MOD,
-                                projectTitle = dependencyProjectId
-                            )
-                        }
-                    downloadDependenciesForVersions(
-                        requests = dependencies,
-                        versions = listOf(targetVersion),
-                        submitError = submitError
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Logger.warning(TAG, "Failed to install the addon $projectId", e)
-                installMessage = R.string.download_addon_install_fetch_versions_failed
-            } finally {
-                installingKey = null
+            targets.forEach { (platform, projectId) ->
+                installOne(platform, projectId, classes)
             }
         }
     }
@@ -459,11 +471,31 @@ fun SearchAddonScreen(
                     installedInfo = installedInfo,
                     installingKey = installingKey,
                     onInstall = if (platformClasses != PlatformClasses.MOD_PACK) {
-                        { platform, projectId, classes -> installAddon(platform, projectId, classes) }
+                        { platform, projectId, classes -> installAddons(listOf(platform to projectId), classes) }
                     } else {
                         //整合包需要安装整个版本，走项目详情页
                         null
                     },
+                    //XOYO: tích nhiều mục rồi tải cùng lúc (chỉ với mod, resource pack, shader, world)
+                    selectedKeys = selectedAddons.keys,
+                    onToggleSelect = if (platformClasses != PlatformClasses.MOD_PACK) {
+                        { platform, projectId ->
+                            val key = "${platform.name}:$projectId"
+                            if (selectedAddons.containsKey(key)) {
+                                selectedAddons.remove(key)
+                            } else {
+                                selectedAddons[key] = platform to projectId
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    onInstallSelected = {
+                        val targets = selectedAddons.values.toList()
+                        selectedAddons.clear()
+                        installAddons(targets, platformClasses)
+                    },
+                    onClearSelection = { selectedAddons.clear() },
                     onPreviousPage = { pageNumber ->
                         previousPage(
                             pageNumber = pageNumber,

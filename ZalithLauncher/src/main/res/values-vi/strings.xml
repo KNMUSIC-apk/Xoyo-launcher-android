@@ -147,6 +147,8 @@
     <string name="download_game_install_forgelike_preparing_mapping_file">Đang chuẩn bị %s</string>
     <string name="download_game_install_game_files_progress">Đang tải file game</string>
     <string name="download_install">Cài đặt</string>
+    <string name="download_addon_install_selected">Tải %1$d mục đã chọn</string>
+    <string name="download_addon_clear_selection">Bỏ chọn</string>
     <string name="download_install_error_title">Cài đặt thất bại :(</string>
     <string name="download_install_error_message">Có lỗi xảy ra khi tải game của bạn:</string>
     <string name="download_install_error_cant_fetch_optifine_download_url">Không lấy được link tải Optifine</string>
@@ -947,6 +949,11 @@
     <string name="version_summary_fools_potato">Khoai tây độc bị lãng quên, giờ nâng cấp lên tầm sử thi!</string>
     <string name="version_summary_fools_creaft_mine">Giờ bạn có thể chế tạo mọi thứ, kể cả thế giới!</string>
     <string name="game_menu_option_switch_memory">Hiện RAM</string>
+    <string name="game_menu_option_switch_cpu">Hiện CPU</string>
+    <string name="game_menu_option_switch_gpu">Hiện GPU</string>
+    <string name="game_menu_option_overlay_vertical">Xếp dọc lớp phủ</string>
+    <string name="game_menu_option_overlay_size">Kích thước lớp phủ</string>
+    <string name="game_menu_option_metrics_note">Một số chỉ số hiệu năng có thể không có trên mọi thiết bị. Chỉ số không được hỗ trợ sẽ tự động ẩn.</string>
     <string name="game_menu_option_controls_opacity">Độ mờ layout</string>
     <string name="account_microsoft_exit_by_user">Bạn rời khỏi web, hủy đăng nhập.</string>
     <string name="cape_name_copper">Cape đồng</string>

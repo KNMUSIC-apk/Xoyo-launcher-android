@@ -29,6 +29,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -133,7 +134,11 @@ fun ResultListLayout(
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> },
     installedInfo: ((Platform, projectId: String) -> InstalledMod?)? = null,
     installingKey: String? = null,
-    onInstall: ((Platform, projectId: String, classes: PlatformClasses) -> Unit)? = null
+    onInstall: ((Platform, projectId: String, classes: PlatformClasses) -> Unit)? = null,
+    selectedKeys: Set<String> = emptySet(),
+    onToggleSelect: ((Platform, projectId: String) -> Unit)? = null,
+    onInstallSelected: (() -> Unit)? = null,
+    onClearSelection: () -> Unit = {}
 ) {
     PullToRefreshLayout(
         modifier = modifier,
@@ -184,8 +189,21 @@ fun ResultListLayout(
                         swapToDownload = swapToDownload,
                         installedInfo = installedInfo,
                         installingKey = installingKey,
-                        onInstall = onInstall
+                        onInstall = onInstall,
+                        selectedKeys = selectedKeys,
+                        onToggleSelect = onToggleSelect
                     )
+
+                    if (selectedKeys.isNotEmpty() && onInstallSelected != null) {
+                        SelectionBar(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 12.dp),
+                            count = selectedKeys.size,
+                            onInstall = onInstallSelected,
+                            onClear = onClearSelection
+                        )
+                    }
 
                     val targetScale = 1f - (1f - controllerMinScale) * fraction
                     val animatedScale by animateFloatAsState(targetScale)
@@ -390,7 +408,9 @@ private fun ResultList(
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> },
     installedInfo: ((Platform, projectId: String) -> InstalledMod?)? = null,
     installingKey: String? = null,
-    onInstall: ((Platform, projectId: String, classes: PlatformClasses) -> Unit)? = null
+    onInstall: ((Platform, projectId: String, classes: PlatformClasses) -> Unit)? = null,
+    selectedKeys: Set<String> = emptySet(),
+    onToggleSelect: ((Platform, projectId: String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     LazyColumn(
@@ -418,7 +438,10 @@ private fun ResultList(
             ResultProjectLayout(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 3.dp),
+                checkable = onToggleSelect != null,
+                checked = "${platform.name}:$projectId" in selectedKeys,
+                onCheckedChange = { onToggleSelect?.invoke(platform, projectId) },
                 title = mcmod.getMcmodTitle(title, context),
                 description = description,
                 iconUrl = iconUrl,
@@ -446,6 +469,9 @@ fun ResultProjectLayout(
     isInstalled: Boolean = false,
     isInstalling: Boolean = false,
     onInstall: (() -> Unit)? = null,
+    checkable: Boolean = false,
+    checked: Boolean = false,
+    onCheckedChange: () -> Unit = {},
     shape: Shape = MaterialTheme.shapes.large,
     influencedByBackground: Boolean = true,
     color: Color = cardColor(influencedByBackground),
@@ -468,13 +494,19 @@ fun ResultProjectLayout(
         Row(
             modifier = Modifier
                 .backgroundGlass(blur, color, influencedByBackground)
-                .padding(all = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(all = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (checkable) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = { onCheckedChange() }
+                )
+            }
             AddonIcon(
                 modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)),
-                size = 56.dp,
+                size = 48.dp,
                 iconUrl = iconUrl
             )
 
@@ -552,6 +584,48 @@ private fun TagChip(text: String) {
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             maxLines = 1
         )
+    }
+}
+
+/** Thanh nổi dưới cùng khi đã tích mục: đếm số mục, tải tất cả, hoặc bỏ chọn */
+@Composable
+private fun SelectionBar(
+    modifier: Modifier = Modifier,
+    count: Int,
+    onInstall: () -> Unit,
+    onClear: () -> Unit
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = onCardColor(),
+            onClick = onClear
+        ) {
+            Text(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                text = stringResource(R.string.download_addon_clear_selection),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            onClick = onInstall
+        ) {
+            Text(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                text = stringResource(R.string.download_addon_install_selected, count),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
     }
 }
 

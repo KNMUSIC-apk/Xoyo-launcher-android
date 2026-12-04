@@ -39,6 +39,18 @@ object GameUiSettings : SettingsRegistry() {
      */
     val showMemory = boolSetting("showMemory", false)
 
+    /** Lớp phủ trong game: hiện CPU (phần trăm và nhiệt độ). Mục nào máy không đo được sẽ tự ẩn. */
+    val showCpu = boolSetting("showCpu", false)
+
+    /** Lớp phủ trong game: hiện GPU (phần trăm và nhiệt độ). Mục nào máy không đo được sẽ tự ẩn. */
+    val showGpu = boolSetting("showGpu", false)
+
+    /** Lớp phủ trong game: xếp các mục theo chiều dọc (true) hoặc ngang (false) */
+    val overlayVertical = boolSetting("overlayVertical", true)
+
+    /** Kích thước lớp phủ trong game, theo phần trăm */
+    val overlayScale = intSetting("overlayScale", 100, 60..160)
+
     /**
      * 在游戏画面上展示菜单悬浮窗
      */

@@ -152,7 +152,7 @@ fun MenuBox(
                         if (state) {
                             R.drawable.ic_menu_open
                         } else {
-                            R.drawable.ic_menu
+                            R.drawable.ic_menu_zap
                         }
                     ),
                     contentDescription = null

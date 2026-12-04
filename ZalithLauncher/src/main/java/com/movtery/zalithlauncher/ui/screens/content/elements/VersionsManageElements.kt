@@ -718,10 +718,10 @@ private fun installedVersionBanner(minecraftVersion: String?): Painter {
  * Ảnh được giải mã ở kích thước thu nhỏ nên không tốn quá nhiều bộ nhớ khi danh sách dài.
  */
 @Composable
-private fun rememberVersionBackground(version: Version, revision: Int): ImageBitmap? {
+fun rememberVersionBackground(version: Version?, revision: Int): ImageBitmap? {
     return produceState<ImageBitmap?>(initialValue = null, version, revision) {
         value = withContext(Dispatchers.IO) {
-            val file = version.getBackgroundFile()
+            val file = version?.getBackgroundFile() ?: return@withContext null
             if (!file.exists() || !file.isImageFile()) return@withContext null
             runCatching {
                 val targetWidth = 720

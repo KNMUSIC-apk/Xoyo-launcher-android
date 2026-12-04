@@ -20,6 +20,8 @@ package com.movtery.zalithlauncher.ui.screens.content.home.version
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,6 +47,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,6 +72,7 @@ import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.marquee
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
+import com.movtery.zalithlauncher.ui.screens.content.elements.rememberVersionBackground
 import com.movtery.zalithlauncher.ui.screens.content.home.CardIconShape
 
 /** 版本卡片启动回调 */
@@ -101,52 +107,76 @@ fun CardState.VersionCardContent(cardId: String) {
     val showDetails = sizeClass.height >= CardSizeClass.MEDIUM
     val iconSize = iconSizeFor(sizeClass)
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .homeCardTap {
-                if (currentInteraction == CardInteraction.Idle) {
-                    currentVersion?.let(onOpenSettings)
-                }
-            }
-            .padding(12.dp)
-    ) {
-        when {
-            sizeClass.width >= CardSizeClass.MEDIUM &&
-                    sizeClass.height >= CardSizeClass.LARGE -> TallContent(
-                card = card,
-                version = version,
-                iconSize = enlargedIconSize(sizeClass.width),
-                spanHeight = spanHeight,
-                showDetails = showDetails
-            ) {
-                if (version != null) TextLaunchButton(version)
-            }
-            sizeClass.width <= CardSizeClass.SMALL &&
-                    sizeClass.height > CardSizeClass.SMALL -> TallContent(
-                card = card,
-                version = version,
-                iconSize = enlargedIconSize(sizeClass.height),
-                spanHeight = spanHeight,
-                showDetails = showDetails
-            ) {
-                if (version != null) {
-                    CompactLaunchButton(
-                        version = version,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(30.dp)
-                    )
-                }
-            }
-            else -> RowContent(
-                card = card,
-                version = version,
-                iconSize = iconSize,
-                showDetails = showDetails,
-                textButton = sizeClass.width >= CardSizeClass.LARGE,
-                spacing = if (sizeClass.width <= CardSizeClass.SMALL) 6.dp else 12.dp
+    Box(modifier = Modifier.fillMaxSize()) {
+        // XOYO: phiên bản có ảnh nền riêng thì làm nền thẻ, có lớp tối để chữ đọc được
+        val customBanner = rememberVersionBackground(
+            version,
+            LocalBackgroundViewModel.current?.versionBackgroundRevision ?: 0
+        )
+        customBanner?.let { bitmap ->
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.extraLarge),
+                contentScale = ContentScale.Crop
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(Color.Black.copy(alpha = 0.45f))
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .homeCardTap {
+                    if (currentInteraction == CardInteraction.Idle) {
+                        currentVersion?.let(onOpenSettings)
+                    }
+                }
+                .padding(12.dp)
+        ) {
+            when {
+                sizeClass.width >= CardSizeClass.MEDIUM &&
+                        sizeClass.height >= CardSizeClass.LARGE -> TallContent(
+                    card = card,
+                    version = version,
+                    iconSize = enlargedIconSize(sizeClass.width),
+                    spanHeight = spanHeight,
+                    showDetails = showDetails
+                ) {
+                    if (version != null) TextLaunchButton(version)
+                }
+                sizeClass.width <= CardSizeClass.SMALL &&
+                        sizeClass.height > CardSizeClass.SMALL -> TallContent(
+                    card = card,
+                    version = version,
+                    iconSize = enlargedIconSize(sizeClass.height),
+                    spanHeight = spanHeight,
+                    showDetails = showDetails
+                ) {
+                    if (version != null) {
+                        CompactLaunchButton(
+                            version = version,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(30.dp)
+                        )
+                    }
+                }
+                else -> RowContent(
+                    card = card,
+                    version = version,
+                    iconSize = iconSize,
+                    showDetails = showDetails,
+                    textButton = sizeClass.width >= CardSizeClass.LARGE,
+                    spacing = if (sizeClass.width <= CardSizeClass.SMALL) 6.dp else 12.dp
+                )
+            }
         }
     }
 }

@@ -59,4 +59,14 @@ class DeviceStatsTest {
         assertNull(DeviceStats.parseThermalCelsius("abc"))
         assertNull(DeviceStats.parseThermalCelsius("900000"))
     }
+
+    @Test
+    fun gpuBusyPercentUsesDeltaAndRejectsBadRanges() {
+        val before = DeviceStats.GpuBusyTotals(busy = 100L, total = 1000L)
+        // 300 bận trên 1000 đơn vị đã trôi qua = 30%
+        assertEquals(30f, DeviceStats.gpuBusyPercent(before, DeviceStats.GpuBusyTotals(400L, 2000L))!!, 0.001f)
+        // Không có tiến triển thời gian hoặc bộ đếm bị lùi: không trả số
+        assertNull(DeviceStats.gpuBusyPercent(before, DeviceStats.GpuBusyTotals(400L, 1000L)))
+        assertNull(DeviceStats.gpuBusyPercent(before, DeviceStats.GpuBusyTotals(50L, 2000L)))
+    }
 }

@@ -88,4 +88,39 @@ object DeviceStats {
             }
             ?.maxOrNull()
     }.getOrNull()
+
+    /** Tổng hợp busy/total của GPU Adreno (kgsl), dùng để tính tỷ lệ bận giữa hai lần đo */
+    data class GpuBusyTotals(val busy: Long, val total: Long)
+
+    /**
+     * Đọc gpubusy của kgsl. Phần lớn máy không cho app đọc (SELinux), khi đó trả null và mục GPU bị ẩn.
+     */
+    fun readGpuBusyTotals(): GpuBusyTotals? = runCatching {
+        File("/sys/class/kgsl/kgsl-3d0/gpubusy").readText().trim().split(Regex("\\s+")).let { parts ->
+            GpuBusyTotals(busy = parts[0].toLong(), total = parts[1].toLong())
+        }
+    }.getOrNull()
+
+    /** Tỷ lệ GPU bận (%) giữa hai lần đo. Trả null nếu khoảng đo không hợp lệ. */
+    fun gpuBusyPercent(previous: GpuBusyTotals, current: GpuBusyTotals): Float? {
+        val totalDelta = current.total - previous.total
+        val busyDelta = current.busy - previous.busy
+        if (totalDelta <= 0L || busyDelta < 0L) return null
+        return (busyDelta.toFloat() / totalDelta.toFloat() * 100f).coerceIn(0f, 100f)
+    }
+
+    /**
+     * Nhiệt độ lớn nhất trong các thermal zone có type chứa [keyword] (ví dụ "cpu" hoặc "gpu").
+     * Khác với [readMaxThermalCelsius] ở chỗ chỉ lấy đúng loại cảm biến, nên không gán nhiệt của zone khác cho CPU/GPU.
+     */
+    fun readThermalCelsius(keyword: String): Float? = runCatching {
+        File("/sys/class/thermal").listFiles { file -> file.name.startsWith("thermal_zone") }
+            ?.filter { zone ->
+                File(zone, "type").takeIf { it.canRead() }?.readText()?.contains(keyword, ignoreCase = true) == true
+            }
+            ?.mapNotNull { zone ->
+                File(zone, "temp").takeIf { it.canRead() }?.readText()?.let { parseThermalCelsius(it) }
+            }
+            ?.maxOrNull()
+    }.getOrNull()
 }
