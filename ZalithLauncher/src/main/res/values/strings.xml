@@ -3402,4 +3402,5 @@
     <string name="versions_manage_set_background">Set custom background</string>
     <string name="versions_manage_reset_background">Remove custom background</string>
 
+    <string name="content_install">Find and install</string>
 </resources>
