@@ -47,7 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +58,7 @@ import com.movtery.zalithlauncher.game.performance.OverlayDeviceMetrics
 import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
 import com.movtery.zalithlauncher.ui.components.FloatingBall
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun DraggableGameBall(
@@ -88,7 +89,9 @@ fun DraggableGameBall(
         onPositionChanged = onPositionChanged,
         onSavePos = onSavePos,
         onClick = onClick,
-        alpha = alpha
+        alpha = alpha,
+        //nền do GameBallContent tự vẽ, để khung ngoài không bị kẹt khi đổi kích thước
+        color = Color.Transparent
     ) {
         GameBallContent(
             fps = if (showFps) gameFps() else null,
@@ -136,29 +139,28 @@ private fun GameBallContent(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AnimatedVisibility(visible = !hasOverlay) {
-            Box(
-                modifier = Modifier.size(28.dp),
-                contentAlignment = Alignment.Center
+            Surface(
+                modifier = Modifier.size(32.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = Color.Black.copy(alpha = 0.25f),
             ) {
-                Crossfade(opened) { state ->
-                    Icon(
-                        modifier = Modifier.size(24.dp),
-                        painter = painterResource(
-                            if (state) R.drawable.ic_menu_open else R.drawable.ic_menu_zap
-                        ),
-                        contentDescription = null
-                    )
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Crossfade(opened) { state ->
+                        Icon(
+                            modifier = Modifier.size(24.dp),
+                            painter = painterResource(
+                                if (state) R.drawable.ic_menu_open else R.drawable.ic_menu_zap
+                            ),
+                            contentDescription = null
+                        )
+                    }
                 }
             }
         }
 
         AnimatedVisibility(visible = hasOverlay) {
             Surface(
-                modifier = Modifier.graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(0f, 0f)
-                },
+                modifier = Modifier.scaledLayout(scale),
                 shape = RoundedCornerShape(14.dp),
                 color = Color(0xB3101012),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
@@ -328,6 +330,21 @@ private fun Label(text: String) {
         color = Color.White.copy(alpha = 0.6f),
         maxLines = 1
     )
+}
+
+/**
+ * Thu phóng cả kích thước layout, không chỉ nét vẽ (graphicsLayer).
+ * Nếu chỉ vẽ phóng to/thu nhỏ, khung cha vẫn giữ kích thước cũ và bị lộ nền.
+ */
+private fun Modifier.scaledLayout(scale: Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
 }
 
 /** Dưới 60 °C xanh, dưới 80 °C vàng, còn lại đỏ */
