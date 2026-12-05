@@ -157,6 +157,10 @@ fun ContentCenterScreen(
                 }
             }
 
+            if (key.kind == ContentKind.MODS && version != null) {
+                item { ModHealthCard(version) }
+            }
+
             if (folder == null) {
                 item {
                     Text(
