@@ -42,3 +42,6 @@ LWJGL/*/build/
 
 .vscode/
 
+
+# Công cụ kiểm thử cục bộ (JDK/Kotlin compiler tải riêng)
+/.tools/

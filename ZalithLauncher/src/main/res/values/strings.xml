@@ -1559,6 +1559,18 @@
     <string name="mods_manage_no_mods">No mods for this version</string>
     <!-- Warning banner on the mods page when the version has no mod loader -->
     <string name="mods_manage_no_loader">No mod loader for the current version, mods cannot be used</string>
+    <string name="mods_health_title">Mod health check</string>
+    <string name="mods_health_scanning">Reading mod metadata…</string>
+    <string name="mods_health_failed">Couldn\'t read the mod folder.</string>
+    <string name="mods_health_summary">%1$d files, %2$d mods enabled</string>
+    <string name="mods_health_ok">No problems found in the mod metadata.</string>
+    <string name="mods_health_rescan">Scan again</string>
+    <string name="mods_health_unreadable">Can\'t read %1$s. Download the mod again.</string>
+    <string name="mods_health_duplicate_id">Duplicate mod id %1$s: %2$s. Keep only one copy.</string>
+    <string name="mods_health_duplicate_file">Duplicate file name: %1$s.</string>
+    <string name="mods_health_missing_dependency">Missing dependency %1$s, required by %2$s.</string>
+    <string name="mods_health_disabled_dependency">%1$s is disabled but %2$s needs it. Enable it again.</string>
+    <string name="mods_health_loader_mismatch">%1$s is built for a different mod loader than this version.</string>
     <!-- Button and dialog title for updating the selected mods to newer versions -->
     <string name="mods_update">Update Mods</string>
     <!-- First warning line in the dialog before checking for mod updates -->

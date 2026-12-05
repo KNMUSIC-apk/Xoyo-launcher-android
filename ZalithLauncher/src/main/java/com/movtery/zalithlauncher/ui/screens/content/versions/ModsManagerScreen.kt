@@ -106,6 +106,9 @@ import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.mod.AllModReader
 import com.movtery.zalithlauncher.game.version.mod.LocalMod
 import com.movtery.zalithlauncher.game.version.mod.RemoteMod
+import com.movtery.zalithlauncher.game.version.mod.health.ModHealthLoader
+import com.movtery.zalithlauncher.game.version.mod.health.ModHealthReport
+import com.movtery.zalithlauncher.game.version.mod.health.ModHealthScanner
 import com.movtery.zalithlauncher.game.version.mod.isDisabled
 import com.movtery.zalithlauncher.game.version.mod.isEnabled
 import com.movtery.zalithlauncher.game.version.mod.update.ModManifest
@@ -144,6 +147,7 @@ import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ModStateF
 import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ModsConfirmOperation
 import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ModsOperation
 import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ModsUpdateOperation
+import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ModHealthDialog
 import com.movtery.zalithlauncher.ui.screens.content.versions.elements.filterMods
 import com.movtery.zalithlauncher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.movtery.zalithlauncher.ui.theme.itemColor
@@ -604,6 +608,13 @@ fun ModsManagerScreen(
     val modsDir = remember(version) {
         VersionFolders.MOD.getDir(version.getGameDir())
     }
+    // Loader của phiên bản, dùng để phát hiện mod đóng gói cho loader khác.
+    val instanceLoader = remember(version) {
+        version.getVersionInfo()?.loaderInfos
+            ?.firstOrNull { it.loader.isLoader }
+            ?.loader
+            ?.toHealthLoader()
+    }
 
     BaseScreen(
         levels1 = listOf(
@@ -613,6 +624,22 @@ fun ModsManagerScreen(
     ) { isVisible ->
         val viewModel = rememberModsManageViewModel(version, modsDir)
         val updaterViewModel = rememberModsUpdaterViewModel(version, modsDir)
+
+        var showHealthDialog by remember { mutableStateOf(false) }
+        var healthScanning by remember { mutableStateOf(false) }
+        var healthReport by remember { mutableStateOf<ModHealthReport?>(null) }
+        val scanHealth = {
+            healthScanning = true
+            viewModel.doInScope {
+                val report = withContext(Dispatchers.IO) {
+                    ModHealthScanner.scan(modsDir, instanceLoader)
+                }
+                withContext(Dispatchers.Main) {
+                    healthReport = report
+                    healthScanning = false
+                }
+            }
+        }
 
         //页面创建时，检查一次模组数量，如果不同，则说明有增删
         //可自动刷新一次模组列表
@@ -654,6 +681,15 @@ fun ModsManagerScreen(
                 eventViewModel.sendKeepScreen(false)
             }
         )
+
+        if (showHealthDialog) {
+            ModHealthDialog(
+                report = healthReport,
+                scanning = healthScanning,
+                onDismiss = { showHealthDialog = false },
+                onRescan = { scanHealth() }
+            )
+        }
 
         ModsConfirmOperation(
             operation = updaterViewModel.modsConfirmOperation,
@@ -746,6 +782,10 @@ fun ModsManagerScreen(
                     refresh = { viewModel.refresh(context) },
                     submitError = submitError,
                     enabled = viewModel.modsState is LoadingState.None,
+                    onCheckHealth = {
+                        showHealthDialog = true
+                        if (healthReport == null && !healthScanning) scanHealth()
+                    },
                 )
 
                 PullToRefreshLayout(
@@ -844,6 +884,7 @@ private fun ModsActionsHeader(
     onSelectAll: () -> Unit,
     onClearModsSelected: () -> Unit,
     refresh: () -> Unit,
+    onCheckHealth: () -> Unit,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit = {},
     inputFieldColor: Color = itemColor(),
     inputFieldContentColor: Color = onItemColor(),
@@ -1045,6 +1086,16 @@ private fun ModsActionsHeader(
                         },
                         enabled = enabled,
                     )
+
+                    IconButton(
+                        onClick = onCheckHealth,
+                        enabled = enabled,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_list_alt_check_outlined),
+                            contentDescription = stringResource(R.string.mods_health_title)
+                        )
+                    }
 
                     IconButton(
                         onClick = refresh,
@@ -1536,3 +1587,13 @@ private fun LocalModInfoTooltip(
     }
 }
 
+
+/** Loader của phiên bản ánh xạ sang loader dùng khi kiểm tra metadata mod. */
+private fun ModLoader.toHealthLoader(): ModHealthLoader? = when (this) {
+    ModLoader.FORGE -> ModHealthLoader.FORGE
+    ModLoader.NEOFORGE -> ModHealthLoader.NEOFORGE
+    ModLoader.FABRIC, ModLoader.LEGACY_FABRIC, ModLoader.BABRIC -> ModHealthLoader.FABRIC
+    ModLoader.QUILT -> ModHealthLoader.QUILT
+    ModLoader.LITE_LOADER -> ModHealthLoader.LITELOADER
+    else -> null
+}
