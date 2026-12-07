@@ -493,11 +493,12 @@ private fun addHttpsIfMissing(baseUrl: String): String {
     } else baseUrl.lowercase(Locale.ROOT)
 }
 
+private val PASSPORT_ID_REGEX = Regex("^[0-9a-f]{32}$", RegexOption.IGNORE_CASE)
+
 /**
  * 检查是否为32位16进制字符串，这可能是一个
  * 统一通行证的服务器ID
  */
 private fun isValidPassportId(id: String): Boolean {
-    val pattern = Regex("^[0-9a-f]{32}$", RegexOption.IGNORE_CASE)
-    return pattern.matches(id)
+    return PASSPORT_ID_REGEX.matches(id)
 }

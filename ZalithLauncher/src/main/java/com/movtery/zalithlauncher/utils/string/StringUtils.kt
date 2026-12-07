@@ -164,11 +164,13 @@ fun String.toUnicodeEscaped(): String {
     }.joinToString("")
 }
 
+private val COLOR_CODE_REGEX = Regex("§[0-9a-fk-orA-FK-OR]")
+
 /**
  * 过滤掉颜色占位符
  */
 fun String.stripColorCodes(): String {
-    return replace(Regex("§[0-9a-fk-orA-FK-OR]"), "")
+    return replace(COLOR_CODE_REGEX, "")
 }
 
 fun String.isEmptyOrBlank(): Boolean = this.isEmpty() || this.isBlank()

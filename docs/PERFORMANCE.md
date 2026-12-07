@@ -98,3 +98,42 @@ Lần chạy đầu của `bce0efb` thất bại do không tải được plugin
 3. JNA: 7 phiên bản được giải nén và đóng gói. Có thể giảm dung lượng và thời gian giải nén nếu ánh xạ được phiên bản Minecraft sang phiên bản JNA.
 4. `Regex(` 47 chỗ compile trong hàm. Chỉ đáng sửa nếu profile cho thấy chúng nóng.
 5. Hiệu năng khi chạy game (FPS, khựng hình) không thuộc phạm vi đo của tài liệu này. Đã có thay đổi GC và mesa ở commit `7b1307c`, chưa đo.
+
+---
+
+## 7. Đợt tối ưu sâu, 2026-12-07 (đọc mã, chưa đo)
+
+Vẫn **NOT TESTED** cho mọi chỉ số thời gian, RAM, CPU, frame. Không máy thật, không profiler, Gradle không chạy được trong môi trường này nên chưa biên dịch. Mọi thay đổi dưới đây chờ CI xanh.
+
+### 7.1 Thay đổi đã làm
+
+| File | Thay đổi | Lý do (từ mã, chưa đo) |
+|---|---|---|
+| `game/performance/DeviceStats.kt` | Hoist `Regex("\\s+")` thành hằng `WHITESPACE` (dùng trong `parseCpuLine` và `readGpuBusyTotals`). | Hai hàm này chạy mỗi giây khi lớp phủ hiệu năng bật, mỗi lần compile lại regex. |
+| `game/performance/DeviceStats.kt` | `readThermalCelsius` nhớ danh sách thermal zone theo từ khóa (`thermalZonesOf`, `ConcurrentHashMap`). Trước đây mỗi giây quét `/sys/class/thermal` và đọc `type` của mọi zone, hai lần (cpu và gpu). Giờ chỉ đọc `temp` của zone đã khớp. | Loại cảm biến không đổi khi máy chạy. Lỗi đọc không được nhớ (ném ra, trả null như cũ). |
+| `game/account/AccountUtils.kt` | Hoist regex của `isValidPassportId` thành `PASSPORT_ID_REGEX`. | Compile lại mỗi lần gọi. Tần suất thấp, sửa cho nhất quán. |
+| `utils/string/StringUtils.kt` | Hoist regex của `stripColorCodes` thành `COLOR_CODE_REGEX`. | Gọi khi render danh sách server. Tần suất thấp, sửa cho nhất quán. |
+
+Hành vi không đổi: cùng kết quả đọc, cùng cách null khi không đọc được.
+
+### 7.2 Đã kiểm tra và không đổi
+
+- Bitmap nền (`viewmodel/BackgroundGlassBlur.kt`): đã dùng `inSampleSize` và cache khung mẫu. Không thấy lỗi rõ.
+- `runBlocking` chỉ 1 chỗ, ngoài luồng UI (`OfflineYggdrasilServer.getPort`). Không đổi.
+- `GlobalScope`: 0 chỗ.
+- Vòng `while (true)` trong UI: đa số có `delay`, hoặc gắn lifecycle (`repeatOnLifecycle` cho hiệu ứng tiêu đề). Vòng đọc FPS mỗi giây đã chỉ đọc số liệu khi có mục bật. Không đổi.
+- Regex còn lại compile trong hàm (`ForgeVersions`, `OptiFineVersions`, `WorldBackup`, `GameLauncher` một lần khi khởi chạy, `ZLNativeInvoker` nhánh lỗi, `VersionsManageElements`): tần suất thấp hoặc một lần. Không đổi, cần profile trước.
+
+### 7.3 Chưa làm, và vì sao
+
+1. **JNA: 7 phiên bản được giải nén và đóng gói.** Đây là thay đổi build (`build.gradle.kts`, `UnpackJnaTask`), cần người duyệt theo SPEC §2.3. Chưa biết phiên bản Minecraft nào cần bản JNA nào, nên không lọc được an toàn.
+2. **`ZLApplication.onCreate` khởi tạo đồng bộ.** Cần trace trên máy để biết bước nào chặn lâu. Đoán không đúng là cách làm bị cấm.
+3. **Tham số JVM và GC.** Không đổi thêm trong đợt này. Thay đổi GC ở commit `c555b4d` đã có, chưa đo. Theo yêu cầu, không tăng RAM cấp phát và không tự sửa tham số JVM của người dùng.
+4. **Chuyển trang bằng lò xo** (`SwapClock`): cần thử trên máy trước khi đổi.
+5. **Video nền blur mỗi khung trên API 31+:** giữ nguyên, đã ghi từ trước.
+
+### 7.4 Việc cần máy thật để xác nhận
+
+- Biên dịch và unit test của 4 file trên (CI).
+- Thời gian khởi động lạnh và ấm, RAM, CPU, frame, rò rỉ (phương pháp ở mục 3).
+- So sánh CPU của lớp phủ hiệu năng có bật CPU/GPU trước và sau 7.1, cùng thiết bị.
