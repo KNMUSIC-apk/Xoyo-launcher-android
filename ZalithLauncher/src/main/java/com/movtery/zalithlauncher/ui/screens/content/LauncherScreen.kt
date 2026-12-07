@@ -20,6 +20,8 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -110,6 +112,10 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.CommonVersionInfoL
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.DashboardOverview
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeBanner
+import com.movtery.zalithlauncher.ui.screens.content.home.HomePerformanceCard
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickAction
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickActions
 import com.movtery.zalithlauncher.ui.screens.content.home.LocalActionMenuDrag
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
@@ -300,17 +306,71 @@ private fun ContentMenu(
         LocalHomeCardVersionSettings provides onOpenVersionSettings,
         LocalServerCardQuickPlay provides onQuickPlayServer
     ) {
+        val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+
         Box(modifier = modifier.fillMaxSize()) {
-            // Trang chủ: thẻ phiên bản và khởi chạy ở góc dưới bên trái, như ảnh tham chiếu
-            DashboardOverview(
+            // Trang chủ: banner, hiệu năng, thao tác nhanh và thẻ phiên bản ở góc dưới bên trái.
+            // Cả cột cuộn được khi màn hình thấp.
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth(0.62f)
                     .widthIn(max = 620.dp)
-                    .padding(start = 16.dp, end = 12.dp, bottom = 36.dp),
-                onLaunchGame = onLaunchGame,
-                onNavigate = onNavigate
-            )
+                    .fillMaxHeight(0.92f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HomeBanner(
+                    onStart = { currentVersion?.let(onLaunchGame) },
+                    onExplore = { onNavigate(NavDestination.GAME_DOWNLOAD) }
+                )
+                HomePerformanceCard()
+                HomeQuickActions(
+                    actions = listOf(
+                        HomeQuickAction(
+                            iconRes = R.drawable.ic_play_arrow_filled,
+                            titleRes = R.string.home_quick_play,
+                            descRes = R.string.home_quick_play_desc,
+                            onClick = { currentVersion?.let(onLaunchGame) }
+                        ),
+                        HomeQuickAction(
+                            iconRes = R.drawable.ic_box,
+                            titleRes = R.string.home_quick_versions,
+                            descRes = R.string.home_quick_versions_desc,
+                            onClick = { onNavigate(NavDestination.VERSIONS) }
+                        ),
+                        HomeQuickAction(
+                            iconRes = R.drawable.ic_extension_outlined,
+                            titleRes = R.string.home_quick_mods,
+                            descRes = R.string.home_quick_mods_desc,
+                            onClick = { onNavigate(NavDestination.DOWNLOAD_MODS) }
+                        ),
+                        HomeQuickAction(
+                            iconRes = R.drawable.ic_photo_library_outlined,
+                            titleRes = R.string.home_quick_resources,
+                            descRes = R.string.home_quick_resources_desc,
+                            onClick = { onNavigate(NavDestination.DOWNLOAD_RESOURCE_PACKS) }
+                        ),
+                        HomeQuickAction(
+                            iconRes = R.drawable.ic_dns_outlined,
+                            titleRes = R.string.home_quick_servers,
+                            descRes = R.string.home_quick_servers_desc,
+                            onClick = { onNavigate(NavDestination.SERVERS) }
+                        ),
+                        HomeQuickAction(
+                            iconRes = R.drawable.ic_person_outlined,
+                            titleRes = R.string.home_quick_accounts,
+                            descRes = R.string.home_quick_accounts_desc,
+                            onClick = { onNavigate(NavDestination.ACCOUNTS) }
+                        ),
+                    )
+                )
+                DashboardOverview(
+                    onLaunchGame = onLaunchGame,
+                    onNavigate = onNavigate
+                )
+            }
             // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
             Text(
                 modifier = Modifier
