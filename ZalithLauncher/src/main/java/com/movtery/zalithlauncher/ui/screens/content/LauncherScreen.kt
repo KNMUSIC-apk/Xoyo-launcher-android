@@ -114,8 +114,6 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.DashboardOverview
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeBanner
 import com.movtery.zalithlauncher.ui.screens.content.home.HomePerformanceCard
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickAction
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickActions
 import com.movtery.zalithlauncher.ui.screens.content.home.LocalActionMenuDrag
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
@@ -309,16 +307,15 @@ private fun ContentMenu(
         val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
 
         Box(modifier = modifier.fillMaxSize()) {
-            // Trang chủ: banner, hiệu năng, thao tác nhanh và thẻ phiên bản ở góc dưới bên trái.
-            // Cả cột cuộn được khi màn hình thấp.
+            // Bố cục sảnh theo ảnh mẫu: banner và hiệu năng ở bên trái,
+            // tài khoản và phiên bản ở góc dưới bên phải. Cả hai cột cuộn được khi màn hình thấp.
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth(0.62f)
-                    .widthIn(max = 620.dp)
-                    .fillMaxHeight(0.92f)
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth(0.42f)
+                    .widthIn(max = 480.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 36.dp),
+                    .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 HomeBanner(
@@ -326,46 +323,18 @@ private fun ContentMenu(
                     onExplore = { onNavigate(NavDestination.GAME_DOWNLOAD) }
                 )
                 HomePerformanceCard()
-                HomeQuickActions(
-                    actions = listOf(
-                        HomeQuickAction(
-                            iconRes = R.drawable.ic_play_arrow_filled,
-                            titleRes = R.string.home_quick_play,
-                            descRes = R.string.home_quick_play_desc,
-                            onClick = { currentVersion?.let(onLaunchGame) }
-                        ),
-                        HomeQuickAction(
-                            iconRes = R.drawable.ic_box,
-                            titleRes = R.string.home_quick_versions,
-                            descRes = R.string.home_quick_versions_desc,
-                            onClick = { onNavigate(NavDestination.VERSIONS) }
-                        ),
-                        HomeQuickAction(
-                            iconRes = R.drawable.ic_extension_outlined,
-                            titleRes = R.string.home_quick_mods,
-                            descRes = R.string.home_quick_mods_desc,
-                            onClick = { onNavigate(NavDestination.DOWNLOAD_MODS) }
-                        ),
-                        HomeQuickAction(
-                            iconRes = R.drawable.ic_photo_library_outlined,
-                            titleRes = R.string.home_quick_resources,
-                            descRes = R.string.home_quick_resources_desc,
-                            onClick = { onNavigate(NavDestination.DOWNLOAD_RESOURCE_PACKS) }
-                        ),
-                        HomeQuickAction(
-                            iconRes = R.drawable.ic_dns_outlined,
-                            titleRes = R.string.home_quick_servers,
-                            descRes = R.string.home_quick_servers_desc,
-                            onClick = { onNavigate(NavDestination.SERVERS) }
-                        ),
-                        HomeQuickAction(
-                            iconRes = R.drawable.ic_person_outlined,
-                            titleRes = R.string.home_quick_accounts,
-                            descRes = R.string.home_quick_accounts_desc,
-                            onClick = { onNavigate(NavDestination.ACCOUNTS) }
-                        ),
-                    )
-                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .fillMaxWidth(0.30f)
+                    .widthIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LobbyAccountCard(onClick = { onNavigate(NavDestination.ACCOUNTS) })
                 DashboardOverview(
                     onLaunchGame = onLaunchGame,
                     onNavigate = onNavigate
@@ -382,6 +351,18 @@ private fun ContentMenu(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
+    }
+}
+
+/** Thẻ tài khoản ở sảnh. Bấm để mở trang quản lý tài khoản. */
+@Composable
+private fun LobbyAccountCard(onClick: () -> Unit) {
+    BackgroundCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        onClick = onClick
+    ) {
+        AccountAvatarRow(modifier = Modifier.fillMaxWidth().padding(4.dp))
     }
 }
 
