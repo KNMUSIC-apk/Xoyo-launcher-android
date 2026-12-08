@@ -18,6 +18,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -57,8 +58,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -246,26 +249,32 @@ fun ScreenBackStackViewModel.downloadDestination(): NavDestination = when (downl
  * Vuốt ngang trên sidebar để mở hoặc thu gọn.
  * Trạng thái mở rộng được lưu lại trong cài đặt.
  */
+/** Các mục hiện trực tiếp trên sidebar, đúng thứ tự trong ảnh thiết kế */
+private val SidebarDestinations = listOf(
+    NavDestination.HOME,
+    NavDestination.PROFILES,
+    NavDestination.MODS,
+    NavDestination.RESOURCE_PACKS,
+    NavDestination.SHADERS,
+    NavDestination.SERVERS,
+    NavDestination.ACCOUNTS,
+    NavDestination.SETTINGS
+)
+
+/**
+ * Sidebar cho màn hình rộng: logo XOYO, các mục chính, nút "Thêm" và nút thu gọn ở đáy.
+ * Thu gọn chỉ còn icon. Vuốt ngang trên sidebar để mở hoặc thu gọn; trạng thái được lưu lại.
+ */
 @Composable
 fun AppSidebar(
     selected: NavDestination?,
     onNavigate: (NavDestination) -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val expanded = LauncherSettings.launcherSidebarExpanded.state
     val reducedMotion = LauncherSettings.launcherReducedMotion.state
     val liquid = isLiquidGlassEnabled()
-
-    //Trạng thái mở của từng nhóm thu gọn. Mặc định đóng, trừ các nhóm trong DefaultOpenNavGroups.
-    val openGroups = remember { mutableStateListOf(*DefaultOpenNavGroups.toTypedArray()) }
-
-    //Nhóm chứa mục đang chọn luôn được mở để thấy ngay mình đang ở đâu
-    LaunchedEffect(selected) {
-        val group = selected?.group ?: return@LaunchedEffect
-        if (group in CollapsibleNavGroups && group !in openGroups) {
-            openGroups.add(group)
-        }
-    }
 
     val width by animateDpAsState(
         targetValue = if (expanded) SidebarExpandedWidth else SidebarCollapsedWidth,
@@ -310,52 +319,45 @@ fun AppSidebar(
                 .fillMaxSize()
                 .padding(vertical = 12.dp, horizontal = 8.dp)
         ) {
+            // Logo XOYO
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(start = 6.dp, end = 4.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Image(
+                    modifier = Modifier.size(30.dp),
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null
+                )
                 if (expanded) {
-                    Text(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 8.dp),
-                        text = "XOYO",
-                        // XOYO: tiêu đề đậm, giãn chữ, dùng màu nhấn của theme
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-                IconButton(
-                    onClick = {
-                        LauncherSettings.launcherSidebarExpanded.save(!expanded)
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (expanded) R.drawable.ic_menu_open else R.drawable.ic_menu
-                        ),
-                        contentDescription = stringResource(
-                            if (expanded) R.string.nav_collapse else R.string.nav_expand
+                    Column {
+                        Text(
+                            text = "XOYO",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1
                         )
-                    )
+                        Text(
+                            text = "Launcher",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
             HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
 
-            // Danh sách mục điều hướng dài hơn màn hình: cho phép cuộn và hiện thanh cuộn
             val listScrollState = rememberScrollState()
             Column(
                 modifier = Modifier
@@ -363,105 +365,81 @@ fun AppSidebar(
                     .verticalScrollWithBar(state = listScrollState),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                NavDestination.entries.groupBy { it.group }.forEach { (group, allItems) ->
-                    val items = allItems.filter { it.isVisibleIn(group) }
-                    if (group in CollapsibleNavGroups) {
-                        //Mỗi nhóm chỉ hiện một nút. Bấm vào để mở hoặc đóng các mục bên trong.
-                        val open = group in openGroups
-                        SidebarGroupHeader(
-                            group = group,
-                            containsSelected = items.any { it == selected },
-                            expanded = expanded,
-                            open = open,
-                            reducedMotion = reducedMotion,
-                            onClick = { if (open) openGroups.remove(group) else openGroups.add(group) }
-                        )
-                        AnimatedVisibility(
-                            visible = open,
-                            enter = if (reducedMotion) EnterTransition.None else expandVertically(
-                                animationSpec = XoyoMotion.soft()
-                            ) + fadeIn(),
-                            exit = if (reducedMotion) ExitTransition.None else shrinkVertically(
-                                animationSpec = XoyoMotion.soft()
-                            ) + fadeOut()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(start = if (expanded) 12.dp else 0.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                items.forEach { destination ->
-                                    SidebarItem(
-                                        destination = destination,
-                                        selected = destination == selected,
-                                        expanded = expanded,
-                                        reducedMotion = reducedMotion,
-                                        onClick = { onNavigate(destination) }
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        if (expanded) {
-                            Text(
-                                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
-                                text = stringResource(group.titleRes),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 1.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                maxLines = 1
-                            )
-                        } else {
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                        items.forEach { destination ->
-                            SidebarItem(
-                                destination = destination,
-                                selected = destination == selected,
-                                expanded = expanded,
-                                reducedMotion = reducedMotion,
-                                onClick = { onNavigate(destination) }
-                            )
-                        }
+                SidebarDestinations.forEach { destination ->
+                    SidebarItem(
+                        destination = destination,
+                        selected = destination == selected,
+                        expanded = expanded,
+                        reducedMotion = reducedMotion,
+                        onClick = { onNavigate(destination) }
+                    )
+                }
+                SidebarMoreItem(
+                    expanded = expanded,
+                    reducedMotion = reducedMotion,
+                    onClick = onMore
+                )
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+
+            // Thu gọn / mở rộng thanh bên
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(role = Role.Button) {
+                        LauncherSettings.launcherSidebarExpanded.save(!expanded)
                     }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    painter = painterResource(
+                        if (expanded) R.drawable.ic_menu_open else R.drawable.ic_menu
+                    ),
+                    contentDescription = stringResource(R.string.dash_collapse_sidebar),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (expanded) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.dash_collapse_sidebar),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
     }
 }
 
-/** Nút đại diện cho một nhóm thu gọn trên sidebar */
+/** Nút "Thêm": mở danh sách các mục còn lại trong sheet. */
 @Composable
-private fun SidebarGroupHeader(
-    group: NavGroup,
-    containsSelected: Boolean,
+private fun SidebarMoreItem(
     expanded: Boolean,
-    open: Boolean,
     reducedMotion: Boolean,
     onClick: () -> Unit,
 ) {
-    val title = stringResource(group.titleRes)
+    val title = stringResource(R.string.nav_more)
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
-    val contentColor = if (containsSelected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val hoverColor by animateColorAsState(
+    val background by animateColorAsState(
         targetValue = if (hovered) {
             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
         } else {
             Color.Transparent
         },
         animationSpec = if (reducedMotion) snap() else XoyoMotion.soft(),
-        label = "sidebarGroupHover"
-    )
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (open) 180f else 0f,
-        animationSpec = if (reducedMotion) snap() else XoyoMotion.bouncy(),
-        label = "sidebarGroupChevron"
+        label = "sidebarMoreBackground"
     )
 
     Row(
@@ -470,7 +448,7 @@ private fun SidebarGroupHeader(
             .height(44.dp)
             .pressScale(source, enabled = !reducedMotion)
             .clip(MaterialTheme.shapes.large)
-            .background(hoverColor)
+            .background(background)
             .hoverable(source)
             .clickable(
                 interactionSource = source,
@@ -484,26 +462,18 @@ private fun SidebarGroupHeader(
     ) {
         Icon(
             modifier = Modifier.size(22.dp),
-            painter = painterResource(group.iconRes),
+            painter = painterResource(R.drawable.ic_more_horiz),
             contentDescription = if (expanded) null else title,
-            tint = contentColor
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (expanded) {
             Text(
                 modifier = Modifier.weight(1f),
                 text = title,
-                color = contentColor,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            Icon(
-                modifier = Modifier
-                    .size(20.dp)
-                    .rotate(chevronRotation),
-                painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                contentDescription = null,
-                tint = contentColor
             )
         }
     }
@@ -531,11 +501,9 @@ private fun SidebarItem(
         animationSpec = if (reducedMotion) snap() else XoyoMotion.soft(),
         label = "sidebarItemBackground"
     )
-    // Thanh nhấn bên trái: trượt dài ra khi chọn, co lại khi bỏ chọn
-    val indicatorHeight by animateDpAsState(
-        targetValue = if (selected) 22.dp else 0.dp,
-        animationSpec = if (reducedMotion) snap() else XoyoMotion.bouncy(),
-        label = "sidebarIndicator"
+    // Mục đang chọn dùng dải màu tím, giống ảnh thiết kế
+    val selectedBrush = Brush.horizontalGradient(
+        listOf(Color(0xFF8B5CF6), Color(0xFF6D3BEB))
     )
     // Icon nảy nhẹ khi được chọn
     val iconScale by animateFloatAsState(
@@ -544,7 +512,7 @@ private fun SidebarItem(
         label = "sidebarIconScale"
     )
     val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        Color.White
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -556,7 +524,7 @@ private fun SidebarItem(
                 .height(44.dp)
                 .pressScale(source, enabled = !reducedMotion)
                 .clip(MaterialTheme.shapes.large)
-                .background(background)
+                .background(brush = if (selected) selectedBrush else SolidColor(background))
                 .hoverable(source)
                 .selectable(
                     selected = selected,
@@ -592,15 +560,6 @@ private fun SidebarItem(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 4.dp)
-                .width(3.dp)
-                .height(indicatorHeight)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-        )
     }
 }
 

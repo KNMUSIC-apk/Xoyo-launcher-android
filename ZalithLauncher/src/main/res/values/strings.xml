@@ -3375,4 +3375,42 @@
     <string name="versions_manage_set_background">Set custom background</string>
     <string name="versions_manage_reset_background">Remove custom background</string>
 
+
+    <!-- Trang tổng quan kiểu dashboard -->
+    <string name="dash_hero_subtitle">Play Minecraft your way!</string>
+    <string name="dash_hero_points">Faster · Prettier · Complete</string>
+    <string name="dash_start_now">Start now</string>
+    <string name="dash_explore_more">Explore more</string>
+    <string name="dash_action_play">Play game</string>
+    <string name="dash_action_play_sub">Launch now</string>
+    <string name="dash_action_versions">Manage versions</string>
+    <string name="dash_action_versions_sub">Update and manage</string>
+    <string name="dash_action_mods">Mod settings</string>
+    <string name="dash_action_mods_sub">Install and manage mods</string>
+    <string name="dash_action_resources">Resources</string>
+    <string name="dash_action_resources_sub">Resource packs and shaders</string>
+    <string name="dash_action_servers">Servers</string>
+    <string name="dash_action_servers_sub">Manage your servers</string>
+    <string name="dash_action_account">Account</string>
+    <string name="dash_action_account_sub">Sign in with Microsoft</string>
+    <string name="dash_latest_version">Latest version</string>
+    <string name="dash_latest_version_sub">Newest official release from Mojang · %1$s</string>
+    <string name="dash_featured_mods">Featured mods</string>
+    <string name="dash_see_all">See all</string>
+    <string name="dash_stable">Stable</string>
+    <string name="dash_play_now">Play now</string>
+    <string name="dash_system_info">System performance</string>
+    <string name="dash_system_live">Measured from this device · RAM %1$d/%2$d MB</string>
+    <string name="dash_system_live_short">Measured from this device</string>
+    <string name="dash_news">News</string>
+    <string name="dash_not_signed_in">Not signed in</string>
+    <string name="dash_offline">Offline</string>
+    <string name="dash_online">Signed in</string>
+    <string name="dash_downloads_count">%1$s downloads</string>
+    <string name="dash_search">Search</string>
+    <string name="dash_search_hint">Search versions, mods, servers…</string>
+    <string name="dash_notifications">News and announcements</string>
+    <string name="dash_loading">Loading…</string>
+    <string name="dash_load_failed">Could not load data</string>
+    <string name="dash_collapse_sidebar">Collapse sidebar</string>
 </resources>

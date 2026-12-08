@@ -28,8 +28,14 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -65,8 +71,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -218,7 +226,8 @@ fun MainScreen(
                 ) {
                     AppSidebar(
                         selected = currentDestination,
-                        onNavigate = onNavigate
+                        onNavigate = onNavigate,
+                        onMore = { showMoreSheet = true }
                     )
                 }
 
@@ -233,6 +242,7 @@ fun MainScreen(
                             .height(40.dp),
                         mainScreenKey = mainScreenKey,
                         inLauncherScreen = inLauncherScreen,
+                        wideHome = !compact,
                         taskRunning = taskRunning,
                         isTasksExpanded = isTaskMenuExpanded,
                         contentColor = onBackgroundColor(),
@@ -252,6 +262,12 @@ fun MainScreen(
                         openFileManager = openFileManager,
                         changeExpandedState = {
                             changeTasksExpandedState()
+                        },
+                        onSearch = { onNavigate(NavDestination.DOWNLOAD_MODS) },
+                        onOpenNews = {
+                            eventViewModel.sendEvent(
+                                EventViewModel.Event.OpenLink("https://www.minecraft.net/en-us/news")
+                            )
                         },
                     )
 
@@ -296,7 +312,7 @@ fun MainScreen(
                 }
             }
 
-            if (compact && showMoreSheet) {
+            if (showMoreSheet) {
                 MoreDestinationsSheet(
                     selected = currentDestination,
                     onNavigate = onNavigate,
@@ -311,6 +327,7 @@ fun MainScreen(
 private fun <E: TitledNavKey> TopBar(
     mainScreenKey: E?,
     inLauncherScreen: Boolean,
+    wideHome: Boolean,
     taskRunning: Boolean,
     isTasksExpanded: Boolean,
     modifier: Modifier = Modifier,
@@ -320,9 +337,40 @@ private fun <E: TitledNavKey> TopBar(
     toSettingsScreen: () -> Unit,
     openFileManager: () -> Unit,
     changeExpandedState: () -> Unit,
+    onSearch: () -> Unit,
+    onOpenNews: () -> Unit,
 ) {
     val festivals = LocalFestivals.current
     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
+
+    // Trang chủ trên màn hình rộng: thanh trên chỉ có ô tìm kiếm và chuông tin tức, như ảnh thiết kế
+    if (inLauncherScreen && wideHome) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DashboardSearchField(
+                    modifier = Modifier.weight(1f),
+                    onSubmit = onSearch
+                )
+                CompactIconButton(
+                    modifier = Modifier.size(38.dp),
+                    onClick = onOpenNews
+                ) {
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        painter = painterResource(R.drawable.ic_bell),
+                        contentDescription = stringResource(R.string.dash_notifications)
+                    )
+                }
+            }
+        }
+        return
+    }
 
     CompositionLocalProvider(
         LocalContentColor provides contentColor
@@ -922,4 +970,73 @@ private fun TaskItem(
             }
         }
     }
+}
+
+/**
+ * Ô tìm kiếm của thanh trên trên trang chủ.
+ * Nhập từ khoá rồi nhấn tìm (hoặc nút mũi tên) để mở trang tìm mod trên Modrinth.
+ */
+@Composable
+private fun DashboardSearchField(
+    modifier: Modifier = Modifier,
+    onSubmit: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
+    val submit = {
+        onSubmit()
+        query = ""
+    }
+
+    BasicTextField(
+        value = query,
+        onValueChange = { query = it },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodySmall.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { submit() }),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceContainerHigh),
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    modifier = Modifier.size(16.dp),
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.dash_search_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                    innerTextField()
+                }
+                CompactIconButton(
+                    modifier = Modifier.size(26.dp),
+                    onClick = { submit() }
+                ) {
+                    Icon(
+                        modifier = Modifier.size(16.dp),
+                        painter = painterResource(R.drawable.ic_arrow_right_rounded),
+                        contentDescription = stringResource(R.string.dash_search)
+                    )
+                }
+            }
+        }
+    )
 }

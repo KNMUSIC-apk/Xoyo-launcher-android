@@ -114,6 +114,7 @@ import com.movtery.zalithlauncher.ui.screens.content.home.LocalActionMenuDrag
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
 import com.movtery.zalithlauncher.ui.screens.content.home.rememberActionMenuDragState
+import com.movtery.zalithlauncher.ui.screens.content.home.dashboard.XoyoDashboardHome
 import com.movtery.zalithlauncher.ui.screens.content.home.server.LocalServerCardQuickPlay
 import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardLauncher
 import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardVersionSettings
@@ -126,6 +127,9 @@ import kotlin.math.roundToInt
 
 private const val ContentWeight = 7f
 private const val ActionMenuWeight = 3f
+
+/** Từ chiều rộng này (dp) sảnh dùng bố cục dashboard thay cho bảng thú cưng */
+private val DashboardWidthThreshold = 1000.dp
 
 /**
  * 操作菜单停泊槽位与屏幕边缘的间距
@@ -183,6 +187,8 @@ fun LauncherScreen(
                     }
                 }
         ) {
+            // XOYO: màn hình rộng hiển thị trang tổng quan kiểu dashboard thay cho bảng thú cưng
+            val wideDashboard = maxWidth >= DashboardWidthThreshold
             val parentWidthPx = constraints.maxWidth.toFloat()
             dragState.parentWidthPx = parentWidthPx
             dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
@@ -212,6 +218,22 @@ fun LauncherScreen(
                 }
             }
 
+            if (wideDashboard) {
+                CompositionLocalProvider(
+                    LocalUriHandler provides object : UriHandler {
+                        override fun openUri(uri: String) {
+                            onOpenLink(uri)
+                        }
+                    }
+                ) {
+                    XoyoDashboardHome(
+                        modifier = Modifier.fillMaxSize(),
+                        wide = true,
+                        onNavigate = onNavigate,
+                        onLaunchGame = onLaunchGame
+                    )
+                }
+            } else {
             // 内容区域
             Row(modifier = Modifier.fillMaxSize()) {
                 // ActionMenu 对接到了 Start，留出空位
@@ -276,11 +298,12 @@ fun LauncherScreen(
                     )
                 }
             }
+            }
 
             // Sao băng khi sảnh không có tương tác; lớp này không nhận chạm.
             ShootingStarsOverlay(
                 state = shootingStars,
-                enabled = isVisible,
+                enabled = isVisible && !wideDashboard,
                 modifier = Modifier.matchParentSize()
             )
         }

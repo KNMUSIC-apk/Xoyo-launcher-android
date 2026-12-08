@@ -1853,4 +1853,42 @@
     <string name="versions_manage_set_background">Đặt nền riêng</string>
     <string name="versions_manage_reset_background">Bỏ nền riêng</string>
 
+
+    <!-- Trang tổng quan kiểu dashboard -->
+    <string name="dash_hero_subtitle">Chơi Minecraft theo cách của bạn!</string>
+    <string name="dash_hero_points">Nhanh hơn · Mượt hơn · Đầy đủ hơn</string>
+    <string name="dash_start_now">Bắt đầu ngay</string>
+    <string name="dash_explore_more">Khám phá thêm</string>
+    <string name="dash_action_play">Chơi game</string>
+    <string name="dash_action_play_sub">Chơi ngay</string>
+    <string name="dash_action_versions">Quản lý phiên bản</string>
+    <string name="dash_action_versions_sub">Cập nhật và quản lý</string>
+    <string name="dash_action_mods">Cài đặt Mods</string>
+    <string name="dash_action_mods_sub">Cài và quản lý mod</string>
+    <string name="dash_action_resources">Tài nguyên</string>
+    <string name="dash_action_resources_sub">Bộ tài nguyên và shader</string>
+    <string name="dash_action_servers">Máy chủ</string>
+    <string name="dash_action_servers_sub">Quản lý máy chủ</string>
+    <string name="dash_action_account">Quản lý tài khoản</string>
+    <string name="dash_action_account_sub">Đăng nhập Microsoft</string>
+    <string name="dash_latest_version">Phiên bản mới nhất</string>
+    <string name="dash_latest_version_sub">Bản phát hành chính thức mới nhất từ Mojang · %1$s</string>
+    <string name="dash_featured_mods">Mod nổi bật</string>
+    <string name="dash_see_all">Xem tất cả</string>
+    <string name="dash_stable">Ổn định</string>
+    <string name="dash_play_now">Chơi ngay</string>
+    <string name="dash_system_info">Hiệu năng hệ thống</string>
+    <string name="dash_system_live">Đo trực tiếp từ thiết bị · RAM %1$d/%2$d MB</string>
+    <string name="dash_system_live_short">Đo trực tiếp từ thiết bị</string>
+    <string name="dash_news">Tin tức</string>
+    <string name="dash_not_signed_in">Chưa đăng nhập</string>
+    <string name="dash_offline">Ngoại tuyến</string>
+    <string name="dash_online">Đã đăng nhập</string>
+    <string name="dash_downloads_count">%1$s lượt tải</string>
+    <string name="dash_search">Tìm kiếm</string>
+    <string name="dash_search_hint">Tìm kiếm phiên bản, mod, máy chủ…</string>
+    <string name="dash_notifications">Tin tức và thông báo</string>
+    <string name="dash_loading">Đang tải…</string>
+    <string name="dash_load_failed">Không tải được dữ liệu</string>
+    <string name="dash_collapse_sidebar">Thu gọn thanh bên</string>
 </resources>
