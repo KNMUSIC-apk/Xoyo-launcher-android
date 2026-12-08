@@ -1,4 +1,171 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">XOYO Launcher</string>
+    <string name="brand_name">XOYO</string>
+    <string name="brand_sub">Launcher</string>
+
+    <!-- Sidebar -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_library">Thư viện</string>
+    <string name="nav_mods">Mods</string>
+    <string name="nav_packs">Resource Packs</string>
+    <string name="nav_shaders">Shaders</string>
+    <string name="nav_servers">Máy chủ</string>
+    <string name="nav_account">Tài khoản</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="nav_more">Thêm</string>
+    <string name="nav_collapse">Thu gọn thanh bên</string>
+    <string name="nav_expand">Mở rộng thanh bên</string>
+    <string name="cd_menu">Mở menu</string>
+
+    <!-- Top bar -->
+    <string name="search_hint">Tìm kiếm phiên bản, mod, máy chủ…</string>
+    <string name="search_shortcut_ctrl">Ctrl</string>
+    <string name="search_shortcut_key">K</string>
+    <string name="cd_notifications">Thông báo</string>
+    <string name="cd_search">Tìm kiếm</string>
+    <string name="cd_avatar">Ảnh đại diện tài khoản</string>
+
+    <!-- Hero banner -->
+    <string name="banner_title">XOYO Launcher</string>
+    <string name="banner_subtitle">Chơi Minecraft theo cách của bạn!</string>
+    <string name="banner_tag_fast">Nhanh hơn</string>
+    <string name="banner_tag_smooth">Mượt hơn</string>
+    <string name="banner_tag_full">Đầy đủ hơn</string>
+    <string name="banner_cta">Bắt đầu ngay</string>
+    <string name="banner_more">Khám phá thêm</string>
+    <string name="banner2_title">Mods tăng hiệu năng</string>
+    <string name="banner2_subtitle">Sodium, Lithium, Iris và FerriteCore có sẵn trên Modrinth.</string>
+    <string name="banner2_cta">Xem Mods</string>
+    <string name="banner2_more">Trang chủ Modrinth</string>
+
+    <!-- Performance -->
+    <string name="perf_title">Hiệu năng hệ thống</string>
+    <string name="perf_fps">FPS</string>
+    <string name="perf_ram">RAM</string>
+    <string name="perf_cpu">CPU</string>
+    <string name="perf_gpu">GPU</string>
+    <string name="perf_caption_cpu">CPU · mẫu đo trực tiếp gần nhất</string>
+    <string name="perf_measuring">Đang đo thiết bị…</string>
+    <string name="perf_unavailable">Thiết bị không cung cấp chỉ số này</string>
+    <string name="perf_ram_detail">%1$d / %2$d MB</string>
+
+    <!-- Quick actions -->
+    <string name="quick_title">Thao tác nhanh</string>
+    <string name="quick_play">Chơi game</string>
+    <string name="quick_play_desc">Bắt đầu ngay</string>
+    <string name="quick_versions">Quản lý phiên bản</string>
+    <string name="quick_versions_desc">Cài đặt &amp; cập nhật</string>
+    <string name="quick_mods">Cài đặt Mods</string>
+    <string name="quick_mods_desc">Khám phá mod</string>
+    <string name="quick_resources">Tài nguyên</string>
+    <string name="quick_resources_desc">Gói &amp; shader</string>
+    <string name="quick_server">Tạo máy chủ</string>
+    <string name="quick_server_desc">Quản lý máy chủ</string>
+    <string name="quick_account">Quản lý tài khoản</string>
+    <string name="quick_account_desc">Đăng nhập Microsoft</string>
+
+    <!-- Latest version -->
+    <string name="latest_title">Phiên bản mới nhất</string>
+    <string name="latest_stable">Ổn định</string>
+    <string name="latest_recommended">Đề xuất</string>
+    <string name="latest_play">Chơi ngay</string>
+    <string name="latest_desc">Bản phát hành chính thức mới nhất từ Mojang</string>
+    <string name="latest_snapshot_desc">Bản snapshot mới nhất từ Mojang</string>
+    <string name="latest_loading">Đang tải dữ liệu phiên bản…</string>
+    <string name="latest_error">Không tải được dữ liệu phiên bản từ Mojang.</string>
+    <string name="latest_retry">Thử lại</string>
+
+    <!-- Mods -->
+    <string name="mods_title">Mod nổi bật</string>
+    <string name="see_all">Xem tất cả</string>
+    <string name="downloads_format">%1$s lượt tải</string>
+    <string name="mods_loading">Đang tải dữ liệu từ Modrinth…</string>
+    <string name="mods_error">Không tải được dữ liệu Modrinth.</string>
+
+    <!-- News -->
+    <string name="news_title">Tin tức</string>
+    <string name="news_loading">Đang tải tin tức…</string>
+    <string name="news_error">Không tải được tin tức.</string>
+    <string name="news_empty">Chưa có tin tức.</string>
+
+    <!-- Account chip -->
+    <string name="account_signed_out">Chưa đăng nhập</string>
+    <string name="account_offline">Ngoại tuyến</string>
+
+    <!-- Screens -->
+    <string name="library_title">Thư viện</string>
+    <string name="library_subtitle">Danh sách phiên bản chính thức từ Mojang</string>
+    <string name="library_limit">Hiển thị %1$d phiên bản gần nhất</string>
+    <string name="library_empty">Không có phiên bản nào khớp tìm kiếm.</string>
+    <string name="library_latest_release">Bản phát hành mới nhất: %1$s</string>
+    <string name="library_latest_snapshot">Snapshot mới nhất: %1$s</string>
+    <string name="type_release">Phát hành</string>
+    <string name="type_snapshot">Snapshot</string>
+    <string name="type_old_beta">Beta cũ</string>
+    <string name="type_old_alpha">Alpha cũ</string>
+    <string name="play_action">Chơi</string>
+
+    <string name="mods_screen_title">Mods</string>
+    <string name="mods_screen_subtitle">Mod phổ biến trên Modrinth</string>
+    <string name="packs_title">Resource Packs</string>
+    <string name="packs_subtitle">Gói tài nguyên phổ biến trên Modrinth</string>
+    <string name="shaders_title">Shaders</string>
+    <string name="shaders_subtitle">Shader pack phổ biến trên Modrinth</string>
+    <string name="browse_empty">Không có kết quả cho “%1$s”.</string>
+
+    <string name="servers_title">Máy chủ</string>
+    <string name="servers_subtitle">Máy chủ bạn đã lưu sẽ xuất hiện ở đây</string>
+    <string name="servers_empty_title">Chưa có máy chủ nào</string>
+    <string name="servers_empty_body">Bản dựng này chưa có trình quản lý máy chủ. Danh sách sẽ hiển thị dữ liệu thật ngay khi tính năng được thêm vào launcher.</string>
+
+    <string name="account_title">Tài khoản</string>
+    <string name="account_subtitle">Đăng nhập Microsoft chính thức</string>
+    <string name="account_status_title">Trạng thái đăng nhập</string>
+    <string name="account_status_body">Chưa có phiên Microsoft nào được lưu trên thiết bị này.</string>
+    <string name="account_method_title">Cách XOYO đăng nhập</string>
+    <string name="account_method_body">XOYO dùng luồng device-code chính thức của Microsoft và chỉ lưu refresh token đã mã hóa bằng Android Keystore. Ứng dụng không bao giờ nhận mật khẩu của bạn.</string>
+    <string name="account_client_id_title">Client ID Microsoft</string>
+    <string name="account_client_id_missing">Chưa cấu hình XOYO_MS_CLIENT_ID</string>
+    <string name="account_client_id_present">Đã cấu hình XOYO_MS_CLIENT_ID</string>
+
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_subtitle">Giao diện và dữ liệu</string>
+    <string name="settings_appearance">Giao diện</string>
+    <string name="settings_sidebar_collapsed">Thu gọn thanh bên</string>
+    <string name="settings_sidebar_collapsed_desc">Chỉ hiện icon khi màn hình đủ rộng</string>
+    <string name="settings_reduced_motion">Giảm chuyển động</string>
+    <string name="settings_reduced_motion_desc">Tắt hiệu ứng xuất hiện và chuyển trang</string>
+    <string name="settings_background_dim">Độ mờ nền</string>
+    <string name="settings_background_dim_desc">Làm tối ảnh nền phía sau giao diện</string>
+    <string name="settings_info">Thông tin</string>
+    <string name="settings_version">Phiên bản</string>
+    <string name="settings_layout">Bố cục</string>
+    <string name="settings_layout_wide">Màn hình rộng (sidebar + cột phải)</string>
+    <string name="settings_layout_compact">Màn hình hẹp (một cột)</string>
+    <string name="settings_sources">Nguồn dữ liệu</string>
+    <string name="settings_sources_value">Mojang version manifest, Mojang launcher news, Modrinth API</string>
+
+    <string name="more_title">Thêm</string>
+    <string name="more_sources">Nguồn dữ liệu</string>
+    <string name="more_website">Minecraft.net</string>
+    <string name="more_modrinth">Modrinth</string>
+    <string name="more_about">Giới thiệu XOYO Launcher</string>
+    <string name="about_body">XOYO Launcher %1$s\nGiao diện tối màu tím cho Minecraft: Java Edition.\nDữ liệu phiên bản và tin tức lấy trực tiếp từ Mojang, dữ liệu mod lấy từ Modrinth.</string>
+
+    <string name="notifications_title">Thông báo</string>
+    <string name="notifications_empty">Chưa có thông báo nào. Tin mới từ Mojang sẽ xuất hiện ở mục Tin tức.</string>
+
+    <string name="retry">Thử lại</string>
+    <string name="close">Đóng</string>
+    <string name="footer_version">XOYO Launcher %1$s</string>
+    <string name="footer_made">Made for Minecraft</string>
+    <string name="footer_loading_version">Phiên bản: đang tải…</string>
+
+    <!-- Launch feedback: the launcher has no game runtime yet, so these report the real state. -->
+    <string name="play_no_versions">Chưa có phiên bản Minecraft nào được cài trong XOYO Launcher.</string>
+    <string name="play_version_missing">Phiên bản %1$s chưa được cài đặt.</string>
+    <string name="play_not_ready">Đã tìm thấy phiên bản đã cài, nhưng bản dựng này chưa có bộ khởi chạy game.</string>
+    <string name="open_link_failed">Không mở được liên kết.</string>
+    <string name="perf_gpu_hidden">GPU không được hiển thị vì Android không cung cấp API tải GPU công khai.</string>
 </resources>
