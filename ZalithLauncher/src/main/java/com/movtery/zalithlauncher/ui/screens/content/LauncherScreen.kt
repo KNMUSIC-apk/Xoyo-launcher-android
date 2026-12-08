@@ -113,7 +113,11 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.DashboardOverview
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeBanner
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeFeaturedModsCard
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeNewsCard
 import com.movtery.zalithlauncher.ui.screens.content.home.HomePerformanceCard
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickAction
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickActions
 import com.movtery.zalithlauncher.ui.screens.content.home.LocalActionMenuDrag
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
@@ -306,6 +310,46 @@ private fun ContentMenu(
     ) {
         val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
 
+        // Mỗi thẻ gọi một hành động thật đã có sẵn trong launcher
+        val quickActions = listOf(
+            HomeQuickAction(
+                iconRes = R.drawable.ic_sports_esports_outlined,
+                titleRes = R.string.home_quick_play,
+                descRes = R.string.home_quick_play_desc,
+                onClick = { currentVersion?.let(onLaunchGame) }
+            ),
+            HomeQuickAction(
+                iconRes = R.drawable.ic_box,
+                titleRes = R.string.home_quick_versions,
+                descRes = R.string.home_quick_versions_desc,
+                onClick = { onNavigate(NavDestination.VERSIONS) }
+            ),
+            HomeQuickAction(
+                iconRes = R.drawable.ic_extension_outlined,
+                titleRes = R.string.home_quick_mods,
+                descRes = R.string.home_quick_mods_desc,
+                onClick = { onNavigate(NavDestination.DOWNLOAD_MODS) }
+            ),
+            HomeQuickAction(
+                iconRes = R.drawable.ic_photo_library_outlined,
+                titleRes = R.string.home_quick_resources,
+                descRes = R.string.home_quick_resources_desc,
+                onClick = { onNavigate(NavDestination.DOWNLOAD_RESOURCE_PACKS) }
+            ),
+            HomeQuickAction(
+                iconRes = R.drawable.ic_dns_outlined,
+                titleRes = R.string.home_quick_servers,
+                descRes = R.string.home_quick_servers_desc,
+                onClick = { onNavigate(NavDestination.SERVERS) }
+            ),
+            HomeQuickAction(
+                iconRes = R.drawable.ic_person_outlined,
+                titleRes = R.string.home_quick_accounts,
+                descRes = R.string.home_quick_accounts_desc,
+                onClick = { onNavigate(NavDestination.ACCOUNTS) }
+            ),
+        )
+
         Box(modifier = modifier.fillMaxSize()) {
             // Bố cục sảnh theo ảnh mẫu: banner và hiệu năng ở bên trái,
             // tài khoản và phiên bản ở góc dưới bên phải. Cả hai cột cuộn được khi màn hình thấp.
@@ -322,6 +366,7 @@ private fun ContentMenu(
                     onStart = { currentVersion?.let(onLaunchGame) },
                     onExplore = { onNavigate(NavDestination.GAME_DOWNLOAD) }
                 )
+                HomeQuickActions(actions = quickActions)
                 HomePerformanceCard()
             }
 
@@ -339,6 +384,8 @@ private fun ContentMenu(
                     onLaunchGame = onLaunchGame,
                     onNavigate = onNavigate
                 )
+                HomeNewsCard()
+                HomeFeaturedModsCard()
             }
             // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
             Text(
