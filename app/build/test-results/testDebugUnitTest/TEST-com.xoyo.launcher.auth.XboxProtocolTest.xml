@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.xoyo.launcher.auth.XboxProtocolTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-08T12:15:41.155Z" hostname="4e2cjjxxif" time="0.003">
+  <properties/>
+  <testcase name="knownXErrGivesSpecificMessage" classname="com.xoyo.launcher.auth.XboxProtocolTest" time="0.001"/>
+  <testcase name="identityTokenUsesMinecraftFormat" classname="com.xoyo.launcher.auth.XboxProtocolTest" time="0.0"/>
+  <testcase name="rpsTicketPrefixesMicrosoftToken" classname="com.xoyo.launcher.auth.XboxProtocolTest" time="0.001"/>
+  <testcase name="missingXErrGivesGenericMessage" classname="com.xoyo.launcher.auth.XboxProtocolTest" time="0.0"/>
+  <testcase name="unknownXErrIncludesCode" classname="com.xoyo.launcher.auth.XboxProtocolTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

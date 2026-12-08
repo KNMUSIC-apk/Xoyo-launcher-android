@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- XOYO design tokens: deep purple dark palette -->
+    <color name="xoyo_bg">#0A0612</color>
+    <color name="xoyo_bg_alt">#140B24</color>
+    <color name="xoyo_surface">#17102A</color>
+    <color name="xoyo_surface_alt">#1D1433</color>
+    <color name="xoyo_stroke">#1FFFFFFF</color>
+    <color name="xoyo_stroke_soft">#12FFFFFF</color>
+    <color name="xoyo_purple">#8B5CF6</color>
+    <color name="xoyo_purple_light">#C4B5FD</color>
+    <color name="xoyo_purple_deep">#5B21B6</color>
+    <color name="xoyo_blue">#38BDF8</color>
+    <color name="xoyo_green">#34D399</color>
+    <color name="xoyo_amber">#FBBF24</color>
+    <color name="xoyo_text">#F7F4FF</color>
+    <color name="xoyo_text_dim">#C7BFE0</color>
+    <color name="xoyo_text_muted">#8F87A8</color>
+    <color name="xoyo_scrim">#D9080410</color>
+    <color name="xoyo_drawer_scrim">#B305010C</color>
+    <color name="xoyo_skeleton">#14FFFFFF</color>
+    <color name="xoyo_white_06">#0FFFFFFF</color>
+    <color name="xoyo_white_10">#1AFFFFFF</color>
+</resources>

@@ -25,6 +25,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ZalithLauncher"
+include(":app")
 include(":ZalithLauncher")
 include(":LWJGL")
 include(":LWJGL:patches")

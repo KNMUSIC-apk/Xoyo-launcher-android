@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode is the default and only theme of the launcher. -->
+    <style name="Theme.XoyoLauncher" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/xoyo_purple</item>
+        <item name="colorOnPrimary">@color/xoyo_text</item>
+        <item name="colorPrimaryContainer">@color/xoyo_purple_deep</item>
+        <item name="colorSecondary">@color/xoyo_purple_light</item>
+        <item name="android:colorBackground">@color/xoyo_bg</item>
+        <item name="colorSurface">@color/xoyo_surface</item>
+        <item name="colorSurfaceContainer">@color/xoyo_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/xoyo_surface_alt</item>
+        <item name="colorOnSurface">@color/xoyo_text</item>
+        <item name="colorOnSurfaceVariant">@color/xoyo_text_dim</item>
+        <item name="colorOutline">@color/xoyo_stroke</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@color/xoyo_bg</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:textColorPrimary">@color/xoyo_text</item>
+        <item name="android:textColorSecondary">@color/xoyo_text_dim</item>
+        <item name="materialAlertDialogTheme">@style/Theme.XoyoLauncher.Dialog</item>
+    </style>
+
+    <style name="Theme.XoyoLauncher.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurfaceContainerHigh">@color/xoyo_surface_alt</item>
+        <item name="colorPrimary">@color/xoyo_purple_light</item>
+    </style>
+</resources>
