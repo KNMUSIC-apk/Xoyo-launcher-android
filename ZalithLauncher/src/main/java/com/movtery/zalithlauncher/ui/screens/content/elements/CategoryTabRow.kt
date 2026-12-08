@@ -27,7 +27,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -106,6 +109,13 @@ fun CategoryTabRow(
         label = "categoryTabIndicatorWidth"
     )
 
+    // XOYO: mục đang chọn có nền gradient tím, cùng ngôn ngữ với trang chủ
+    val colors = MaterialTheme.colorScheme
+    val indicatorBrush = remember(colors) {
+        Brush.horizontalGradient(listOf(colors.primaryContainer, colors.secondaryContainer))
+    }
+    val indicatorBorder = BorderStroke(1.dp, colors.onPrimaryContainer.copy(alpha = 0.18f))
+
     Box(
         modifier = modifier
             .padding(horizontal = 8.dp, vertical = 8.dp)
@@ -119,7 +129,8 @@ fun CategoryTabRow(
                         .width(with(density) { indicatorWidth.toDp() })
                         .height(40.dp)
                         .clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .background(indicatorBrush)
+                        .border(indicatorBorder, MaterialTheme.shapes.large)
                 )
             }
 
@@ -161,7 +172,7 @@ private fun CategoryTab(
 ) {
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            MaterialTheme.colorScheme.onPrimaryContainer
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
