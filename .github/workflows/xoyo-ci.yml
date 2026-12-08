@@ -117,6 +117,9 @@ jobs:
             echo "== $f"
             echo "-- Entry trùng tên (phải không có dòng nào):"
             unzip -Z1 "$f" | sort | uniq -d
+            # Kiểm tra CRC từng entry. Lỗi ở đây là "Data error" khi giải nén, và trình cài sẽ không đọc được APK.
+            echo "-- Kiểm tra toàn vẹn dữ liệu (unzip -t, phải không có lỗi):"
+            unzip -tq "$f"
             echo "-- Chữ ký (apksigner):"
             "${BT}apksigner" verify --verbose --print-certs "$f"
             echo "-- Thông tin gói (aapt2):"
