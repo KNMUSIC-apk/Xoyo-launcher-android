@@ -128,8 +128,15 @@ import kotlin.math.roundToInt
 private const val ContentWeight = 7f
 private const val ActionMenuWeight = 3f
 
-/** Từ chiều rộng này (dp) sảnh dùng bố cục dashboard thay cho bảng thú cưng */
-private val DashboardWidthThreshold = 1000.dp
+/**
+ * Từ chiều rộng này (dp) sảnh dùng bố cục dashboard 2 cột.
+ *
+ * Lịch sử: trước đây ngưỡng là 1000dp, nên điện thoại (ngang ~640-820dp) không
+ * bao giờ đạt và luôn rơi vào giao diện bảng thú cưng cũ. Giờ dashboard là giao
+ * diện mặc định cho mọi kích thước; ngưỡng này chỉ còn quyết định 1 cột (điện
+ * thoại) hay 2 cột (tablet).
+ */
+private val TwoColumnWidthThreshold = 840.dp
 
 /**
  * 操作菜单停泊槽位与屏幕边缘的间距
@@ -187,8 +194,9 @@ fun LauncherScreen(
                     }
                 }
         ) {
-            // XOYO: màn hình rộng hiển thị trang tổng quan kiểu dashboard thay cho bảng thú cưng
-            val wideDashboard = maxWidth >= DashboardWidthThreshold
+            // XOYO: dashboard là giao diện sảnh mặc định cho mọi kích thước.
+            // twoColumn chỉ chọn bố cục 1 cột (điện thoại) hay 2 cột (tablet).
+            val twoColumn = maxWidth >= TwoColumnWidthThreshold
             val parentWidthPx = constraints.maxWidth.toFloat()
             dragState.parentWidthPx = parentWidthPx
             dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
@@ -218,22 +226,27 @@ fun LauncherScreen(
                 }
             }
 
-            if (wideDashboard) {
-                CompositionLocalProvider(
-                    LocalUriHandler provides object : UriHandler {
-                        override fun openUri(uri: String) {
-                            onOpenLink(uri)
-                        }
+            // Dashboard dùng chung cho điện thoại và tablet; bảng thú cưng cũ
+            // không còn được dựng ở sảnh. wide = true nghĩa là 2 cột.
+            CompositionLocalProvider(
+                LocalUriHandler provides object : UriHandler {
+                    override fun openUri(uri: String) {
+                        onOpenLink(uri)
                     }
-                ) {
-                    XoyoDashboardHome(
-                        modifier = Modifier.fillMaxSize(),
-                        wide = true,
-                        onNavigate = onNavigate,
-                        onLaunchGame = onLaunchGame
-                    )
                 }
-            } else {
+            ) {
+                XoyoDashboardHome(
+                    modifier = Modifier.fillMaxSize(),
+                    wide = twoColumn,
+                    onNavigate = onNavigate,
+                    onLaunchGame = onLaunchGame
+                )
+            }
+
+            // Khối dưới đây là giao diện cũ (bảng thú cưng + thẻ phiên bản góc dưới).
+            // Giữ lại nhưng vô hiệu hoá để dễ quay lui: đổi `if (false)` thành
+            // `if (!twoColumn)` là có lại giao diện cũ trên điện thoại.
+            if (false) {
             // 内容区域
             Row(modifier = Modifier.fillMaxSize()) {
                 // ActionMenu 对接到了 Start，留出空位
@@ -303,7 +316,7 @@ fun LauncherScreen(
             // Sao băng khi sảnh không có tương tác; lớp này không nhận chạm.
             ShootingStarsOverlay(
                 state = shootingStars,
-                enabled = isVisible && !wideDashboard,
+                enabled = isVisible && !twoColumn,
                 modifier = Modifier.matchParentSize()
             )
         }

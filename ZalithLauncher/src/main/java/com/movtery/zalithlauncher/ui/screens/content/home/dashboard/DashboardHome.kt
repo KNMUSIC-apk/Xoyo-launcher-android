@@ -76,6 +76,8 @@ fun XoyoDashboardHome(
     onLaunchGame: (Version) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 1 cột (điện thoại): banner thu gọn để nút Play nằm trong vùng ngón cái.
+    val compactHero = !wide
     val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val installedVersions by VersionsManager.versions.collectAsStateWithLifecycle()
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
@@ -96,6 +98,8 @@ fun XoyoDashboardHome(
     }
 
     val scrollState = rememberScrollState()
+    // Sảnh nằm trong BoxWithConstraints của LauncherScreen nhưng ở đây không có
+    // constraints, nên dùng cờ `wide` để suy ra: 1 cột = màn hình hẹp/thấp.
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -105,7 +109,10 @@ fun XoyoDashboardHome(
     ) {
         HeroBanner(
             playCurrent = playCurrent,
-            onExplore = { onNavigate(NavDestination.MODS) }
+            onExplore = { onNavigate(NavDestination.MODS) },
+            // Màn hình ngang điện thoại chỉ cao ~360-430dp; banner 198dp + các
+            // khối khác sẽ đẩy nút Play ra ngoài vùng ngón cái. Thu gọn khi thấp.
+            compact = compactHero
         )
 
         if (wide) {
@@ -176,11 +183,12 @@ fun XoyoDashboardHome(
 private fun HeroBanner(
     playCurrent: () -> Unit,
     onExplore: () -> Unit,
+    compact: Boolean = false,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(198.dp)
+            .height(if (compact) 132.dp else 198.dp)
             .clip(RoundedCornerShape(22.dp))
     ) {
         Image(
@@ -210,20 +218,27 @@ private fun HeroBanner(
         ) {
             Text(
                 text = "XOYO Launcher",
-                style = MaterialTheme.typography.headlineMedium,
+                style = if (compact) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White
             )
             Text(
                 text = stringResource(R.string.dash_hero_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFD6D2E8)
+                color = Color(0xFFD6D2E8),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = stringResource(R.string.dash_hero_points),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFFB9B3D6)
-            )
+            // Câu khẩu hiệu chỉ hiện khi đủ chỗ; màn hình thấp thì bỏ để nhường
+            // chỗ cho hai nút.
+            if (!compact) {
+                Text(
+                    text = stringResource(R.string.dash_hero_points),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFFB9B3D6)
+                )
+            }
             Spacer(modifier = Modifier.height(2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
