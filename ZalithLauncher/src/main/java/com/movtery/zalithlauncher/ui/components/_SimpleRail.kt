@@ -18,8 +18,6 @@
 
 package com.movtery.zalithlauncher.ui.components
 
-import com.movtery.zalithlauncher.ui.theme.motionTween
-
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -84,7 +82,7 @@ fun TextRailItem(
 ) {
     val animationProgress by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = motionTween(durationMillis = 300, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
         label = "SelectionAnimation"
     )
 

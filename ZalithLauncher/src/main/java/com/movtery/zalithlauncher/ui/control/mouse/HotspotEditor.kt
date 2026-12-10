@@ -18,8 +18,6 @@
 
 package com.movtery.zalithlauncher.ui.control.mouse
 
-import com.movtery.zalithlauncher.ui.theme.motionTween
-
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat

@@ -24,7 +24,6 @@ import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.game.download.addon.platform.curseforge.models.CurseForgeSavesCategory
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
-import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 
 @Composable
 fun SearchSavesScreen(
@@ -32,7 +31,6 @@ fun SearchSavesScreen(
     downloadScreenKey: TitledNavKey?,
     downloadSavesScreenKey: TitledNavKey,
     downloadSavesScreenCurrentKey: TitledNavKey?,
-    submitError: (ErrorViewModel.ThrowableMessage) -> Unit = {},
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> }
 ) {
     SearchAddonScreen(
@@ -48,7 +46,6 @@ fun SearchSavesScreen(
         mapCategories = { platform, string ->
             CurseForgeSavesCategory.entries.find { it.describe() == string }
         },
-        swapToDownload = swapToDownload,
-        submitError = submitError
+        swapToDownload = swapToDownload
     )
 }

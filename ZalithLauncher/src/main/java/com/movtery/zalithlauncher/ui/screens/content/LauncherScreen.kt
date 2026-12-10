@@ -18,10 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import android.view.WindowManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,11 +36,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import com.movtery.zalithlauncher.ui.components.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,11 +53,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,6 +64,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.movtery.cardgrid.state.rememberCardGridState
 import com.movtery.guide.GuideSide
 import com.movtery.guide.LocalGuideStep
 import com.movtery.guide.guideNode
@@ -100,8 +101,6 @@ import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CutoutBox
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PetModelView
-import com.movtery.zalithlauncher.ui.components.rememberShootingStarsState
-import com.movtery.zalithlauncher.ui.components.ShootingStarsOverlay
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
@@ -112,13 +111,9 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.CommonVersionInfoL
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.DashboardOverview
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeBanner
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeFeaturedModsCard
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeNewsCard
-import com.movtery.zalithlauncher.ui.screens.content.home.HomePerformanceCard
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickAction
-import com.movtery.zalithlauncher.ui.screens.content.home.HomeQuickActions
+import com.movtery.zalithlauncher.ui.screens.content.home.HomeGrid
 import com.movtery.zalithlauncher.ui.screens.content.home.LocalActionMenuDrag
+import com.movtery.zalithlauncher.ui.screens.content.home.QuickAction
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
 import com.movtery.zalithlauncher.ui.screens.content.home.rememberActionMenuDragState
@@ -147,6 +142,7 @@ fun LauncherScreen(
     onLaunchGame: (Version?) -> Unit,
     onQuickPlayServer: (Version?, String) -> Unit,
     onOpenLink: (String) -> Unit,
+    onQuickAction: (QuickAction) -> Unit,
     onNavigate: (NavDestination) -> Unit,
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
@@ -172,23 +168,11 @@ fun LauncherScreen(
             if (!isVisible) dragState.onDragCancel()
         }
 
-        // Theo dõi tương tác để bật sao băng khi sảnh rảnh (xem ShootingStars.kt).
-        val shootingStars = rememberShootingStarsState()
-
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coordinates ->
                     dragState.parentOrigin = coordinates.positionInRoot()
-                }
-                .pointerInput(shootingStars) {
-                    // Chỉ quan sát ở lượt Initial, không tiêu thụ sự kiện nên các nút vẫn hoạt động bình thường.
-                    awaitPointerEventScope {
-                        while (true) {
-                            awaitPointerEvent(PointerEventPass.Initial)
-                            shootingStars.notifyInteraction()
-                        }
-                    }
                 }
         ) {
             val parentWidthPx = constraints.maxWidth.toFloat()
@@ -242,12 +226,15 @@ fun LauncherScreen(
                             )
                             .weight(ContentWeight)
                             .offset { IntOffset(x = dragState.previewShift.value.roundToInt(), y = 0) },
+                        isVisible = isVisible,
                         onLaunchGame = { version ->
                             onLaunchGame(version)
                         },
                         onQuickPlayServer = onQuickPlayServer,
                         onOpenVersionSettings = navigateToVersions,
-                        onNavigate = onNavigate
+                        onQuickAction = onQuickAction,
+                        onNavigate = onNavigate,
+                        onOpenLink = onOpenLink
                     )
                 }
 
@@ -284,108 +271,77 @@ fun LauncherScreen(
                     )
                 }
             }
-
-            // Sao băng khi sảnh không có tương tác; lớp này không nhận chạm.
-            ShootingStarsOverlay(
-                state = shootingStars,
-                enabled = isVisible,
-                modifier = Modifier.matchParentSize()
-            )
         }
     }
 }
 
+/** Hai chế độ của trang chủ: Tổng quan (XOYO) và Thẻ (giao diện thẻ có sẵn) */
+private enum class HomeTab { OVERVIEW, CARDS }
+
 @Composable
 private fun ContentMenu(
+    isVisible: Boolean,
     onLaunchGame: (Version) -> Unit,
     onQuickPlayServer: (Version?, String) -> Unit,
     onOpenVersionSettings: (Version) -> Unit,
+    onQuickAction: (QuickAction) -> Unit,
     onNavigate: (NavDestination) -> Unit,
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val ctx = rememberAnimatedContext(isVisible = isVisible)
+    val gridState = rememberCardGridState()
+    var tab by rememberSaveable { mutableStateOf(HomeTab.OVERVIEW) }
+
     CompositionLocalProvider(
         LocalHomeCardLauncher provides onLaunchGame,
         LocalHomeCardVersionSettings provides onOpenVersionSettings,
         LocalServerCardQuickPlay provides onQuickPlayServer
     ) {
-        val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
-
-        // Mỗi thẻ gọi một hành động thật đã có sẵn trong launcher
-        val quickActions = listOf(
-            HomeQuickAction(
-                iconRes = R.drawable.ic_sports_esports_outlined,
-                titleRes = R.string.home_quick_play,
-                descRes = R.string.home_quick_play_desc,
-                onClick = { currentVersion?.let(onLaunchGame) }
-            ),
-            HomeQuickAction(
-                iconRes = R.drawable.ic_box,
-                titleRes = R.string.home_quick_versions,
-                descRes = R.string.home_quick_versions_desc,
-                onClick = { onNavigate(NavDestination.VERSIONS) }
-            ),
-            HomeQuickAction(
-                iconRes = R.drawable.ic_extension_outlined,
-                titleRes = R.string.home_quick_mods,
-                descRes = R.string.home_quick_mods_desc,
-                onClick = { onNavigate(NavDestination.DOWNLOAD_MODS) }
-            ),
-            HomeQuickAction(
-                iconRes = R.drawable.ic_photo_library_outlined,
-                titleRes = R.string.home_quick_resources,
-                descRes = R.string.home_quick_resources_desc,
-                onClick = { onNavigate(NavDestination.DOWNLOAD_RESOURCE_PACKS) }
-            ),
-            HomeQuickAction(
-                iconRes = R.drawable.ic_dns_outlined,
-                titleRes = R.string.home_quick_servers,
-                descRes = R.string.home_quick_servers_desc,
-                onClick = { onNavigate(NavDestination.SERVERS) }
-            ),
-            HomeQuickAction(
-                iconRes = R.drawable.ic_person_outlined,
-                titleRes = R.string.home_quick_accounts,
-                descRes = R.string.home_quick_accounts_desc,
-                onClick = { onNavigate(NavDestination.ACCOUNTS) }
-            ),
-        )
-
         Box(modifier = modifier.fillMaxSize()) {
-            // Bố cục sảnh theo ảnh mẫu: banner và hiệu năng ở bên trái,
-            // tài khoản và phiên bản ở góc dưới bên phải. Cả hai cột cuộn được khi màn hình thấp.
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .fillMaxWidth(0.42f)
-                    .widthIn(max = 480.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                HomeBanner(
-                    onStart = { currentVersion?.let(onLaunchGame) },
-                    onExplore = { onNavigate(NavDestination.GAME_DOWNLOAD) }
-                )
-                HomeQuickActions(actions = quickActions)
-                HomePerformanceCard()
-            }
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .fillMaxWidth(0.30f)
-                    .widthIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 12.dp, end = 24.dp, top = 16.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                LobbyAccountCard(onClick = { onNavigate(NavDestination.ACCOUNTS) })
-                DashboardOverview(
-                    onLaunchGame = onLaunchGame,
-                    onNavigate = onNavigate
-                )
-                HomeNewsCard()
-                HomeFeaturedModsCard()
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = tab == HomeTab.OVERVIEW,
+                        onClick = { tab = HomeTab.OVERVIEW },
+                        label = { Text(stringResource(R.string.home_tab_overview)) }
+                    )
+                    FilterChip(
+                        selected = tab == HomeTab.CARDS,
+                        onClick = { tab = HomeTab.CARDS },
+                        label = { Text(stringResource(R.string.home_tab_cards)) }
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    when (tab) {
+                        HomeTab.OVERVIEW -> DashboardOverview(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp),
+                            onLaunchGame = onLaunchGame,
+                            onOpenVersionSettings = onOpenVersionSettings,
+                            onQuickAction = onQuickAction,
+                            onNavigate = onNavigate,
+                            onOpenLink = onOpenLink
+                        )
+                        HomeTab.CARDS -> HomeGrid(
+                            state = gridState,
+                            isVisible = isVisible,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .animated(ctx)
+                        )
+                    }
+                }
             }
             // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
             Text(
@@ -398,18 +354,6 @@ private fun ContentMenu(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
-    }
-}
-
-/** Thẻ tài khoản ở sảnh. Bấm để mở trang quản lý tài khoản. */
-@Composable
-private fun LobbyAccountCard(onClick: () -> Unit) {
-    BackgroundCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        onClick = onClick
-    ) {
-        AccountAvatarRow(modifier = Modifier.fillMaxWidth().padding(4.dp))
     }
 }
 
@@ -615,7 +559,7 @@ private fun VersionsContent(
                 }
             }
 
-            // XOYO: nút Khởi chạy đã chuyển sang thẻ "Phiên bản Minecraft" ở Tổng quan.
+            // XOYO: nút PLAY lớn nằm ở HeroPlayButton, phía dưới thẻ phiên bản
         }
     }
 }
@@ -650,22 +594,31 @@ private fun PetModelContent(
         }
     }
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    // XOYO: nút xoay mô hình, mỗi lần xoay 45 độ
+    var yawStep by remember { mutableIntStateOf(0) }
+    val yawWithStep = yaw + Math.toRadians(yawStep.toDouble()).toFloat()
+
+    Box(modifier = modifier) {
         PetModelView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier = Modifier.fillMaxSize(),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
-            yaw = yaw,
+            yaw = yawWithStep,
             animation = PetAnimation.Idle,
             tapReaction = PetTapReaction.Interact,
-            dragYaw = true
+            dragYaw = false
         )
+        IconButton(
+            modifier = Modifier.align(Alignment.TopEnd),
+            onClick = { yawStep = (yawStep + 45) % 360 }
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_refresh),
+                contentDescription = stringResource(R.string.hero_rotate_model)
+            )
+        }
     }
 }
 
@@ -815,7 +768,72 @@ private fun ActionMenuContent(
                     }
                 }
             }
+
+            HeroPlayButton(
+                version = version,
+                onLaunchGame = { onLaunchGame(null) }
+            )
         }
+    }
+}
+
+/** Nút PLAY lớn của Hero, kèm RAM đã cấp và mục tiêu FPS (tần số màn hình, không phải FPS đo được) */
+@Composable
+private fun HeroPlayButton(
+    version: Version?,
+    onLaunchGame: () -> Unit,
+) {
+    val refreshHz = rememberDisplayRefreshRate()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Button(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            enabled = version != null,
+            shape = MaterialTheme.shapes.large,
+            onClick = onLaunchGame
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_play_arrow_filled),
+                contentDescription = null
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.hero_play),
+                style = MaterialTheme.typography.titleSmall
+            )
+        }
+        if (version != null) {
+            val fpsText = refreshHz?.let {
+                stringResource(R.string.hero_stat_fps_target, it.roundToInt())
+            } ?: stringResource(R.string.hero_stat_fps_unknown)
+            Text(
+                text = listOf(
+                    stringResource(R.string.hero_stat_ram, version.getRamAllocation()),
+                    fpsText
+                ).joinToString("  ·  "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Tần số làm mới của màn hình (Hz), đọc một lần khi vào màn hình. Trả về null nếu không đọc được. */
+@Suppress("DEPRECATION")
+@Composable
+private fun rememberDisplayRefreshRate(): Float? {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            context.getSystemService(WindowManager::class.java).defaultDisplay.refreshRate
+        }.getOrNull()
     }
 }
 

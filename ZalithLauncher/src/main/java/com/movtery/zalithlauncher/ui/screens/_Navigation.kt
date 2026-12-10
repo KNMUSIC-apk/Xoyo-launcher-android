@@ -18,8 +18,6 @@
 
 package com.movtery.zalithlauncher.ui.screens
 
-import com.movtery.zalithlauncher.ui.theme.motionTween
-
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -40,37 +38,19 @@ import kotlin.reflect.KClass
  * 兼容嵌套NavDisplay的返回事件处理
  */
 fun <E: TitledNavKey> onBack(currentBackStack: NavBackStack<E>) {
-    popOneStep(currentBackStack)
-}
-
-/**
- * XOYO: ngăn xếp còn lịch sử để lùi bên trong hay không, kể cả trong màn hình con lồng nhiều tầng.
- * Chỉ còn một màn hình gốc và không có màn hình con nào còn lịch sử thì trả về false.
- */
-fun NavBackStack<*>.hasInnerHistory(): Boolean {
-    if (size > 1) return true
-    val top = lastOrNull()
-    return top is BackStackNavKey<*> && top.backStack.hasInnerHistory()
-}
-
-/**
- * XOYO: lùi đúng một bước ở tầng sâu nhất còn lịch sử, không xóa cả màn hình cha.
- * Ví dụ: Tải xuống → Mod → chi tiết mod, nhấn Lùi sẽ về danh sách mod chứ không về sảnh.
- */
-private fun popOneStep(stack: NavBackStack<*>) {
-    when (val key = stack.lastOrNull()) {
+    when (val key = currentBackStack.lastOrNull()) {
         //普通的屏幕，直接退出当前堆栈的上层
-        is NormalNavKey -> stack.removeLastOrNull()
+        is NormalNavKey -> currentBackStack.removeLastOrNull()
         is BackStackNavKey<*> -> {
-            if (key.backStack.hasInnerHistory()) {
-                //XOYO: stack con còn lịch sử thì lùi bên trong nó (có thể xuống tiếp tầng dưới)
-                popOneStep(key.backStack)
+            if (key.backStack.size <= 1) {
+                //嵌套屏幕的堆栈处于最后一个屏幕的状态
+                //可以退出当前堆栈的上层了
+                currentBackStack.removeLastOrNull()
             } else {
-                //嵌套屏幕的堆栈处于最后一个屏幕的状态，退出当前堆栈的上层
-                stack.removeLastOrNull()
+                //退出子堆栈的上层屏幕
+                key.backStack.removeLastOrNull()
             }
         }
-        else -> stack.removeLastOrNull()
     }
 }
 
@@ -133,7 +113,7 @@ fun <E: TitledNavKey> NavBackStack<E>.addIfEmpty(navKey: E) {
 fun rememberSwapTween(): FiniteAnimationSpec<Float> {
     val level = LauncherSettings.launcherAnimateSpeedLevel.state
     return remember(level) {
-        motionTween(durationMillis = SwapTimeline.time(SwapTimeline.CONTENT_BASE))
+        tween(durationMillis = SwapTimeline.time(SwapTimeline.CONTENT_BASE))
     }
 }
 

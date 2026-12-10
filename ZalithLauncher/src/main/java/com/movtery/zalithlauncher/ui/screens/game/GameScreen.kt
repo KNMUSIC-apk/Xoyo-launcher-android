@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import com.movtery.zalithlauncher.ui.components.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -85,9 +85,6 @@ import com.movtery.zalithlauncher.game.support.touch_controller.touchControllerT
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.setting.ControlSettings
 import com.movtery.zalithlauncher.setting.GameUiSettings
-import com.movtery.zalithlauncher.context.GlobalContext
-import com.movtery.zalithlauncher.game.performance.DeviceMetricSampler
-import com.movtery.zalithlauncher.game.performance.OverlayDeviceMetrics
 import com.movtery.zalithlauncher.setting.MiscSettings
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.setting.enums.toAction
@@ -128,10 +125,6 @@ import com.movtery.zalithlauncher.viewmodel.EditorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.GamepadViewModel
 import com.movtery.zalithlauncher.viewmodel.sendToast
-import com.movtery.zalithlauncher.game.performance.STUTTER_SUGGEST_THRESHOLD
-import com.movtery.zalithlauncher.game.performance.StutterDetector
-import com.movtery.zalithlauncher.ui.androidText
-import android.widget.Toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -191,28 +184,15 @@ private class GameViewModel(
     /** 最低帧重算倒计时（时间节点数），-1 表示无需重算 */
     private var fpsMinResyncCountdown = -1
     private var fpsJob: Job? = null
-    /** XOYO: bộ phát hiện giật hình, chỉ chạy khi đang thu thập FPS */
-    private val stutterDetector = StutterDetector()
-    /** XOYO: số đợt FPS tụt đột ngột trong lần chơi này */
-    var stutterCount by mutableIntStateOf(0)
-        private set
-    /** XOYO: số liệu RAM/CPU/GPU cho lớp phủ, null nghĩa là chưa đo được */
-    var deviceMetrics by mutableStateOf(OverlayDeviceMetrics())
-        private set
-    private val deviceSampler by lazy { DeviceMetricSampler(GlobalContext) }
-
     /** 开始帧率捕获 */
     fun startFpsCapture() {
         if (fpsJob?.isActive == true) return
         //新一轮捕获，重置历史记录
         fpsHistory = emptyList()
-        deviceMetrics = OverlayDeviceMetrics()
         fpsMax = 0
         fpsMin = 0
         fpsMaxResyncCountdown = -1
         fpsMinResyncCountdown = -1
-        stutterDetector.reset()
-        stutterCount = 0
         //开启一个新的协程，每秒更新一次帧率数据
         fpsJob = viewModelScope.launch(Dispatchers.Default) {
             while (true) {
@@ -222,13 +202,6 @@ private class GameViewModel(
                     break
                 }
                 recordFps(CallbackBridge.getCurrentFps())
-                //XOYO: chỉ đọc RAM/CPU/GPU khi có mục được bật, mỗi giây một lần, ngoài luồng chính
-                val ram = GameUiSettings.showMemory.flow.value
-                val cpu = GameUiSettings.showCpu.flow.value
-                val gpu = GameUiSettings.showGpu.flow.value
-                if (ram || cpu || gpu) {
-                    deviceMetrics = withContext(Dispatchers.IO) { deviceSampler.sample(ram, cpu, gpu) }
-                }
                 delay(1000L.milliseconds)
             }
         }
@@ -246,7 +219,6 @@ private class GameViewModel(
      */
     private fun recordFps(fps: Int) {
         gameFps = fps
-        if (stutterDetector.onSample(fps)) stutterCount = stutterDetector.count
         //衰减重算倒计时，归零说明等待期内没有出现更高/更低的帧
         if (fpsMaxResyncCountdown > 0) fpsMaxResyncCountdown--
         if (fpsMinResyncCountdown > 0) fpsMinResyncCountdown--
@@ -813,10 +785,6 @@ fun GameScreen(
                     editorVM = editorViewModel
                 )
             },
-            onToggleRecording = {
-                eventViewModel.sendEvent(EventViewModel.Event.Game.ToggleScreenRecording)
-            },
-            stutterCount = viewModel.stutterCount,
             onShowToast = { text, duration ->
                 eventViewModel.sendToast(text, duration)
             }
@@ -859,13 +827,8 @@ fun GameScreen(
             if (GameUiSettings.showMenuBall.state) {
                 //在这里根据设置决定是否启用帧率捕获协程
                 val showFps = GameUiSettings.showFPS.state
-                val showCpu = GameUiSettings.showCpu.state
-                val showGpu = GameUiSettings.showGpu.state
-                val showMemory = GameUiSettings.showMemory.state
-                //XOYO: bật bất kỳ mục nào trong lớp phủ thì mới chạy vòng lấy mẫu
-                val captureOn = showFps || showCpu || showGpu || showMemory
-                DisposableEffect(captureOn) {
-                    if (captureOn) viewModel.startFpsCapture()
+                DisposableEffect(showFps) {
+                    if (showFps) viewModel.startFpsCapture()
                     onDispose {
                         viewModel.stopFpsCapture()
                     }
@@ -884,13 +847,7 @@ fun GameScreen(
                     fpsHistory = { viewModel.fpsHistory },
                     fpsMax = { viewModel.fpsMax },
                     fpsMin = { viewModel.fpsMin },
-                    showFps = showFps,
-                    metrics = { viewModel.deviceMetrics },
-                    showMemory = showMemory,
-                    showCpu = showCpu,
-                    showGpu = showGpu,
-                    vertical = GameUiSettings.overlayVertical.state,
-                    scale = GameUiSettings.overlayScale.state / 100f,
+                    showMemory = GameUiSettings.showMemory.state,
                     opened = viewModel.gameMenuState == MenuState.SHOW,
                     alpha = GameUiSettings.menuBallOpacity.state / 100f,
                     onClick = {
@@ -898,13 +855,6 @@ fun GameScreen(
                     }
                 )
             }
-        }
-    }
-
-    //XOYO: FPS tụt đột ngột nhiều lần thì gợi ý cách tối ưu
-    LaunchedEffect(viewModel.stutterCount) {
-        if (viewModel.stutterCount == STUTTER_SUGGEST_THRESHOLD) {
-            eventViewModel.sendToast(androidText(R.string.game_stutter_suggest), Toast.LENGTH_LONG)
         }
     }
 

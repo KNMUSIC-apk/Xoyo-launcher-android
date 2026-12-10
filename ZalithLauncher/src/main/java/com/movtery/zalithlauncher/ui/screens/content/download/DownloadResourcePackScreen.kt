@@ -109,8 +109,7 @@ fun DownloadResourcePackScreen(
                         mainScreenKey = mainScreenKey,
                         downloadScreenKey = downloadScreenKey,
                         downloadResourcePackScreenKey = key,
-                        downloadResourcePackScreenCurrentKey = downloadResourcePackScreenKey,
-                        submitError = submitError
+                        downloadResourcePackScreenCurrentKey = downloadResourcePackScreenKey
                     ) { platform, projectId, _ ->
                         backStack.navigateTo(
                             NormalNavKey.DownloadAddon(platform, projectId, PlatformClasses.RESOURCE_PACK)

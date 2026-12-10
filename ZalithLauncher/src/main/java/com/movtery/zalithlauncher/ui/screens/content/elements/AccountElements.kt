@@ -57,13 +57,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import com.movtery.zalithlauncher.ui.components.Button
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import com.movtery.zalithlauncher.ui.components.FilledTonalButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import com.movtery.zalithlauncher.ui.components.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -244,9 +244,6 @@ sealed interface AccountSkinOperation {
 
     /** 修改皮肤主对话框 */
     data class ChangeSkin(val account: Account) : AccountSkinOperation
-
-    /** XOYO: tìm và cài skin hoặc cape từ web */
-    data class WebSkin(val account: Account) : AccountSkinOperation
 }
 
 /**
@@ -315,9 +312,7 @@ fun AccountItem(
     openChangeSkinDialog: () -> Unit = {},
     onRefreshClick: () -> Unit = {},
     onCopyUUID: () -> Unit = {},
-    onDeleteClick: () -> Unit = {},
-    onPickCapeFile: () -> Unit = {},
-    onWebSkinClick: () -> Unit = {}
+    onDeleteClick: () -> Unit = {}
 ) {
     val selected = currentAccount?.uniqueUUID == account.uniqueUUID
     val scale = remember { Animatable(initialValue = 0.95f) }
@@ -407,36 +402,6 @@ fun AccountItem(
                             onClick = {
                                 menuExpanded = false
                                 openChangeSkinDialog()
-                            }
-                        )
-                        // XOYO: chọn cape từ file, chỉ dùng được cho tài khoản offline
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.account_menu_cape_file)) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_upload),
-                                    contentDescription = null
-                                )
-                            },
-                            enabled = account.isLocalAccount(),
-                            onClick = {
-                                menuExpanded = false
-                                onPickCapeFile()
-                            }
-                        )
-                        // XOYO: tìm và cài skin hoặc cape từ web
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.account_menu_web_skin)) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_public),
-                                    contentDescription = null
-                                )
-                            },
-                            enabled = account.isSkinChangeAllowed(),
-                            onClick = {
-                                menuExpanded = false
-                                onWebSkinClick()
                             }
                         )
                         DropdownMenuItem(

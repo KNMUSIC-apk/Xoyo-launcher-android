@@ -18,8 +18,6 @@
 
 package com.movtery.zalithlauncher.ui.components
 
-import com.movtery.zalithlauncher.ui.theme.motionTween
-
 import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.TweenSpec
@@ -163,13 +161,13 @@ private fun swapAnimateProgressAsState(
 ): State<Float> {
     if (SwapTimeline.isSwapClosed()) return rememberUpdatedState(newValue = 1f)
     val spec: TweenSpec<Float> = if (isVisible) {
-        motionTween(
+        tween(
             durationMillis = SwapTimeline.swapTime(SwapTimeline.ENTER_ITEM),
             delayMillis = SwapTimeline.enterStagger(index) + SwapTimeline.swapTime(extraDelayMillis),
             easing = EnterTranslateEasing
         )
     } else {
-        motionTween(
+        tween(
             durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ITEM),
             delayMillis = SwapTimeline.exitStagger(index),
             easing = LinearEasing
@@ -198,13 +196,13 @@ private fun swapAnimateAlphaProgressAsState(
 ): State<Float> {
     if (SwapTimeline.isSwapClosed()) return rememberUpdatedState(newValue = 1f)
     val spec: TweenSpec<Float> = if (isVisible) {
-        motionTween(
+        tween(
             durationMillis = SwapTimeline.swapTime(SwapTimeline.ENTER_ALPHA),
             delayMillis = SwapTimeline.enterStagger(index) + SwapTimeline.swapTime(extraDelayMillis),
             easing = EaseOutFluent(2)
         )
     } else {
-        motionTween(
+        tween(
             durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ALPHA),
             delayMillis = SwapTimeline.exitStagger(index),
             easing = LinearEasing
@@ -232,13 +230,13 @@ private fun swapAnimateDistanceScaleAsState(
 ): State<Float> {
     if (SwapTimeline.isSwapClosed()) return rememberUpdatedState(newValue = 1f)
     val spec: TweenSpec<Float> = if (isVisible) {
-        motionTween(
+        tween(
             durationMillis = SwapTimeline.swapTime(SwapTimeline.ENTER_ITEM),
             delayMillis = SwapTimeline.enterStagger(index),
             easing = LinearEasing
         )
     } else {
-        motionTween(
+        tween(
             durationMillis = SwapTimeline.swapTime(SwapTimeline.EXIT_ITEM),
             delayMillis = SwapTimeline.exitStagger(index),
             easing = LinearEasing

@@ -38,7 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import com.movtery.zalithlauncher.ui.components.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -152,7 +152,7 @@ fun MenuBox(
                         if (state) {
                             R.drawable.ic_menu_open
                         } else {
-                            R.drawable.ic_menu_zap
+                            R.drawable.ic_menu
                         }
                     ),
                     contentDescription = null

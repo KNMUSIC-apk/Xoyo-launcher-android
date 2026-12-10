@@ -128,8 +128,7 @@ fun DownloadSavesScreen(
                         mainScreenKey = mainScreenKey,
                         downloadScreenKey = downloadScreenKey,
                         downloadSavesScreenKey = key,
-                        downloadSavesScreenCurrentKey = downloadSavesScreenKey,
-                        submitError = submitError
+                        downloadSavesScreenCurrentKey = downloadSavesScreenKey
                     ) { platform, projectId, _ ->
                         backStack.navigateTo(
                             NormalNavKey.DownloadAddon(platform, projectId, PlatformClasses.SAVES)

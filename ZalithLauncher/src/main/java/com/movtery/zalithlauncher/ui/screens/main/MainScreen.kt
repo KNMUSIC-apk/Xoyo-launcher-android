@@ -18,9 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,8 +46,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import com.movtery.zalithlauncher.ui.components.CompactIconButton
-import com.movtery.zalithlauncher.ui.components.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,12 +63,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -89,8 +87,6 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.TextRailItem
-import com.movtery.zalithlauncher.ui.components.isLiquidGlassEnabled
-import com.movtery.zalithlauncher.ui.components.liquidGlass
 import com.movtery.zalithlauncher.ui.guide.sendStartGuideOnce
 import com.movtery.zalithlauncher.ui.screens.BackStackNavKey
 import com.movtery.zalithlauncher.ui.screens.NavStateHost
@@ -111,13 +107,13 @@ import com.movtery.zalithlauncher.ui.screens.content.VersionSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionsManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.WebViewScreen
 import com.movtery.zalithlauncher.ui.screens.content.addoninfo.AddonInfoScreen
+import com.movtery.zalithlauncher.ui.screens.content.home.QuickAction
 import com.movtery.zalithlauncher.ui.screens.content.hub.ContentCenterScreen
 import com.movtery.zalithlauncher.ui.screens.content.hub.ServerHubScreen
 import com.movtery.zalithlauncher.ui.screens.content.hub.WorldManagerScreen
 import com.movtery.zalithlauncher.ui.screens.content.library.GameLibraryScreen
 import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
 import com.movtery.zalithlauncher.ui.screens.content.performance.PerformanceCenterScreen
-import com.movtery.zalithlauncher.ui.screens.hasInnerHistory
 import com.movtery.zalithlauncher.ui.screens.navigateTo
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
@@ -176,20 +172,10 @@ fun MainScreen(
     val inLauncherScreen = mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
 
     // XOYO: mục đang chọn trên sidebar / thanh dưới, và hàm chuyển trang chung cho cả hai
-    // XOYO: khi đang ở Tải xuống thì mục được chọn trên sidebar theo danh mục con đang mở
     val currentDestination = navDestinationOf(mainScreenKey)
-        ?: if (mainScreenKey is NestedNavKey.Download) screenBackStackModel.downloadDestination() else null
     var showMoreSheet by remember { mutableStateOf(false) }
     val onNavigate: (NavDestination) -> Unit = { destination ->
         screenBackStackModel.navigateToDestination(destination)
-    }
-    // XOYO: Tệp nằm ở cụm nút bên phải thanh trên như trước, mở trình quản lý tệp hệ thống
-    val openFileManager: () -> Unit = {
-        eventViewModel.sendEvent(
-            EventViewModel.Event.OpenFileManager(
-                rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-            )
-        )
     }
 
     val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
@@ -209,13 +195,7 @@ fun MainScreen(
             val compact = maxWidth < CompactWidthThreshold
 
             Row(modifier = Modifier.fillMaxSize()) {
-                // XOYO: trong Cài đặt ẩn sidebar để phần chỉnh sửa full màn hình; thoát Cài đặt thì hiện lại
-                val inSettings = mainScreenKey is NestedNavKey.Settings
-                AnimatedVisibility(
-                    visible = !compact && !inSettings,
-                    enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-                    exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
-                ) {
+                if (!compact) {
                     AppSidebar(
                         selected = currentDestination,
                         onNavigate = onNavigate
@@ -237,19 +217,31 @@ fun MainScreen(
                         isTasksExpanded = isTaskMenuExpanded,
                         contentColor = onBackgroundColor(),
                         onScreenBack = {
-                            //XOYO: lùi đúng một bước trong nội dung đang mở (ví dụ chi tiết mod → danh sách mod).
-                            //Chỉ khi hết lịch sử ở mọi tầng mới về Trang chủ, giống nút Home.
-                            //Không để ngăn xếp màn hình gốc rỗng, nếu không app sẽ hiện màn hình trắng.
-                            val backStack = screenBackStackModel.mainScreen.backStack
-                            if (backStack.hasInnerHistory()) {
-                                onBack(backStack)
-                            } else {
-                                toMainScreen()
-                            }
+                            screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
                         },
                         toMainScreen = toMainScreen,
-                        toSettingsScreen = { onNavigate(NavDestination.SETTINGS) },
-                        openFileManager = openFileManager,
+                        toSettingsScreen = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.settingsScreen
+                            )
+                        },
+                        toDownloadScreen = {
+                            screenBackStackModel.navigateToDownload()
+                        },
+                        toMultiplayerScreen = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.Multiplayer
+                            )
+                        },
+                        openFileManager = {
+                            eventViewModel.sendEvent(
+                                EventViewModel.Event.OpenFileManager(
+                                    rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
+                                )
+                            )
+                        },
                         changeExpandedState = {
                             changeTasksExpandedState()
                         },
@@ -318,10 +310,15 @@ private fun <E: TitledNavKey> TopBar(
     onScreenBack: () -> Unit,
     toMainScreen: () -> Unit,
     toSettingsScreen: () -> Unit,
+    toDownloadScreen: () -> Unit,
+    toMultiplayerScreen: () -> Unit,
     openFileManager: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
     val festivals = LocalFestivals.current
+
+    val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
+    val inDownloadScreen = mainScreenKey is NestedNavKey.Download
     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
 
     CompositionLocalProvider(
@@ -329,6 +326,8 @@ private fun <E: TitledNavKey> TopBar(
     ) {
         ConstraintLayout(modifier = modifier) {
             val (backCenter, title, endButtons) = createRefs()
+
+            val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
             Row(
                 modifier = Modifier
@@ -338,25 +337,21 @@ private fun <E: TitledNavKey> TopBar(
                         bottom.linkTo(parent.bottom)
                     }
                     .fillMaxHeight()
-                    .padding(start = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 AnimatedVisibility(
                     visible = !inLauncherScreen
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        // XOYO: nút quay lại và home cùng cỡ 40dp với nút Cài đặt (icon 24dp), không còn nhỏ hơn
-                        CompactIconButton(
-                            modifier = Modifier.size(40.dp),
+                    Row(modifier = Modifier.fillMaxHeight()) {
+                        Spacer(Modifier.width(12.dp))
+
+                        IconButton(
+                            modifier = Modifier.fillMaxHeight(),
                             onClick = {
                                 if (!inLauncherScreen) {
-                                    //不在主屏幕时才允许返回.
-                                    //XOYO: không gọi Activity.onBackPressed() vì khi không có callback nào bật thì Activity đóng, làm thoát launcher.
-                                    onScreenBack()
+                                    //不在主屏幕时才允许返回
+                                    backDispatcher?.onBackPressed() ?: run {
+                                        onScreenBack()
+                                    }
                                 }
                             }
                         ) {
@@ -367,8 +362,8 @@ private fun <E: TitledNavKey> TopBar(
                             )
                         }
 
-                        CompactIconButton(
-                            modifier = Modifier.size(40.dp),
+                        IconButton(
+                            modifier = Modifier.fillMaxHeight(),
                             onClick = {
                                 if (!inLauncherScreen) {
                                     //不在主屏幕时才允许回到主页面
@@ -377,14 +372,12 @@ private fun <E: TitledNavKey> TopBar(
                             }
                         ) {
                             Icon(
-                                modifier = Modifier.size(24.dp),
                                 painter = painterResource(R.drawable.ic_home_filled),
                                 contentDescription = stringResource(R.string.generic_main_menu)
                             )
                         }
                     }
                 }
-
             }
             val parentRes = mainScreenKey?.title
             val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
@@ -392,7 +385,7 @@ private fun <E: TitledNavKey> TopBar(
             Crossfade(
                 modifier = Modifier.constrainAs(title) {
                     centerVerticallyTo(parent)
-                    start.linkTo(backCenter.end, margin = 10.dp)
+                    start.linkTo(backCenter.end, margin = 16.dp)
                 },
                 targetState = parentRes to childRes
             ) { (parent, child) ->
@@ -478,6 +471,24 @@ private fun <E: TitledNavKey> TopBar(
                 }
 
                 TopBarRailItem(
+                    selected = inMultiplayerScreen,
+                    painter = painterResource(R.drawable.ic_group_filled),
+                    text = stringResource(R.string.terracotta),
+                    onClick = {
+                        if (!inMultiplayerScreen) toMultiplayerScreen()
+                    },
+                )
+
+                TopBarRailItem(
+                    selected = inDownloadScreen,
+                    painter = painterResource(R.drawable.ic_download_2_filled),
+                    text = stringResource(R.string.generic_download),
+                    onClick = {
+                        if (!inDownloadScreen) toDownloadScreen()
+                    },
+                )
+
+                TopBarRailItem(
                     selected = inSettingsScreen,
                     painter = painterResource(R.drawable.ic_settings_filled),
                     text = stringResource(R.string.generic_setting),
@@ -499,16 +510,8 @@ private fun TopBarRailItem(
     onClick: () -> Unit = {},
     textStyle: TextStyle = MaterialTheme.typography.labelMedium
 ) {
-    // Nút trên góc phải dùng liquid glass giống các nút khác; pill đang chọn cũng bán trong suốt.
-    val liquid = isLiquidGlassEnabled()
-    val glassShape = MaterialTheme.shapes.extraLarge
     TextRailItem(
-        modifier = if (liquid) modifier.liquidGlass(glassShape, Color.Transparent) else modifier,
-        backgroundColor = if (liquid) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        },
+        modifier = modifier,
         onClick = onClick,
         text = {
             AnimatedVisibility(visible = selected) {
@@ -566,7 +569,32 @@ private fun NavigationUI(
                 useClassEquality = true
             )
         }
-        // XOYO: Tổng quan không còn khối thao tác nhanh, mọi lối vào đã nằm trong sidebar.
+        /**
+         * XOYO: xử lý thao tác nhanh trên Tổng quan.
+         * Mỗi thao tác chỉ mở đúng trang đã có sẵn, không tạo chức năng mới.
+         */
+        val onQuickAction: (QuickAction) -> Unit = { action ->
+            when (action) {
+                QuickAction.CREATE_PROFILE -> screenBackStackModel.navigateToDownload()
+                QuickAction.MANAGE_VERSIONS -> screenBackStackModel.navigateToDestination(NavDestination.VERSIONS)
+                QuickAction.INSTALL_MODS -> screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen)
+                QuickAction.INSTALL_SHADERS -> screenBackStackModel.navigateToDownload(screenBackStackModel.downloadShadersScreen)
+                QuickAction.INSTALL_RESOURCE_PACKS -> screenBackStackModel.navigateToDownload(screenBackStackModel.downloadResourcePackScreen)
+                QuickAction.MANAGE_WORLDS -> screenBackStackModel.navigateToDestination(NavDestination.WORLDS)
+                QuickAction.PERFORMANCE -> screenBackStackModel.navigateToDestination(NavDestination.PERFORMANCE)
+                QuickAction.OPEN_GAME_FOLDER -> {
+                    val target = VersionsManager.currentVersion.value?.takeIf { it.isValid() }
+                    if (target != null) {
+                        eventViewModel.sendEvent(
+                            EventViewModel.Event.OpenFileManager(rootPath = target.getGameDir().absolutePath)
+                        )
+                    } else {
+                        eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
+                        screenBackStackModel.navigateToDestination(NavDestination.VERSIONS)
+                    }
+                }
+            }
+        }
 
         NestedNavDisplay(
             ownerKey = screenBackStackModel.mainScreen,
@@ -601,6 +629,7 @@ private fun NavigationUI(
                         onOpenLink = {
                             eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it))
                         },
+                        onQuickAction = onQuickAction,
                         onNavigate = { destination ->
                             screenBackStackModel.navigateToDestination(destination)
                         },

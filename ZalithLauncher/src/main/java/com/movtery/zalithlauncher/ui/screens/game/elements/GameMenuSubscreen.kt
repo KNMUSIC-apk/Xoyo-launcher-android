@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.sdl.SdlBridge
 import com.movtery.zalithlauncher.setting.ControlSettings
-import com.movtery.zalithlauncher.game.record.ScreenRecordController
 import com.movtery.zalithlauncher.setting.GameUiSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
@@ -121,9 +120,7 @@ fun GameMenuSubscreen(
     onSendKeycode: () -> Unit,
     onReplacementControl: () -> Unit,
     onEditLayout: () -> Unit,
-    onShowToast: (AndroidStringText, Int) -> Unit,
-    onToggleRecording: () -> Unit,
-    stutterCount: Int
+    onShowToast: (AndroidStringText, Int) -> Unit
 ) {
     DualMenuSubscreen(
         state = state,
@@ -204,9 +201,7 @@ fun GameMenuSubscreen(
                 enableTerracotta = enableTerracotta,
                 onOpenTerracottaMenu = onOpenTerracottaMenu,
                 onRefreshWindowSize = onRefreshWindowSize,
-                onShowToast = onShowToast,
-                onToggleRecording = onToggleRecording,
-                stutterCount = stutterCount
+                onShowToast = onShowToast
             )
         }
     )
@@ -220,8 +215,6 @@ private fun GameActionContent(
     onOpenTerracottaMenu: () -> Unit,
     onRefreshWindowSize: () -> Unit,
     onShowToast: (AndroidStringText, Int) -> Unit,
-    onToggleRecording: () -> Unit,
-    stutterCount: Int,
     modifier: Modifier = Modifier,
     color: Color = cardColor(false),
     contentColor: Color = onCardColor(),
@@ -250,19 +243,6 @@ private fun GameActionContent(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_switch_log),
                 onClick = onSwitchLog,
-                color = color,
-                contentColor = contentColor,
-            )
-        }
-        //XOYO: ghi hình màn hình trong game
-        item {
-            val recording by ScreenRecordController.isRecording.collectAsState()
-            MenuTextButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(
-                    if (recording) R.string.game_menu_option_record_stop else R.string.game_menu_option_record_start
-                ),
-                onClick = onToggleRecording,
                 color = color,
                 contentColor = contentColor,
             )
@@ -356,19 +336,6 @@ private fun GameActionContent(
                 enabled = GameUiSettings.showMenuBall.state && GameUiSettings.showFPS.state
             )
         }
-        //XOYO: số lần FPS tụt đột ngột trong lần chơi này (chỉ hiện khi bật hiển thị FPS)
-        item {
-            if (GameUiSettings.showFPS.state) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    text = stringResource(R.string.game_menu_option_stutter_count, stutterCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = contentColor
-                )
-            }
-        }
         //内存显示
         item {
             MenuSwitchButton(
@@ -379,69 +346,6 @@ private fun GameActionContent(
                 color = color,
                 contentColor = contentColor,
                 enabled = GameUiSettings.showMenuBall.state
-            )
-        }
-        //XOYO: CPU và GPU trên lớp phủ, mục máy không đo được sẽ tự ẩn
-        item {
-            MenuSwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.game_menu_option_switch_cpu),
-                switch = GameUiSettings.showCpu.state,
-                onSwitch = { GameUiSettings.showCpu.save(it) },
-                color = color,
-                contentColor = contentColor,
-                enabled = GameUiSettings.showMenuBall.state
-            )
-        }
-        item {
-            MenuSwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.game_menu_option_switch_gpu),
-                switch = GameUiSettings.showGpu.state,
-                onSwitch = { GameUiSettings.showGpu.save(it) },
-                color = color,
-                contentColor = contentColor,
-                enabled = GameUiSettings.showMenuBall.state
-            )
-        }
-        //XOYO: xếp lớp phủ theo chiều dọc hoặc ngang, và chỉnh kích thước (áp dụng ngay lên quả cầu)
-        item {
-            MenuSwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.game_menu_option_overlay_vertical),
-                switch = GameUiSettings.overlayVertical.state,
-                onSwitch = { GameUiSettings.overlayVertical.save(it) },
-                color = color,
-                contentColor = contentColor,
-                enabled = GameUiSettings.showMenuBall.state
-            )
-        }
-        item {
-            MenuSliderLayout(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(R.string.game_menu_option_overlay_size),
-                value = GameUiSettings.overlayScale.state.toFloat(),
-                valueRange = GameUiSettings.overlayScale.floatRange,
-                onValueChange = { value ->
-                    GameUiSettings.overlayScale.updateState(value.toInt())
-                },
-                onValueChangeFinished = { value ->
-                    GameUiSettings.overlayScale.save(value.toInt())
-                },
-                suffix = "%",
-                color = color,
-                contentColor = contentColor,
-                enabled = GameUiSettings.showMenuBall.state
-            )
-        }
-        item {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                text = stringResource(R.string.game_menu_option_metrics_note),
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor
             )
         }
         //请求最高刷新率

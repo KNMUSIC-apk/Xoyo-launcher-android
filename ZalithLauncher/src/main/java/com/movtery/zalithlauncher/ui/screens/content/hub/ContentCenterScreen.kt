@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.movtery.zalithlauncher.ui.components.Button
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import com.movtery.zalithlauncher.ui.components.IconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.screens.ContentKind
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.home.relativeTime
+import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
 import com.movtery.zalithlauncher.utils.file.formatFileSize
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -83,7 +83,7 @@ private fun scanInstalled(version: Version, kind: ContentKind): List<InstalledIt
 
 /**
  * Trung tâm nội dung: mod, modpack, resource pack, shader.
- * Liệt kê những gì đã cài trong phiên bản đang chọn. Việc tải nội dung mới nằm ở mục Tải về trên sidebar.
+ * Liệt kê những gì đã cài trong phiên bản đang chọn. Nút tải đưa đến trang tải tương ứng.
  */
 @Composable
 fun ContentCenterScreen(
@@ -109,6 +109,12 @@ fun ContentCenterScreen(
         }
 
         val folder = key.kind.folder()
+        val installTarget = when (key.kind) {
+            ContentKind.MODS -> backScreenViewModel.downloadModScreen
+            ContentKind.MODPACKS -> backScreenViewModel.downloadModPackScreen
+            ContentKind.RESOURCE_PACKS -> backScreenViewModel.downloadResourcePackScreen
+            ContentKind.SHADERS -> backScreenViewModel.downloadShadersScreen
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -143,6 +149,9 @@ fun ContentCenterScreen(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { backScreenViewModel.navigateToDownload(installTarget) }) {
+                                Text(stringResource(R.string.content_install))
+                            }
                             if (version != null && folder != null) {
                                 Button(onClick = {
                                     val dir = File(version.getGameDir(), folder.folderName)

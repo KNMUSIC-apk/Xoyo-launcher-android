@@ -19,47 +19,41 @@
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandIn
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.game.performance.OverlayDeviceMetrics
 import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
 import com.movtery.zalithlauncher.ui.components.FloatingBall
-import java.util.Locale
-import kotlin.math.roundToInt
+import com.movtery.zalithlauncher.ui.screens.content.elements.MemoryPreview
 
 @Composable
 fun DraggableGameBall(
@@ -71,13 +65,7 @@ fun DraggableGameBall(
     fpsHistory: () -> List<Int>,
     fpsMax: () -> Int,
     fpsMin: () -> Int,
-    showFps: Boolean,
-    metrics: () -> OverlayDeviceMetrics,
     showMemory: Boolean,
-    showCpu: Boolean,
-    showGpu: Boolean,
-    vertical: Boolean,
-    scale: Float,
     opened: Boolean,
     alpha: Float = 1f,
     onClick: () -> Unit = {}
@@ -90,274 +78,146 @@ fun DraggableGameBall(
         onPositionChanged = onPositionChanged,
         onSavePos = onSavePos,
         onClick = onClick,
-        alpha = alpha,
-        //nền do GameBallContent tự vẽ, để khung ngoài không bị kẹt khi đổi kích thước
-        color = Color.Transparent
+        alpha = alpha
     ) {
         GameBallContent(
-            fps = if (showFps) gameFps() else null,
+            gameFps = gameFps,
             fpsDisplayMode = fpsDisplayMode,
             fpsHistory = fpsHistory,
             fpsMax = fpsMax,
             fpsMin = fpsMin,
-            metrics = metrics(),
             showMemory = showMemory,
-            showCpu = showCpu,
-            showGpu = showGpu,
-            vertical = vertical,
-            scale = scale,
             opened = opened,
         )
     }
 }
 
-/**
- * Lớp phủ trong game. Mỗi mục chỉ hiện khi được bật VÀ đã có số đo thật.
- * Mục không đo được (máy chặn quyền đọc cảm biến, GPU không có bộ đếm) sẽ bị ẩn, không hiện số giả.
- */
 @Composable
 private fun GameBallContent(
-    fps: Int?,
+    gameFps: () -> Int?,
     fpsDisplayMode: FpsDisplayMode,
     fpsHistory: () -> List<Int>,
     fpsMax: () -> Int,
     fpsMin: () -> Int,
-    metrics: OverlayDeviceMetrics,
     showMemory: Boolean,
-    showCpu: Boolean,
-    showGpu: Boolean,
-    vertical: Boolean,
-    scale: Float,
     opened: Boolean,
 ) {
-    val showRam = showMemory && metrics.ramUsedBytes != null && (metrics.ramTotalBytes ?: 0L) > 0L
-    val showCpuItem = showCpu && (metrics.cpuPercent != null || metrics.cpuTempC != null)
-    val showGpuItem = showGpu && (metrics.gpuPercent != null || metrics.gpuTempC != null)
-    val hasOverlay = fps != null || showRam || showCpuItem || showGpuItem
+    val fps = gameFps()
+    val history = fpsHistory()
+    val fpsMaxValue = fpsMax()
+    val fpsMinValue = fpsMin()
+
+    val showFps = remember(fps) {
+        fps != null
+    }
 
     Row(
         modifier = Modifier.padding(all = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimatedVisibility(visible = !hasOverlay) {
-            Surface(
-                modifier = Modifier.size(32.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = Color.Black.copy(alpha = 0.25f),
+        val showIcon = !(showMemory || (showFps && fpsDisplayMode == FpsDisplayMode.CHART))
+
+        AnimatedVisibility(
+            visible = showIcon
+        ) {
+            Box(
+                modifier = Modifier.size(28.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Crossfade(opened) { state ->
-                        Icon(
-                            modifier = Modifier.size(24.dp),
-                            painter = painterResource(
-                                if (state) R.drawable.ic_menu_open else R.drawable.ic_menu_zap
-                            ),
-                            contentDescription = null
-                        )
-                    }
+                Crossfade(opened) { state ->
+                    Icon(
+                        modifier = Modifier.size(24.dp),
+                        painter = painterResource(
+                            if (state) {
+                                R.drawable.ic_menu_open
+                            } else {
+                                R.drawable.ic_menu
+                            }
+                        ),
+                        contentDescription = null
+                    )
                 }
             }
         }
 
-        AnimatedVisibility(visible = hasOverlay) {
-            Surface(
-                modifier = Modifier.scaledLayout(scale),
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xB3101012),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+        AnimatedVisibility(
+            visible = showFps || showMemory
+        ) {
+            Spacer(Modifier.width(4.dp))
+        }
+
+        //实际内容
+        Column(
+            modifier = Modifier
+                .wrapContentSize()
+                .animateContentSize()
+                .width(IntrinsicSize.Max)
+        ) {
+            CustomAnimatedVisibility(
+                visible = showFps || showMemory
             ) {
-                if (vertical) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (fps != null) FpsItem(fps, fpsDisplayMode, fpsHistory(), fpsMax(), fpsMin())
-                        if (showCpuItem) CpuItem(metrics)
-                        if (showGpuItem) GpuItem(metrics)
-                        if (showRam) RamItem(metrics)
-                    }
+                Spacer(Modifier.height(4.dp))
+            }
+            //帧率显示
+            CustomAnimatedVisibility(
+                visible = showFps
+            ) {
+                if (fpsDisplayMode == FpsDisplayMode.CHART) {
+                    //帧率图表
+                    FpsChart(
+                        modifier = Modifier.padding(end = 4.dp),
+                        history = history,
+                        fpsMax = fpsMaxValue,
+                        fpsMin = fpsMinValue
+                    )
                 } else {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (fps != null) FpsItem(fps, fpsDisplayMode, fpsHistory(), fpsMax(), fpsMin())
-                        if (showCpuItem) CpuItem(metrics)
-                        if (showGpuItem) GpuItem(metrics)
-                        if (showRam) RamItem(metrics)
-                    }
+                    Text(
+                        modifier = Modifier.padding(end = 4.dp),
+                        text = "FPS: ${fps ?: 0}",
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun FpsItem(
-    fps: Int,
-    fpsDisplayMode: FpsDisplayMode,
-    history: List<Int>,
-    fpsMaxValue: Int,
-    fpsMinValue: Int,
-) {
-    Column {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Label("FPS")
-            Text(
-                text = fps.toString(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-                maxLines = 1
-            )
-            // Thời gian khung hình = 1000 / FPS trung bình trong giây, là giá trị suy ra chứ không đo trực tiếp
-            if (fps > 0) {
-                Text(
-                    text = String.format(Locale.US, "%.1f ms", 1000f / fps),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.7f),
-                    maxLines = 1
+            CustomAnimatedVisibility(
+                visible = showFps && showMemory
+            ) {
+                Spacer(Modifier.height(4.dp))
+            }
+            //内存显示
+            CustomAnimatedVisibility(
+                visible = showMemory
+            ) {
+                MemoryPreview(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 168.dp)
+                        .fillMaxWidth()
+                        .padding(end = 4.dp),
+                    mainColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                    backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    textStyle = MaterialTheme.typography.labelSmall,
+                    usedText = { usedMemory, totalMemory ->
+                        "${usedMemory.toInt()}MB/${totalMemory.toInt()}MB"
+                    }
                 )
             }
-        }
-        if (fpsDisplayMode == FpsDisplayMode.CHART) {
-            FpsChart(
-                modifier = Modifier.width(120.dp).height(36.dp),
-                history = history,
-                fpsMax = fpsMaxValue,
-                fpsMin = fpsMinValue
-            )
+            CustomAnimatedVisibility(
+                visible = showFps || showMemory
+            ) {
+                Spacer(Modifier.height(4.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun CpuItem(metrics: OverlayDeviceMetrics) {
-    MetricRow("CPU") {
-        metrics.cpuTempC?.let { Value(it, "°C", tempColor(it), it / 100f) }
-        metrics.cpuPercent?.let { Value(it, "%", usageColor(it), it / 100f) }
-    }
-}
-
-@Composable
-private fun GpuItem(metrics: OverlayDeviceMetrics) {
-    MetricRow("GPU") {
-        metrics.gpuTempC?.let { Value(it, "°C", tempColor(it), it / 100f) }
-        metrics.gpuPercent?.let { Value(it, "%", usageColor(it), it / 100f) }
-    }
-}
-
-@Composable
-private fun RamItem(metrics: OverlayDeviceMetrics) {
-    val used = metrics.ramUsedBytes ?: return
-    val total = metrics.ramTotalBytes ?: return
-    MetricRow("RAM") {
-        val gb = used / (1024.0 * 1024.0 * 1024.0)
-        Value(
-            value = gb.toFloat(),
-            unit = "GB",
-            color = usageColor(used.toFloat() * 100f / total.toFloat()),
-            fraction = used.toFloat() / total.toFloat(),
-            decimals = 1
-        )
-    }
-}
-
-@Composable
-private fun MetricRow(title: String, content: @Composable RowScope.() -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Label(title)
-        content()
-    }
-}
-
-/** Một số liệu: vòng tiến trình cùng giá trị. Vòng chạy mượt khi giá trị đổi. */
-@Composable
-private fun Value(
-    value: Float,
-    unit: String,
-    color: Color,
-    fraction: Float,
-    decimals: Int = 0,
+private fun ColumnScope.CustomAnimatedVisibility(
+    visible: Boolean,
+    content: @Composable (AnimatedVisibilityScope.() -> Unit)
 ) {
-    val animated by animateFloatAsState(targetValue = fraction.coerceIn(0f, 1f), label = "overlayRing")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(modifier = Modifier.size(20.dp)) {
-            val stroke = 3.dp.toPx()
-            drawArc(
-                color = Color.White.copy(alpha = 0.15f),
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                style = Stroke(width = stroke)
-            )
-            drawArc(
-                color = color,
-                startAngle = -90f,
-                sweepAngle = 360f * animated,
-                useCenter = false,
-                style = Stroke(width = stroke, cap = StrokeCap.Round)
-            )
-        }
-        val text = if (decimals > 0) {
-            String.format(Locale.US, "%.${decimals}f", value)
-        } else {
-            value.toInt().toString()
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Clip
-        )
-        Text(
-            text = unit,
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.7f),
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun Label(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
-        color = Color.White.copy(alpha = 0.6f),
-        maxLines = 1
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandIn(expandFrom = Alignment.CenterStart) + fadeIn(),
+        exit = shrinkOut(shrinkTowards = Alignment.CenterStart) + fadeOut(),
+        content = content
     )
-}
-
-/**
- * Thu phóng cả kích thước layout, không chỉ nét vẽ (graphicsLayer).
- * Nếu chỉ vẽ phóng to/thu nhỏ, khung cha vẫn giữ kích thước cũ và bị lộ nền.
- */
-private fun Modifier.scaledLayout(scale: Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
-        placeable.placeWithLayer(0, 0) {
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0f, 0f)
-        }
-    }
-}
-
-/** Dưới 60 °C xanh, dưới 80 °C vàng, còn lại đỏ */
-private fun tempColor(celsius: Float): Color = when {
-    celsius < 60f -> Color(0xFF22C55E)
-    celsius < 80f -> Color(0xFFEAB308)
-    else -> Color(0xFFEF4444)
-}
-
-/** Dưới 70% xanh, dưới 90% vàng, còn lại đỏ */
-private fun usageColor(percent: Float): Color = when {
-    percent < 70f -> Color(0xFF22C55E)
-    percent < 90f -> Color(0xFFEAB308)
-    else -> Color(0xFFEF4444)
 }

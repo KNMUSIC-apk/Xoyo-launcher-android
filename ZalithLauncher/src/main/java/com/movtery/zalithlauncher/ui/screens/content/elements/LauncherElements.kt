@@ -58,10 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.gif.GifDecoder
@@ -570,9 +567,7 @@ fun Background(
     Box(
         modifier = modifier
             .then(
-                // Chỉ video cần blur theo khung hình trên API 31+.
-                // Ảnh tĩnh dùng bản đã mờ sẵn (BackgroundGlassBlur), tránh blur toàn màn hình mỗi frame.
-                if (backgroundBlurEnabled && viewModel.isVideo && Build.VERSION.SDK_INT >= 31) {
+                if (backgroundBlurEnabled && Build.VERSION.SDK_INT >= 31) {
                     Modifier.blur(blur.dp)
                 } else {
                     Modifier
@@ -597,7 +592,7 @@ fun Background(
                 }
                 viewModel.isImage -> {
                     val blurred = viewModel.blurredBackground
-                    if (backgroundBlurEnabled && blurred != null) {
+                    if (backgroundBlurEnabled && Build.VERSION.SDK_INT < 31 && blurred != null) {
                         Image(
                             bitmap = blurred,
                             contentDescription = null,
@@ -649,15 +644,11 @@ private fun BackgroundImage(
     val isAnimated = isAnimatedState.value
 
     val frameTick = remember { mutableIntStateOf(0) }
-    val lifecycleOwner = LocalLifecycleOwner.current
     if (isAnimated) {
-        LaunchedEffect(lifecycleOwner) {
-            //仅在启动器位于前台时逐帧驱动重绘：游戏覆盖启动器（ON_STOP）期间暂停，回到前台时自动恢复
-            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (isActive) {
-                    withFrameNanos { }
-                    frameTick.intValue++
-                }
+        LaunchedEffect(Unit) {
+            while (isActive) {
+                withFrameNanos { }
+                frameTick.intValue++
             }
         }
     }

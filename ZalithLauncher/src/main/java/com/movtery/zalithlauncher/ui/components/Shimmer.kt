@@ -18,8 +18,6 @@
 
 package com.movtery.zalithlauncher.ui.components
 
-import com.movtery.zalithlauncher.ui.theme.motionTween
-
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -35,26 +33,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 
 @Composable
 fun Modifier.infiniteShimmer(
     initialValue: Float = 0.3f,
     targetValue: Float = 0.6f
 ): Modifier {
-    // Chất lượng PERFORMANCE (hoặc giảm chuyển động): giữ mức alpha giữa, không lặp vô hạn.
-    val alpha = if (MotionPrefs.spec.loops) {
-        loopingAlpha(initialValue, targetValue)
-    } else {
-        (initialValue + targetValue) / 2f
-    }
-    return this.then(
-        Modifier.alpha(alpha)
-    )
-}
-
-@Composable
-private fun loopingAlpha(initialValue: Float, targetValue: Float): Float {
     val infiniteTransition = rememberInfiniteTransition()
 
     //循环动画
@@ -66,7 +50,10 @@ private fun loopingAlpha(initialValue: Float, targetValue: Float): Float {
             repeatMode = RepeatMode.Reverse
         )
     )
-    return animatedAlpha
+
+    return this.then(
+        Modifier.alpha(animatedAlpha)
+    )
 }
 
 /**

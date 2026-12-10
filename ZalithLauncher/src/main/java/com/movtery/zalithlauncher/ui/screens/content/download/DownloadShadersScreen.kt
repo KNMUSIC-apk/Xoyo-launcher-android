@@ -109,8 +109,7 @@ fun DownloadShadersScreen(
                         mainScreenKey = mainScreenKey,
                         downloadScreenKey = downloadScreenKey,
                         downloadShadersScreenKey = key,
-                        downloadShadersScreenCurrentKey = downloadShadersScreenKey,
-                        submitError = submitError
+                        downloadShadersScreenCurrentKey = downloadShadersScreenKey
                     ) { platform, projectId, _ ->
                         backStack.navigateTo(
                             NormalNavKey.DownloadAddon(platform, projectId, PlatformClasses.SHADERS)
