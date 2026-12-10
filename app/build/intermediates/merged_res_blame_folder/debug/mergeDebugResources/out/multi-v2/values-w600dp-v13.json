@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.xoyo.launcher.app-mergeDebugResources-1:/values-w600dp-v13/values-w600dp-v13.xml",
+            "map": [
+                {
+                    "source": "/workspace/chats/045f7c522483b9f08eaba1ad/app/src/main/res/values-w600dp/bools.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "40",
+                        "endOffsets": "91"
+                    }
+                }
+            ]
+        }
+    ]
+}

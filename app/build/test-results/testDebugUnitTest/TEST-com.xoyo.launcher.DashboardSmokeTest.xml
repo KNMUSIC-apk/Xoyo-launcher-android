@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.xoyo.launcher.DashboardSmokeTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-08T12:15:30.754Z" hostname="4e2cjjxxif" time="10.394">
+  <properties/>
+  <testcase name="wideLayoutBuildsSidebarAndRail" classname="com.xoyo.launcher.DashboardSmokeTest" time="8.058"/>
+  <testcase name="everyDestinationRenders" classname="com.xoyo.launcher.DashboardSmokeTest" time="1.434"/>
+  <testcase name="sidebarAndDimPreferencesAreStable" classname="com.xoyo.launcher.DashboardSmokeTest" time="0.531"/>
+  <testcase name="compactLayoutBuildsHomeAndDrawer" classname="com.xoyo.launcher.DashboardSmokeTest" time="0.365"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

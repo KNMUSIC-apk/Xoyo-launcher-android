@@ -5,9 +5,14 @@ on:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Đính APK vào Release ui-dashboard-<sha rút gọn>"
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -58,3 +63,20 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Lấy tag release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        id: rel
+        run: echo "tag=ui-dashboard-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Đính APK vào Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: XOYO Launcher UI – ${{ steps.rel.outputs.tag }}
+          prerelease: true
+          body: |
+            Bản dựng tự động từ commit ${{ github.sha }} (nhánh ${{ github.ref_name }}).
+            APK ký bằng Android Debug key, cài trực tiếp được (minSdk 26). Chỉ dùng để thử nghiệm.
+          files: app/build/outputs/apk/debug/*.apk

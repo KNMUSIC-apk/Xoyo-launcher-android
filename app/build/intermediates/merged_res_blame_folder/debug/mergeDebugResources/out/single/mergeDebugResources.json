@@ -1,0 +1,254 @@
+[
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_cpu.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_cpu.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_badge_soft.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_badge_soft.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_play.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_play.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_download.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_download.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_memory.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_memory.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_banner_alt.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_banner_alt.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_root.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_root.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_avatar.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_avatar.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_dot.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_dot.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_external.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_external.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_settings.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_settings.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_check.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_check.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/layout_activity_main.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable-nodpi_version_thumb.webp.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable-nodpi/version_thumb.webp"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_chip_green.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_chip_green.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_chart.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_chart.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_card_soft.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_card_soft.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_search.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_search.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_card.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_card.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/layout-w600dp_activity_main.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/layout-w600dp/activity_main.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_divider.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_divider.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_arrow_right.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_arrow_right.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_banner_card.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_banner_card.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_menu.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_menu.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_quick_primary.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_quick_primary.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_bolt.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_bolt.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_more.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_more.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_circle_glass.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_circle_glass.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_dot_purple.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_dot_purple.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_bell.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_bell.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_chip.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_chip.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_btn_primary.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_btn_primary.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_btn_ghost.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_btn_ghost.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable-nodpi_banner_hero.webp.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable-nodpi/banner_hero.webp"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_close.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_close.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_refresh.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_refresh.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_chevron_right.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_chevron_right.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_sidebar.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_sidebar.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_nav_item.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_nav_item.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_monitor.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_monitor.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_dot_green.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_dot_green.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_nav_selected.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_nav_selected.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_chevrons_left.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_chevrons_left.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_thumb_round.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_thumb_round.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable-nodpi_bg_scene.webp.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable-nodpi/bg_scene.webp"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_banner_stroke.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_banner_stroke.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_search.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_search.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_library.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_library.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_logo_x.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_logo_x.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_pack.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_pack.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_banner_overlay.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_banner_overlay.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_mods.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_mods.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_skeleton.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_skeleton.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_icon_tile_selected.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_icon_tile_selected.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_icon_tile.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_icon_tile.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_chip_purple.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_chip_purple.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_server.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_server.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_shaders.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_shaders.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_globe.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_globe.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_account.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_account.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_bg_key_hint.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/bg_key_hint.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_home.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_home.xml"
+    },
+    {
+        "merged": "com.xoyo.launcher.app-debug-3:/drawable_ic_info.xml.flat",
+        "source": "com.xoyo.launcher.app-main-5:/drawable/ic_info.xml"
+    }
+]
