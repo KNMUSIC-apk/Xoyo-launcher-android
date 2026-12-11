@@ -128,8 +128,8 @@ import kotlin.math.roundToInt
 private const val ContentWeight = 7f
 private const val ActionMenuWeight = 3f
 
-/** Từ chiều rộng này (dp) sảnh dùng bố cục dashboard thay cho bảng thú cưng */
-private val DashboardWidthThreshold = 1000.dp
+/** Từ chiều rộng này (dp) trang chủ hiện thêm cột phải; hẹp hơn vẫn dùng dashboard */
+private val DashboardRailWidth = 900.dp
 
 /**
  * 操作菜单停泊槽位与屏幕边缘的间距
@@ -187,8 +187,9 @@ fun LauncherScreen(
                     }
                 }
         ) {
-            // XOYO: màn hình rộng hiển thị trang tổng quan kiểu dashboard thay cho bảng thú cưng
-            val wideDashboard = maxWidth >= DashboardWidthThreshold
+            // XOYO: trang chủ dashboard hiện ở mọi kích thước màn hình, không còn phụ thuộc bề ngang
+            val wideDashboard = true
+            val showDashboardRail = maxWidth >= DashboardRailWidth
             val parentWidthPx = constraints.maxWidth.toFloat()
             dragState.parentWidthPx = parentWidthPx
             dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
@@ -228,7 +229,7 @@ fun LauncherScreen(
                 ) {
                     XoyoDashboardHome(
                         modifier = Modifier.fillMaxSize(),
-                        wide = true,
+                        wide = showDashboardRail,
                         onNavigate = onNavigate,
                         onLaunchGame = onLaunchGame
                     )

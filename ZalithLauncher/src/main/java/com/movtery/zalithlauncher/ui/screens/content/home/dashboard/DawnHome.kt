@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -125,7 +126,7 @@ fun XoyoDashboardHome(
         ) {
             DawnHeader(account = account)
 
-            DawnHero(account = account, onOpenAccounts = openAccounts)
+            DawnHero(account = account, compact = !wide, onOpenAccounts = openAccounts)
 
             ProfilesHeader(
                 javaSelected = javaSelected,
@@ -147,6 +148,7 @@ fun XoyoDashboardHome(
                     val lastPlayed = record?.lastPlayedAt?.takeIf { it > 0L }
                     DawnProfileCard(
                         version = version,
+                        compact = !wide,
                         running = version.getVersionName() == runningVersion?.getVersionName(),
                         subtitle = if (lastPlayed != null) {
                             stringResource(R.string.dash_last_played, relativeTime(lastPlayed))
@@ -261,16 +263,16 @@ private fun DawnHeader(account: Account?) {
 /* ------------------------------------------------------------------ */
 
 @Composable
-private fun DawnHero(account: Account?, onOpenAccounts: () -> Unit) {
+private fun DawnHero(account: Account?, compact: Boolean, onOpenAccounts: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(316.dp)
+            .height(if (compact) 224.dp else 316.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(292.dp)
+                .height(if (compact) 200.dp else 292.dp)
                 .clip(RoundedCornerShape(18.dp))
         ) {
             Image(
@@ -310,7 +312,8 @@ private fun DawnHero(account: Account?, onOpenAccounts: () -> Unit) {
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .width(320.dp)
+                .fillMaxWidth(if (compact) 0.92f else 1f)
+                .widthIn(max = 320.dp)
                 .height(48.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -436,6 +439,7 @@ private fun DawnTab(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun DawnProfileCard(
     version: Version,
+    compact: Boolean,
     running: Boolean,
     subtitle: String,
     onPlay: () -> Unit,
@@ -480,13 +484,22 @@ private fun DawnProfileCard(
         }
 
         if (running) {
-            DawnButton(
-                text = stringResource(R.string.dawn_action_launch_another),
-                iconRes = R.drawable.ic_play_arrow_filled,
-                container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                onClick = onLaunchAnother
-            )
+            if (compact) {
+                // Màn hình hẹp: nút "Launch another" chỉ hiện biểu tượng cho đủ chỗ
+                DawnIconAction(
+                    iconRes = R.drawable.ic_play_arrow_filled,
+                    contentDescription = stringResource(R.string.dawn_action_launch_another),
+                    onClick = onLaunchAnother
+                )
+            } else {
+                DawnButton(
+                    text = stringResource(R.string.dawn_action_launch_another),
+                    iconRes = R.drawable.ic_play_arrow_filled,
+                    container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    onClick = onLaunchAnother
+                )
+            }
             DawnButton(
                 text = stringResource(R.string.dawn_action_stop),
                 iconRes = null,
