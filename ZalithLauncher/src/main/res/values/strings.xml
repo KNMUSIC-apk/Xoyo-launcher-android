@@ -3413,4 +3413,23 @@
     <string name="dash_loading">Loading…</string>
     <string name="dash_load_failed">Could not load data</string>
     <string name="dash_collapse_sidebar">Collapse sidebar</string>
+
+    <!-- Trang chủ kiểu dashboard -->
+    <string name="dawn_brand" translatable="false">XOYO</string>
+    <string name="dawn_brand_sub">Launcher</string>
+    <string name="dawn_welcome_back">Welcome back,</string>
+    <string name="dawn_profiles_title">Last Played Profiles</string>
+    <string name="dawn_tab_java" translatable="false">Java</string>
+    <string name="dawn_tab_bedrock" translatable="false">Bedrock</string>
+    <string name="dawn_action_play">Play</string>
+    <string name="dawn_action_launch_another">Launch another</string>
+    <string name="dawn_action_stop">Stop</string>
+    <string name="dawn_action_manage_profiles">Manage All Profiles</string>
+    <string name="dawn_action_add_mods">Add Mods</string>
+    <string name="dawn_empty_profiles">No profiles yet. Create one to start playing.</string>
+    <string name="dawn_empty_bedrock">Bedrock profiles are not supported yet.</string>
+    <string name="dawn_never_played">Never played</string>
+    <string name="dawn_servers_title">My Servers</string>
+    <string name="dawn_servers_sub">Saved servers and quick join</string>
+    <string name="dawn_servers_open">Manage Servers</string>
 </resources>

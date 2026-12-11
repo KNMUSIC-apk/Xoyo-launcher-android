@@ -1891,4 +1891,23 @@
     <string name="dash_loading">Đang tải…</string>
     <string name="dash_load_failed">Không tải được dữ liệu</string>
     <string name="dash_collapse_sidebar">Thu gọn thanh bên</string>
+
+    <!-- Trang chủ kiểu dashboard -->
+    <string name="dawn_brand" translatable="false">XOYO</string>
+    <string name="dawn_brand_sub">Launcher</string>
+    <string name="dawn_welcome_back">Chào mừng trở lại,</string>
+    <string name="dawn_profiles_title">Hồ sơ vừa chơi</string>
+    <string name="dawn_tab_java" translatable="false">Java</string>
+    <string name="dawn_tab_bedrock" translatable="false">Bedrock</string>
+    <string name="dawn_action_play">Chơi</string>
+    <string name="dawn_action_launch_another">Chạy bản khác</string>
+    <string name="dawn_action_stop">Dừng</string>
+    <string name="dawn_action_manage_profiles">Quản lý tất cả hồ sơ</string>
+    <string name="dawn_action_add_mods">Thêm mod</string>
+    <string name="dawn_empty_profiles">Chưa có hồ sơ nào. Tạo hồ sơ để bắt đầu chơi.</string>
+    <string name="dawn_empty_bedrock">Chưa hỗ trợ hồ sơ Bedrock.</string>
+    <string name="dawn_never_played">Chưa chơi lần nào</string>
+    <string name="dawn_servers_title">Máy chủ của tôi</string>
+    <string name="dawn_servers_sub">Máy chủ đã lưu và vào nhanh</string>
+    <string name="dawn_servers_open">Quản lý máy chủ</string>
 </resources>

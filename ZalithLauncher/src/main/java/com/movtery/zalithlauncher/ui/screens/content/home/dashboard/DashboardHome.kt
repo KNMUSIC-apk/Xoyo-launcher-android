@@ -70,7 +70,7 @@ private val RightColumnWidth = 320.dp
  * Mọi số liệu đều lấy thật từ thiết bị và API công khai.
  */
 @Composable
-fun XoyoDashboardHome(
+private fun LegacyDashboardHome(
     wide: Boolean,
     onNavigate: (NavDestination) -> Unit,
     onLaunchGame: (Version) -> Unit,
