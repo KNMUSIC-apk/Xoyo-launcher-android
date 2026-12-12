@@ -972,6 +972,7 @@
     <string name="account_add_new_server_button">Add Auth</string>
     <!-- Button on the accounts page to add a new account; also shown when no account is selected -->
     <string name="account_add_new_account">Add Account</string>
+    <string name="account_switch">Switch account</string>
     <!-- Label of the username field in the offline account creation dialog -->
     <string name="account_label_username">Username</string>
     <!-- Label of the address field in the add auth server dialog -->
