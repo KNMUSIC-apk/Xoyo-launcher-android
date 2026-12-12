@@ -96,6 +96,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -135,12 +136,8 @@ import com.movtery.zalithlauncher.ui.screens.main.NavDestination
 import com.movtery.zalithlauncher.ui.screens.content.elements.CommonVersionInfoLayout
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
-import com.movtery.zalithlauncher.ui.screens.content.home.DashboardOverview
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragAnchor
 import com.movtery.zalithlauncher.ui.screens.content.home.actionMenuDragExclusion
-import com.movtery.zalithlauncher.ui.screens.content.home.server.LocalServerCardQuickPlay
-import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardLauncher
-import com.movtery.zalithlauncher.ui.screens.content.home.version.LocalHomeCardVersionSettings
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.rememberSettingsCardShape
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -171,7 +168,7 @@ fun LauncherScreen(
         // Theo dõi tương tác để bật sao băng khi sảnh rảnh (xem ShootingStars.kt).
         val shootingStars = rememberShootingStarsState()
 
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(shootingStars) {
@@ -184,10 +181,8 @@ fun LauncherScreen(
                     }
                 }
         ) {
-            // XOYO: bố cục theo mẫu máy tính. Cột Tổng quan bên trái giữ nguyên; bên phải là banner skin,
-            // dòng tài khoản đè lên mép banner, khung ngăn cách và danh sách phiên bản cuộn.
-            val dashboardWidth = (maxWidth * 0.30f).coerceIn(260.dp, 380.dp)
-            val cardWidth = (maxWidth - dashboardWidth - 40.dp - 16.dp).coerceAtLeast(300.dp)
+            // XOYO: bố cục theo mẫu máy tính. Banner skin, dòng tài khoản đè lên mép banner,
+            // khung ngăn cách và danh sách phiên bản cuộn chiếm toàn bộ phần nội dung bên phải sidebar.
 
             val toAccountManageScreen: () -> Unit = {
                 backStackViewModel.mainScreen.navigateTo(
@@ -219,23 +214,15 @@ fun LauncherScreen(
                         .guideNode(
                             key = GuideKeys.Main.Step.CardTip,
                             holeShape = RectangleShape
-                        ),
-                    dashboardWidth = dashboardWidth,
-                    onLaunchGame = { version ->
-                        onLaunchGame(version)
-                    },
-                    onQuickPlayServer = onQuickPlayServer,
-                    onOpenVersionSettings = navigateToVersions,
-                    onNavigate = onNavigate
+                        )
                 )
             }
 
             ActionMenu(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 12.dp, bottom = 12.dp, end = 16.dp)
-                    .width(cardWidth)
-                    .fillMaxHeight(),
+                    .fillMaxSize()
+                    .padding(top = 12.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
                 isVisible = isVisible,
                 onLaunchGame = onLaunchGame,
                 toAccountManageScreen = toAccountManageScreen,
@@ -253,42 +240,13 @@ fun LauncherScreen(
     }
 }
 
+/**
+ * Khung giữ mốc hướng dẫn [GuideKeys.Main.Step.CardTip]. Không còn nội dung riêng:
+ * banner skin, tài khoản và danh sách phiên bản đã chuyển sang cột phải rộng toàn phần.
+ */
 @Composable
-private fun ContentMenu(
-    dashboardWidth: Dp,
-    onLaunchGame: (Version) -> Unit,
-    onQuickPlayServer: (Version?, String) -> Unit,
-    onOpenVersionSettings: (Version) -> Unit,
-    onNavigate: (NavDestination) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    CompositionLocalProvider(
-        LocalHomeCardLauncher provides onLaunchGame,
-        LocalHomeCardVersionSettings provides onOpenVersionSettings,
-        LocalServerCardQuickPlay provides onQuickPlayServer
-    ) {
-        Box(modifier = modifier.fillMaxSize()) {
-            // Trang chủ: thẻ phiên bản và khởi chạy ở góc dưới bên trái, như ảnh tham chiếu
-            DashboardOverview(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .width(dashboardWidth)
-                    .padding(start = 16.dp, end = 12.dp, bottom = 36.dp),
-                onLaunchGame = onLaunchGame,
-                onNavigate = onNavigate
-            )
-            // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
-            Text(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .alpha(0.6f),
-                text = stringResource(R.string.launcher_unofficial_label, BuildKeys.LAUNCHER_NAME),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-    }
+private fun ContentMenu(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize())
 }
 
 @Composable
@@ -438,7 +396,7 @@ private fun SkinPanel(modifier: Modifier = Modifier) {
         }
     }
 
-    val frameShape = MaterialTheme.shapes.extraLarge
+    val frameShape = MaterialTheme.shapes.large
     Box(
         modifier = modifier
             .clip(frameShape)
@@ -543,10 +501,10 @@ private fun AccountBar(
     BackgroundCard(
         modifier = modifier.guideNode(
             key = GuideKeys.Main.Step.Account,
-            holeShape = MaterialTheme.shapes.extraLarge,
+            holeShape = MaterialTheme.shapes.large,
             preferSide = GuideSide.Below
         ),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.large,
         onClick = onClick,
     ) {
         Row(
@@ -751,16 +709,18 @@ private fun ActionMenuContent(
             holeShape = MaterialTheme.shapes.extraLarge,
         ),
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.46f)
+                .weight(0.42f)
         ) {
+            // Như mẫu: dòng tài khoản là một pill gọn ở giữa mép dưới banner, không phủ hết bề ngang.
+            val barWidth = (maxWidth * 0.55f).coerceIn(200.dp, 340.dp)
             SkinPanel(modifier = Modifier.fillMaxSize())
             AccountBar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.62f)
+                    .width(barWidth)
                     .offset(y = 24.dp),
                 onClick = toAccountManageScreen,
             )
@@ -771,10 +731,21 @@ private fun ActionMenuContent(
         VersionsFrame(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.54f),
+                .weight(0.58f),
             onLaunchGame = onLaunchGame,
             toVersionManageScreen = toVersionManageScreen,
             toVersionSettingsScreen = toVersionSettingsScreen,
+        )
+        // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .alpha(0.6f),
+            text = stringResource(R.string.launcher_unofficial_label, BuildKeys.LAUNCHER_NAME),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
         )
     }
 }
