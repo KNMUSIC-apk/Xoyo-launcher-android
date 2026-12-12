@@ -45,6 +45,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -233,12 +234,25 @@ private fun ProfilePanel(
             modifier = Modifier.fillMaxWidth().weight(1f),
             account = account,
         )
-        AccountBar(
-            modifier = Modifier.padding(horizontal = 8.dp).width(320.dp),
-            account = account,
-            onAccounts = onAccounts,
-            height = layout.accountHeight,
-        )
+        // Bệ tối ôm thẻ, nhô lên nền skin như mẫu; toàn bộ vẫn được đo trong cột.
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .width(344.dp)
+                .background(Color.Black, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = HomeLayout.AccountFramePadding,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            AccountBar(
+                modifier = Modifier.fillMaxWidth(),
+                account = account,
+                onAccounts = onAccounts,
+                height = layout.accountHeight,
+            )
+        }
     }
 }
 

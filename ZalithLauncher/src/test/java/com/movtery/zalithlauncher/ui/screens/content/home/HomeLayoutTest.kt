@@ -16,9 +16,12 @@ class HomeLayoutTest {
         assertEquals(layout.rowHeight * 2, layout.maxListHeight)
 
         val profile = height - HomeLayout.DividerHeight - 24.dp - HomeLayout.TitleGap - layout.maxListHeight
-        val banner = profile - layout.accountHeight + HomeLayout.AccountOverlap
+        val banner = profile - layout.accountHeight - HomeLayout.AccountFramePadding * 2 + HomeLayout.AccountOverlap
         assertTrue(banner >= 96.dp)
         assertTrue(layout.accountHeight >= 48.dp)
+        // Phần nền được kéo xuống sau bệ, nhưng thẻ không chạm đường ngăn cách.
+        assertTrue(HomeLayout.AccountOverlap > HomeLayout.AccountFramePadding)
+        assertTrue(layout.accountHeight + HomeLayout.AccountFramePadding * 2 > HomeLayout.AccountOverlap)
     }
 
     @Test

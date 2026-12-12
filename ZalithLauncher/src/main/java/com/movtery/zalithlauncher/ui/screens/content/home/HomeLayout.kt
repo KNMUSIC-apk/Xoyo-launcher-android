@@ -17,7 +17,7 @@ internal class HomeLayout(
     val rowHeight = maxOf(56.dp, twoLineHeight + 12.dp)
     private val headingHeight = titleLineHeight + TitleGap
     private val minVersionsHeight = headingHeight + rowHeight * 2
-    private val minProfileHeight = 96.dp + accountHeight - AccountOverlap
+    private val minProfileHeight = 96.dp + accountHeight + AccountFramePadding * 2 - AccountOverlap
     private val minStackHeight = minProfileHeight + DividerHeight + minVersionsHeight
 
     // Trên điện thoại nằm ngang có ít chiều cao, đặt danh sách cạnh khung skin.
@@ -29,7 +29,8 @@ internal class HomeLayout(
     val maxListHeight = rowHeight * (listBudget / rowHeight).toInt().coerceAtLeast(2)
 
     companion object {
-        val AccountOverlap = 8.dp
+        val AccountOverlap = 24.dp
+        val AccountFramePadding = 8.dp
         val DividerHeight = 24.dp
         val TitleGap = 4.dp
     }
