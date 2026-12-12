@@ -202,6 +202,36 @@ class BackgroundViewModel: ViewModel() {
         withContext(Dispatchers.Main) { versionBackgroundRevision++ }
     }
 
+    /** XOYO: ảnh nền riêng của khung skin ở sảnh, đặt bằng nút bút trên khung */
+    val skinBackgroundFile: File = PathManager.FILE_SKIN_BACKGROUND
+
+    /** Tăng mỗi khi ảnh nền khung skin được đặt hoặc bỏ */
+    var skinBackgroundRevision by mutableStateOf(0)
+        private set
+
+    /** Đặt ảnh nền riêng cho khung skin, chỉ nhận ảnh */
+    suspend fun importSkinBackground(context: Context, result: Uri) {
+        withContext(Dispatchers.IO) {
+            val target = skinBackgroundFile
+            target.parentFile?.mkdirs()
+            FileUtils.deleteQuietly(target)
+            context.copyLocalFile(result, target)
+            if (!target.isImageFile()) {
+                FileUtils.deleteQuietly(target)
+                error("The selected file is not an image!")
+            }
+        }
+        withContext(Dispatchers.Main) { skinBackgroundRevision++ }
+    }
+
+    /** Bỏ ảnh nền riêng của khung skin, quay về ảnh mặc định */
+    suspend fun clearSkinBackground() {
+        withContext(Dispatchers.IO) {
+            FileUtils.deleteQuietly(skinBackgroundFile)
+        }
+        withContext(Dispatchers.Main) { skinBackgroundRevision++ }
+    }
+
     suspend fun delete() {
         withContext(Dispatchers.IO) {
             FileUtils.deleteQuietly(globalBackgroundFile)

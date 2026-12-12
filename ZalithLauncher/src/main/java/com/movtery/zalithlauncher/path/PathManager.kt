@@ -63,6 +63,8 @@ class PathManager {
         lateinit var FILE_SETTINGS: File
         lateinit var FILE_MINECRAFT_VERSIONS: File
         lateinit var FILE_LAUNCHER_BACKGROUND: File
+        /** XOYO: ảnh nền riêng của khung skin ở sảnh, không có thì dùng ảnh mặc định */
+        lateinit var FILE_SKIN_BACKGROUND: File
         lateinit var FILE_TERRACOTTA_LOG: File
         lateinit var FILE_SPONSORS_CACHE: File
 
@@ -108,6 +110,7 @@ class PathManager {
             FILE_SETTINGS = File(DIR_FILES_PRIVATE, "settings.json")
             FILE_MINECRAFT_VERSIONS = File(DIR_GAME, "minecraft_versions.json")
             FILE_LAUNCHER_BACKGROUND = File(DIR_BACKGROUND, "background01.file")
+            FILE_SKIN_BACKGROUND = File(DIR_BACKGROUND, "skin_background.file")
             FILE_TERRACOTTA_LOG = File(DIR_FILES_EXTERNAL, "terracotta.log")
             FILE_SPONSORS_CACHE = File(DIR_CACHE, "monthly_sponsors.json")
 
