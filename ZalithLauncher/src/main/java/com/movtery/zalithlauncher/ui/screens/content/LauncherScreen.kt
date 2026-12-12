@@ -714,18 +714,18 @@ private fun ActionMenuContent(
                 .fillMaxWidth()
                 .weight(0.42f)
         ) {
-            // Như mẫu: dòng tài khoản là một pill gọn ở giữa mép dưới banner, không phủ hết bề ngang.
-            val barWidth = (maxWidth * 0.55f).coerceIn(200.dp, 340.dp)
+            // Như mẫu: dòng tài khoản là một pill gọn ở giữa, chỉ đè nhẹ lên mép dưới banner.
+            val barWidth = (maxWidth * 0.45f).coerceIn(200.dp, 320.dp)
             SkinPanel(modifier = Modifier.fillMaxSize())
             AccountBar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .width(barWidth)
-                    .offset(y = 24.dp),
+                    .offset(y = 8.dp),
                 onClick = toAccountManageScreen,
             )
         }
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         OrnamentDivider()
         Spacer(modifier = Modifier.height(8.dp))
         VersionsFrame(
