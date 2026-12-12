@@ -331,14 +331,17 @@ private fun PetModelContent(
         }
     }
 
-    Column(
+    // PetLib phóng model theo chiều rộng khung (width / 44). Khung rộng bằng cả banner
+    // làm model to quá cỡ và bị cắt ngang thân, nên khung chỉ rộng 1.35 lần chiều cao.
+    BoxWithConstraints(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentAlignment = Alignment.Center
     ) {
+        val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+                .height(modelHeight)
+                .width(modelHeight * 1.35f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
@@ -707,7 +710,7 @@ private fun ActionMenuContent(
         // Banner giữ tỉ lệ ngang của mẫu. Trước đây banner co theo phần trăm chiều cao, nên trên
         // cửa sổ rộng và thấp nó bị bóp dẹt, skin bị cắt. Nay chiều cao tính theo chiều rộng
         // (3:1), chỉ bị chặn khi màn hình quá thấp để danh sách phiên bản còn chỗ.
-        val bannerHeight = minOf(maxWidth / 3f, maxHeight * 0.55f).coerceAtLeast(140.dp)
+        val bannerHeight = minOf(maxWidth / 3f, maxHeight * 0.58f).coerceAtLeast(140.dp)
         // Như mẫu: dòng tài khoản là một pill gọn ở giữa, chỉ đè nhẹ lên mép dưới banner.
         val barWidth = (maxWidth * 0.45f).coerceIn(200.dp, 320.dp)
 
