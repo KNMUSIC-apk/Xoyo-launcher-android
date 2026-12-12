@@ -131,6 +131,12 @@ import com.movtery.zalithlauncher.ui.components.rememberShootingStarsState
 import com.movtery.zalithlauncher.ui.components.ShootingStarsOverlay
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
+import com.movtery.zalithlauncher.ui.components.pressScale
+import com.movtery.zalithlauncher.ui.components.staggeredEntrance
+import com.movtery.zalithlauncher.ui.theme.motionTween
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -407,21 +413,29 @@ private fun SkinPanel(modifier: Modifier = Modifier) {
             .clip(frameShape)
             .border(1.dp, Color.White.copy(alpha = 0.2f), frameShape)
     ) {
-        if (customBackground != null) {
-            Image(
-                modifier = Modifier.matchParentSize(),
-                bitmap = customBackground,
-                contentDescription = null,
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Image(
-                modifier = Modifier.matchParentSize(),
-                painter = painterResource(R.drawable.img_skin_background),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.Center
-            )
+        // Đổi nền (hoặc nền tải xong) thì chuyển mờ dần thay vì nháy
+        Crossfade(
+            modifier = Modifier.matchParentSize(),
+            targetState = customBackground,
+            animationSpec = motionTween<Float>(durationMillis = 420),
+            label = "skinBackground"
+        ) { bitmap ->
+            if (bitmap != null) {
+                Image(
+                    modifier = Modifier.matchParentSize(),
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Image(
+                    modifier = Modifier.matchParentSize(),
+                    painter = painterResource(R.drawable.img_skin_background),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center
+                )
+            }
         }
         // Lớp tối nhẹ để nhãn và skin nổi bật trên mọi ảnh nền
         Box(
@@ -534,9 +548,16 @@ private fun AccountBar(
                 textSpacer = 0.dp,
             )
             Box {
+                val arrowRotation by animateFloatAsState(
+                    targetValue = if (menuExpanded) 180f else 0f,
+                    animationSpec = motionTween<Float>(durationMillis = 220),
+                    label = "accountArrow"
+                )
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer { rotationZ = arrowRotation },
                         painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                         contentDescription = stringResource(R.string.generic_more)
                     )
@@ -613,6 +634,7 @@ private fun OrnamentDivider(modifier: Modifier = Modifier) {
 /** Một dòng phiên bản: thông tin, nút Chơi, và nút cài đặt khi là phiên bản đang chọn. */
 @Composable
 private fun VersionRow(
+    modifier: Modifier = Modifier,
     version: Version,
     selected: Boolean,
     onSelect: () -> Unit,
@@ -620,14 +642,29 @@ private fun VersionRow(
     onSettings: () -> Unit,
 ) {
     val shape = MaterialTheme.shapes.large
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = motionTween<Color>(durationMillis = 220),
+        label = "versionBorder"
+    )
+    val rowColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+        },
+        animationSpec = motionTween<Color>(durationMillis = 220),
+        label = "versionRowColor"
+    )
     Row(
-        modifier = Modifier
+        modifier = modifier
+            .pressScale(pressedScale = 0.985f)
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))
+            .background(rowColor)
             .border(
                 width = 1.5.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                color = borderColor,
                 shape = shape
             )
             .clickable(onClick = onSelect)
@@ -648,7 +685,10 @@ private fun VersionRow(
                 )
             }
         }
-        FilledTonalButton(onClick = onLaunch) {
+        FilledTonalButton(
+            modifier = Modifier.pressScale(),
+            onClick = onLaunch
+        ) {
             Icon(
                 modifier = Modifier.size(18.dp),
                 painter = painterResource(R.drawable.ic_play_arrow_filled),
@@ -745,9 +785,10 @@ private fun VersionsFrame(
                         .verticalScrollWithBar(state = scrollState),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    versions.forEach { version ->
+                    versions.forEachIndexed { index, version ->
                         val selected = currentVersion?.getVersionName() == version.getVersionName()
                         VersionRow(
+                            modifier = Modifier.staggeredEntrance(index),
                             version = version,
                             selected = selected,
                             onSelect = {
