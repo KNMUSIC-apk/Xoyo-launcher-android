@@ -38,6 +38,11 @@ import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.movtery.zalithlauncher.contract.MediaPickerContract
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -179,11 +184,10 @@ fun LauncherScreen(
                     }
                 }
         ) {
-            // XOYO: khung skin + tài khoản + phiên bản đặt giữa màn hình.
-            // Khối Tổng quan bên trái chiếm phần còn lại, không đè lên khung giữa.
-            val cardWidth = (maxWidth * 0.36f).coerceIn(300.dp, 400.dp)
-            val cardHeight = (maxHeight - 24.dp).coerceAtLeast(360.dp)
-            val dashboardWidth = ((maxWidth - cardWidth) / 2 - 24.dp).coerceAtLeast(240.dp)
+            // XOYO: bố cục theo mẫu máy tính. Cột Tổng quan bên trái giữ nguyên; bên phải là banner skin,
+            // dòng tài khoản đè lên mép banner, khung ngăn cách và danh sách phiên bản cuộn.
+            val dashboardWidth = (maxWidth * 0.30f).coerceIn(260.dp, 380.dp)
+            val cardWidth = (maxWidth - dashboardWidth - 40.dp - 16.dp).coerceAtLeast(300.dp)
 
             val toAccountManageScreen: () -> Unit = {
                 backStackViewModel.mainScreen.navigateTo(
@@ -228,8 +232,10 @@ fun LauncherScreen(
 
             ActionMenu(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(cardWidth, cardHeight),
+                    .align(Alignment.TopEnd)
+                    .padding(top = 12.dp, bottom = 12.dp, end = 16.dp)
+                    .width(cardWidth)
+                    .fillMaxHeight(),
                 isVisible = isVisible,
                 onLaunchGame = onLaunchGame,
                 toAccountManageScreen = toAccountManageScreen,
@@ -409,8 +415,8 @@ private fun rememberSkinBackground(revision: Int): ImageBitmap? {
 }
 
 /**
- * Khung skin: nền sau skin (ảnh mặc định hoặc ảnh riêng), tên tài khoản phía trên skin,
- * và nút bút góc phải để đổi hoặc bỏ nền.
+ * Banner skin theo mẫu: nền sau skin (ảnh mặc định hoặc ảnh riêng), nhãn tên phía trên,
+ * skin ở giữa, nút bút góc dưới bên phải để đổi hoặc bỏ nền.
  */
 @Composable
 private fun SkinPanel(modifier: Modifier = Modifier) {
@@ -436,7 +442,7 @@ private fun SkinPanel(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(frameShape)
-            .border(1.dp, Color.White.copy(alpha = 0.25f), frameShape)
+            .border(1.dp, Color.White.copy(alpha = 0.2f), frameShape)
     ) {
         if (customBackground != null) {
             Image(
@@ -453,25 +459,33 @@ private fun SkinPanel(modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop
             )
         }
-        // Lớp tối nhẹ để tên và skin nổi bật trên mọi ảnh nền
+        // Lớp tối nhẹ để nhãn và skin nổi bật trên mọi ảnh nền
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(Color.Black.copy(alpha = 0.18f))
+                .background(Color.Black.copy(alpha = 0.15f))
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 48.dp, bottom = 12.dp),
+                .padding(top = 12.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = account?.username ?: stringResource(R.string.account_add_new_account),
-                maxLines = 1,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White
-            )
+            // Nhãn tên, như "Steve" trên mẫu
+            Box(
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = account?.username ?: stringResource(R.string.account_add_new_account),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White
+                )
+            }
             PetModelContent(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -482,12 +496,12 @@ private fun SkinPanel(modifier: Modifier = Modifier) {
 
         Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(8.dp)
+                .align(Alignment.BottomEnd)
+                .padding(10.dp)
         ) {
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                     painter = painterResource(R.drawable.ic_edit_filled),
                     contentDescription = stringResource(R.string.versions_manage_set_background),
                     tint = Color.White
@@ -520,7 +534,7 @@ private fun SkinPanel(modifier: Modifier = Modifier) {
     }
 }
 
-/** Dòng tài khoản dưới khung skin: bấm để mở quản lý tài khoản. */
+/** Dòng tài khoản đè lên mép banner, như "Steve ▾" trên mẫu. Bấm để mở quản lý tài khoản. */
 @Composable
 private fun AccountBar(
     modifier: Modifier = Modifier,
@@ -529,26 +543,26 @@ private fun AccountBar(
     BackgroundCard(
         modifier = modifier.guideNode(
             key = GuideKeys.Main.Step.Account,
-            holeShape = MaterialTheme.shapes.large,
+            holeShape = MaterialTheme.shapes.extraLarge,
             preferSide = GuideSide.Below
         ),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = onClick,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AccountAvatarRow(
                 modifier = Modifier.weight(1f),
-                avatarSize = 38.dp,
-                placeholderSize = 34.dp,
+                avatarSize = 32.dp,
+                placeholderSize = 30.dp,
                 textSpacer = 0.dp,
             )
             Icon(
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
                 painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                 contentDescription = null
             )
@@ -556,7 +570,36 @@ private fun AccountBar(
     }
 }
 
-/** Một dòng phiên bản trong khung: thông tin, nút Chơi, và nút cài đặt khi là phiên bản đang chọn. */
+/** Đường ngăn cách có hình thoi ở giữa, như mẫu máy tính. */
+@Composable
+private fun OrnamentDivider(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(modifier = modifier
+        .fillMaxWidth()
+        .height(16.dp)
+    ) {
+        val cy = size.height / 2f
+        val cx = size.width / 2f
+        val gap = 36.dp.toPx()
+        val line = color.copy(alpha = 0.55f)
+        val stroke = 1.5.dp.toPx()
+        drawLine(line, Offset(0f, cy), Offset(cx - gap, cy), strokeWidth = stroke)
+        drawLine(line, Offset(cx + gap, cy), Offset(size.width, cy), strokeWidth = stroke)
+
+        fun diamond(x: Float, r: Float) = Path().apply {
+            moveTo(x, cy - r)
+            lineTo(x + r, cy)
+            lineTo(x, cy + r)
+            lineTo(x - r, cy)
+            close()
+        }
+        drawPath(diamond(cx, 7.dp.toPx()), color)
+        drawPath(diamond(cx - gap, 3.dp.toPx()), line)
+        drawPath(diamond(cx + gap, 3.dp.toPx()), line)
+    }
+}
+
+/** Một dòng phiên bản: thông tin, nút Chơi, và nút cài đặt khi là phiên bản đang chọn. */
 @Composable
 private fun VersionRow(
     version: Version,
@@ -565,15 +608,19 @@ private fun VersionRow(
     onLaunch: () -> Unit,
     onSettings: () -> Unit,
 ) {
+    val shape = MaterialTheme.shapes.large
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else Color.Transparent
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))
+            .border(
+                width = 1.5.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                shape = shape
             )
             .clickable(onClick = onSelect)
-            .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CommonVersionInfoLayout(
@@ -590,19 +637,21 @@ private fun VersionRow(
                 )
             }
         }
-        IconButton(onClick = onLaunch) {
+        FilledTonalButton(onClick = onLaunch) {
             Icon(
+                modifier = Modifier.size(18.dp),
                 painter = painterResource(R.drawable.ic_play_arrow_filled),
-                contentDescription = stringResource(R.string.main_launch_game),
-                tint = MaterialTheme.colorScheme.primary
+                contentDescription = null
             )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(text = stringResource(R.string.main_launch_game))
         }
     }
 }
 
 /**
- * Khung phiên bản: tách khỏi khung tài khoản bằng viền và nền riêng.
- * Nhiều phiên bản thì danh sách cuộn bên trong khung, có thanh kéo.
+ * Khu phiên bản dưới đường ngăn cách: tiêu đề, danh sách cuộn có thanh kéo,
+ * và nút cài game mới ở dưới cùng.
  */
 @Composable
 private fun VersionsFrame(
@@ -616,16 +665,20 @@ private fun VersionsFrame(
     val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
 
-    Surface(
+    Column(
         modifier = modifier.guideNode(
             key = GuideKeys.Main.Step.VersionList,
             holeShape = MaterialTheme.shapes.extraLarge,
             preferSide = GuideSide.Above,
         ),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Text(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            text = stringResource(R.string.home_version_card_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+
         when {
             isRefreshing -> {
                 LinearProgressIndicator(
@@ -638,8 +691,8 @@ private fun VersionsFrame(
             versions.isEmpty() -> {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
+                        .fillMaxWidth()
+                        .weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -647,19 +700,16 @@ private fun VersionsFrame(
                         text = stringResource(R.string.versions_manage_no_versions),
                         style = MaterialTheme.typography.labelMedium,
                     )
-                    TextButton(onClick = toVersionManageScreen) {
-                        Text(text = stringResource(R.string.versions_manage_install_new))
-                    }
                 }
             }
 
             else -> {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScrollWithBar(state = scrollState)
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScrollWithBar(state = scrollState),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     versions.forEach { version ->
                         val selected = currentVersion?.getVersionName() == version.getVersionName()
@@ -676,10 +726,17 @@ private fun VersionsFrame(
                 }
             }
         }
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = toVersionManageScreen
+        ) {
+            Text(text = stringResource(R.string.versions_manage_install_new))
+        }
     }
 }
 
-/** Khung giữa màn hình: khung skin, dòng tài khoản, khung phiên bản, xếp dọc. */
+/** Cột phải của sảnh: banner skin, dòng tài khoản đè lên mép, đường ngăn cách, rồi phiên bản. */
 @Composable
 private fun ActionMenuContent(
     modifier: Modifier = Modifier,
@@ -693,19 +750,28 @@ private fun ActionMenuContent(
             key = GuideKeys.Main.Step.CardDrag,
             holeShape = MaterialTheme.shapes.extraLarge,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SkinPanel(modifier = Modifier
-            .fillMaxWidth()
-            .weight(1.25f))
-        AccountBar(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = toAccountManageScreen,
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.46f)
+        ) {
+            SkinPanel(modifier = Modifier.fillMaxSize())
+            AccountBar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(0.62f)
+                    .offset(y = 24.dp),
+                onClick = toAccountManageScreen,
+            )
+        }
+        Spacer(modifier = Modifier.height(28.dp))
+        OrnamentDivider()
+        Spacer(modifier = Modifier.height(8.dp))
         VersionsFrame(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(0.54f),
             onLaunchGame = onLaunchGame,
             toVersionManageScreen = toVersionManageScreen,
             toVersionSettingsScreen = toVersionSettingsScreen,
