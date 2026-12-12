@@ -730,13 +730,13 @@ private fun ActionMenuContent(
                 SkinPanel(modifier = Modifier.fillMaxSize())
                 AccountBar(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
+                        .align(Alignment.TopCenter)
                         .width(barWidth)
-                        .offset(y = 8.dp),
+                        .offset(y = bannerHeight - 8.dp),
                     onClick = toAccountManageScreen,
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(32.dp))
             OrnamentDivider()
             Spacer(modifier = Modifier.height(8.dp))
             VersionsFrame(
