@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.unit.BooleanSettingUnit
 import com.movtery.zalithlauncher.ui.components.DefaultSwitch
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
 
 @Composable
 fun SwitchSettingsCard(
@@ -74,7 +73,7 @@ fun SwitchSettingsCard(
                         .weight(1f)
                         .padding(end = 16.dp)
                 ) {
-                    TitleAndSummary(
+                    SettingsTitleAndSummary(
                         title = title,
                         summary = summary,
                         titleStyle = titleStyle,

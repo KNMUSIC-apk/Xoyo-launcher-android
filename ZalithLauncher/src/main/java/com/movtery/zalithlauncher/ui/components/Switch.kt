@@ -23,6 +23,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
@@ -35,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.theme.MotionPrefs
+import com.movtery.zalithlauncher.ui.theme.motionTween
 
 @Composable
 fun DefaultSwitch(
@@ -42,7 +45,14 @@ fun DefaultSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(),
+    colors: SwitchColors = SwitchDefaults.colors(
+        checkedTrackColor = MaterialTheme.colorScheme.primary,
+        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+        checkedBorderColor = MaterialTheme.colorScheme.primary,
+        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+    ),
     interactionSource: MutableInteractionSource? = null
 ) {
     Switch(
@@ -52,11 +62,15 @@ fun DefaultSwitch(
         enabled = enabled,
         thumbContent = {
             val rotation by animateFloatAsState(
-                if (checked) 0.0f else -(180.0f)
+                targetValue = if (checked || MotionPrefs.spec.reduced) 0f else -90f,
+                animationSpec = motionTween(durationMillis = 240),
+                label = "switchIconRotation",
             )
             Crossfade(
                 modifier = Modifier.rotate(rotation),
-                targetState = checked
+                targetState = checked,
+                animationSpec = motionTween(durationMillis = 180),
+                label = "switchIcon",
             ) {
                 Icon(
                     modifier = Modifier.size(16.dp),

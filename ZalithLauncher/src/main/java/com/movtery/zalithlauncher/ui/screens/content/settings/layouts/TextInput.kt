@@ -34,7 +34,6 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.unit.StringSettingUnit
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
 import com.movtery.zalithlauncher.ui.components.SingleLineTextCheck
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
 
 @Composable
 fun TextInputSettingsCard(
@@ -68,7 +67,7 @@ fun TextInputSettingsCard(
                 .padding(all = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            TitleAndSummary(
+            SettingsTitleAndSummary(
                 title = title,
                 summary = summary,
                 titleStyle = titleStyle,

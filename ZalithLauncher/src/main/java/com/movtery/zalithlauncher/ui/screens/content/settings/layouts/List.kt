@@ -60,7 +60,6 @@ import com.movtery.zalithlauncher.setting.unit.StringSettingUnit
 import com.movtery.zalithlauncher.ui.components.IDItem
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.SimpleListItem
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 
@@ -113,7 +112,7 @@ private fun <E> BaseListSettingsCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) innerColumn@ {
-                        TitleAndSummary(
+                        SettingsTitleAndSummary(
                             title = title,
                             summary = summary,
                             titleStyle = titleStyle,

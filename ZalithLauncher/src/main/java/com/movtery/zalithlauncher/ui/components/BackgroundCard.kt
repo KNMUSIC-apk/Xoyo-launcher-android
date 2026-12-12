@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,7 @@ import androidx.compose.material3.CardElevation
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
@@ -39,6 +41,8 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.cardTitleColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.MotionPrefs
+import com.movtery.zalithlauncher.ui.theme.pressScale
 
 @Composable
 private fun flatCardElevation() = CardDefaults.cardElevation(
@@ -103,14 +107,16 @@ fun BackgroundCard(
     enabled: Boolean = true,
     content: @Composable @UiComposable ColumnScope.() -> Unit
 ) {
+    val interactions = remember { MutableInteractionSource() }
     Card(
-        modifier = modifier,
+        modifier = modifier.pressScale(interactions, enabled = enabled && !MotionPrefs.spec.reduced),
         shape = shape,
         colors = colors,
         elevation = elevation,
         border = border ?: if (isLiquidGlassEnabled()) liquidRimBorder() else null,
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interactions,
     ) {
         Column(
             modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),

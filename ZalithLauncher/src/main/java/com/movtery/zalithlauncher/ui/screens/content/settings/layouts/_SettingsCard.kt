@@ -37,7 +37,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
 
 /**
  * 根据卡片在UI组中的位置，选择不同的圆角形状
@@ -268,7 +267,7 @@ fun SettingsCard(
                 .padding(innerPadding),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TitleAndSummary(
+            SettingsTitleAndSummary(
                 modifier = Modifier.weight(1f),
                 title = title,
                 summary = summary,

@@ -39,7 +39,6 @@ import com.movtery.zalithlauncher.setting.unit.NullableIntSettingUnit
 import com.movtery.zalithlauncher.setting.unit.min
 import com.movtery.zalithlauncher.ui.components.SimpleTextSlider
 import com.movtery.zalithlauncher.ui.components.SliderValueEditDialog
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
 
 @Composable
@@ -82,7 +81,7 @@ fun IntSliderSettingsCard(
             Column(
                 modifier = Modifier.alpha(alpha = if (enabled) 1f else DisabledAlpha)
             ) {
-                TitleAndSummary(
+                SettingsTitleAndSummary(
                     title = title,
                     summary = summary,
                     titleStyle = titleStyle,

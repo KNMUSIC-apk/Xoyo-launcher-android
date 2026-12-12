@@ -97,7 +97,7 @@ import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.RadioCard
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
 import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
+import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsTitleAndSummary
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.rememberDialogMaxHeight
@@ -821,7 +821,7 @@ private fun CustomBackground(
                 .clickable { filePicker.launch(Unit) }
                 .padding(all = 16.dp),
         ) {
-            TitleAndSummary(
+            SettingsTitleAndSummary(
                 title = stringResource(R.string.settings_launcher_background_title),
                 summary = stringResource(R.string.settings_launcher_background_summary),
             )
@@ -896,7 +896,7 @@ private fun CustomFontRow(
                 .clickable { filePicker.launch(arrayOf("*/*")) }
                 .padding(all = 16.dp),
         ) {
-            TitleAndSummary(
+            SettingsTitleAndSummary(
                 title = stringResource(R.string.settings_launcher_font_title),
                 summary = stringResource(R.string.settings_launcher_font_summary)
             )
