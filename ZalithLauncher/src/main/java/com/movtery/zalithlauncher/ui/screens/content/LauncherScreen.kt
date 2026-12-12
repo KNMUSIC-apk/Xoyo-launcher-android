@@ -41,7 +41,6 @@ import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
@@ -131,8 +130,11 @@ import com.movtery.zalithlauncher.ui.components.rememberShootingStarsState
 import com.movtery.zalithlauncher.ui.components.ShootingStarsOverlay
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
-import com.movtery.zalithlauncher.ui.components.pressScale
 import com.movtery.zalithlauncher.ui.components.staggeredEntrance
+import com.movtery.zalithlauncher.ui.components.FilledTonalButton
+import com.movtery.zalithlauncher.ui.theme.pressScale
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.movtery.zalithlauncher.ui.theme.motionTween
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -656,9 +658,10 @@ private fun VersionRow(
         animationSpec = motionTween<Color>(durationMillis = 220),
         label = "versionRowColor"
     )
+    val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
-            .pressScale(pressedScale = 0.985f)
+            .pressScale(pressSource, enabled = !LauncherSettings.launcherReducedMotion.state)
             .fillMaxWidth()
             .clip(shape)
             .background(rowColor)
@@ -667,7 +670,11 @@ private fun VersionRow(
                 color = borderColor,
                 shape = shape
             )
-            .clickable(onClick = onSelect)
+            .clickable(
+                interactionSource = pressSource,
+                indication = LocalIndication.current,
+                onClick = onSelect
+            )
             .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -685,10 +692,7 @@ private fun VersionRow(
                 )
             }
         }
-        FilledTonalButton(
-            modifier = Modifier.pressScale(),
-            onClick = onLaunch
-        ) {
+        FilledTonalButton(onClick = onLaunch) {
             Icon(
                 modifier = Modifier.size(18.dp),
                 painter = painterResource(R.drawable.ic_play_arrow_filled),

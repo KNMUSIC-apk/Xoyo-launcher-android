@@ -19,58 +19,14 @@
 package com.movtery.zalithlauncher.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 import com.movtery.zalithlauncher.ui.theme.motionTween
-import kotlinx.coroutines.launch
-
-/**
- * Co nhẹ khi nhấn (lò xo), trả về kích thước khi thả.
- * Không nuốt sự kiện chạm nên nút bên trong vẫn nhận nhấn bình thường.
- * Tắt khi bật "Giảm chuyển động".
- */
-fun Modifier.pressScale(pressedScale: Float = 0.97f): Modifier = composed {
-    val reduced = MotionPrefs.spec.reduced
-    val scale = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
-    this
-        .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-        }
-        .pointerInput(reduced, pressedScale) {
-            if (reduced) return@pointerInput
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                scope.launch {
-                    scale.animateTo(
-                        pressedScale,
-                        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
-                    )
-                }
-                waitForUpOrCancellation()
-                scope.launch {
-                    scale.animateTo(
-                        1f,
-                        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
-                    )
-                }
-            }
-        }
-}
 
 /**
  * Hiện dần và trượt nhẹ từ dưới lên, mỗi mục trễ thêm một chút theo [index].
