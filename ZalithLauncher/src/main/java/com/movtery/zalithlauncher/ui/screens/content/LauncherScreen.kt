@@ -703,50 +703,59 @@ private fun ActionMenuContent(
     toVersionManageScreen: () -> Unit,
     toVersionSettingsScreen: () -> Unit,
 ) {
-    Column(
-        modifier = modifier.guideNode(
-            key = GuideKeys.Main.Step.CardDrag,
-            holeShape = MaterialTheme.shapes.extraLarge,
-        ),
-    ) {
-        BoxWithConstraints(
+    BoxWithConstraints(modifier = modifier) {
+        // Banner giữ tỉ lệ ngang của mẫu. Trước đây banner co theo phần trăm chiều cao, nên trên
+        // cửa sổ rộng và thấp nó bị bóp dẹt, skin bị cắt. Nay chiều cao tính theo chiều rộng
+        // (3:1), chỉ bị chặn khi màn hình quá thấp để danh sách phiên bản còn chỗ.
+        val bannerHeight = minOf(maxWidth / 3f, maxHeight * 0.55f).coerceAtLeast(140.dp)
+        // Như mẫu: dòng tài khoản là một pill gọn ở giữa, chỉ đè nhẹ lên mép dưới banner.
+        val barWidth = (maxWidth * 0.45f).coerceIn(200.dp, 320.dp)
+
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.42f)
+                .fillMaxSize()
+                .guideNode(
+                    key = GuideKeys.Main.Step.CardDrag,
+                    holeShape = MaterialTheme.shapes.extraLarge,
+                ),
         ) {
-            // Như mẫu: dòng tài khoản là một pill gọn ở giữa, chỉ đè nhẹ lên mép dưới banner.
-            val barWidth = (maxWidth * 0.45f).coerceIn(200.dp, 320.dp)
-            SkinPanel(modifier = Modifier.fillMaxSize())
-            AccountBar(
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .width(barWidth)
-                    .offset(y = 8.dp),
-                onClick = toAccountManageScreen,
+                    .fillMaxWidth()
+                    .height(bannerHeight)
+            ) {
+                SkinPanel(modifier = Modifier.fillMaxSize())
+                AccountBar(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .width(barWidth)
+                        .offset(y = 8.dp),
+                    onClick = toAccountManageScreen,
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            OrnamentDivider()
+            Spacer(modifier = Modifier.height(8.dp))
+            VersionsFrame(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                onLaunchGame = onLaunchGame,
+                toVersionManageScreen = toVersionManageScreen,
+                toVersionSettingsScreen = toVersionSettingsScreen,
+            )
+            // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
+            Text(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .alpha(0.6f),
+                text = stringResource(R.string.launcher_unofficial_label, BuildKeys.LAUNCHER_NAME),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
-        OrnamentDivider()
-        Spacer(modifier = Modifier.height(8.dp))
-        VersionsFrame(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.58f),
-            onLaunchGame = onLaunchGame,
-            toVersionManageScreen = toVersionManageScreen,
-            toVersionSettingsScreen = toVersionSettingsScreen,
-        )
-        // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .alpha(0.6f),
-            text = stringResource(R.string.launcher_unofficial_label, BuildKeys.LAUNCHER_NAME),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
     }
 }
 
