@@ -94,6 +94,26 @@ jobs:
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
         run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
 
+      # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
+      - name: Tóm tắt kiểm thử lỗi
+        if: failure()
+        run: |
+          python3 - <<'PYTEST'
+          import glob
+          import xml.etree.ElementTree as ET
+          for path in glob.glob('**/build/test-results/**/TEST-*.xml', recursive=True):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.iter('testcase'):
+                  for result in list(case):
+                      if result.tag in ('failure', 'error'):
+                          name = (case.get('classname', '') + '.' + case.get('name', '')).replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+                          message = result.get('message', '').splitlines()[0][:400].replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+                          print(f'::error title=Kiểm thử thất bại::{name}: {message}')
+          PYTEST
+
       - name: Thống kê APK
         if: always()
         run: |
