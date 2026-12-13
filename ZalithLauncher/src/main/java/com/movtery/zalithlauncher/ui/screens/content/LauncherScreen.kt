@@ -20,7 +20,11 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,7 +53,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -67,8 +70,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -120,11 +125,14 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.BackgroundImage
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeLayout
 import com.movtery.zalithlauncher.ui.screens.main.NavDestination
+import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 import com.movtery.zalithlauncher.utils.image.isImageFile
 import com.movtery.zalithlauncher.utils.video.isVideoFile
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -224,20 +232,19 @@ private fun ProfilePanel(
 ) {
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
 
-    // Trừ đúng phần giao nhau khi đo. Cả thẻ và vùng chạm của mũi tên đều nằm trong cột.
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(-HomeLayout.AccountOverlap),
-    ) {
+    // Cả banner và thẻ cùng nằm trong vùng đo; nền dài qua mép dưới của thẻ.
+    Box(modifier = modifier) {
         SkinPanel(
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxSize(),
             account = account,
             isVisible = isVisible,
+            accountHeight = layout.accountHeight,
         )
-        // Thẻ nổi trực tiếp trên ảnh; không có bệ đen che phần nền kéo dài.
         AccountBar(
-            modifier = Modifier.padding(horizontal = 8.dp).width(320.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 8.dp, end = 8.dp, bottom = layout.accountBottomInset)
+                .width(320.dp),
             account = account,
             onAccounts = onAccounts,
             height = layout.accountHeight,
@@ -315,7 +322,7 @@ private fun rememberSkinBackground(revision: Int): SkinBackgroundType? {
  * skin ở giữa, nút bút góc dưới bên phải để đổi hoặc bỏ nền.
  */
 @Composable
-private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean) {
+private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean, accountHeight: Dp) {
     val bgViewModel = LocalBackgroundViewModel.current
     val bgContext = LocalContext.current
     val bgScope = rememberCoroutineScope()
@@ -369,7 +376,7 @@ private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean)
         val nameAtSide = maxHeight < nameInset * 2 + 80.dp
         val inset = if (nameAtSide) 10.dp else nameInset
         PetModelContent(
-            modifier = Modifier.fillMaxSize().padding(vertical = inset),
+            modifier = Modifier.fillMaxSize().padding(top = inset, bottom = accountHeight + 10.dp),
             account = account,
         )
         Text(
@@ -465,6 +472,7 @@ private fun AccountBar(
             preferSide = GuideSide.Below,
         ),
         shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -565,12 +573,42 @@ private fun OrnamentDivider(modifier: Modifier = Modifier) {
     }
 }
 
+/** Một vệt sáng ngắn, nghỉ giữa các lần và không chạy khi giảm chuyển động. */
+@Composable
+private fun Modifier.launchShimmer(active: Boolean): Modifier {
+    val position = remember { Animatable(-1f) }
+    val enabled = active && MotionPrefs.spec.loops
+    LaunchedEffect(enabled) {
+        if (enabled) {
+            while (isActive) {
+                delay(5000)
+                position.snapTo(-1f)
+                position.animateTo(2f, tween(durationMillis = 850, easing = LinearEasing))
+            }
+        } else {
+            position.snapTo(-1f)
+        }
+    }
+    return drawWithContent {
+        drawContent()
+        if (enabled && position.value >= 0f && position.value <= 1.5f) {
+            val x = position.value * size.width
+            drawRect(brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
+                start = Offset(x - size.width * 0.25f, size.height),
+                end = Offset(x + size.width * 0.25f, 0f),
+            ))
+        }
+    }
+}
+
 /** Mỗi phiên bản có tối đa hai dòng chữ. Tên dài và thông tin loader cuộn ngang. */
 @Composable
 private fun VersionRow(
     version: Version,
     selected: Boolean,
     layout: HomeLayout,
+    isVisible: Boolean,
     onSelect: () -> Unit,
     onLaunch: () -> Unit,
     onSettings: () -> Unit,
@@ -627,7 +665,8 @@ private fun VersionRow(
             }
         }
         val launchText = stringResource(R.string.main_launch_game)
-        FilledTonalButton(
+        Button(
+            modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).launchShimmer(selected && isVisible),
             onClick = onLaunch,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
         ) {
@@ -648,6 +687,7 @@ private fun VersionRow(
 private fun VersionsFrame(
     modifier: Modifier,
     layout: HomeLayout,
+    isVisible: Boolean,
     onLaunchGame: (Version?) -> Unit,
     onInstall: () -> Unit,
     onVersionSettings: (Version) -> Unit,
@@ -713,6 +753,7 @@ private fun VersionsFrame(
                             version = version,
                             selected = selected,
                             layout = layout,
+                            isVisible = isVisible,
                             onSelect = { if (!selected) VersionsManager.saveVersion(version) },
                             onLaunch = { onLaunchGame(version) },
                             onSettings = { onVersionSettings(version) },
@@ -766,6 +807,7 @@ private fun ActionMenu(
                 VersionsFrame(
                     modifier = modifier,
                     layout = layout,
+                    isVisible = isVisible,
                     onLaunchGame = onLaunchGame,
                     onInstall = onInstall,
                     onVersionSettings = onVersionSettings,

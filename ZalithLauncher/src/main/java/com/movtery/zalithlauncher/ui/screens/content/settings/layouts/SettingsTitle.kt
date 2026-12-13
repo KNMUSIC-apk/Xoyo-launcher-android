@@ -33,6 +33,16 @@ fun SettingsTitleAndSummary(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val icons = remember(context, configuration) { listOf(
+        R.string.versions_config_isolation_title to R.drawable.ic_folder_outlined,
+        R.string.versions_config_renderer to R.drawable.ic_video_settings,
+        R.string.versions_config_vulkan_driver to R.drawable.ic_extension_outlined,
+        R.string.versions_config_control to R.drawable.ic_sports_esports_outlined,
+        R.string.versions_config_game_args_title to R.drawable.ic_terminal_outlined,
+        R.string.versions_config_auto_join_server_ip_title to R.drawable.ic_dns_outlined,
+        R.string.versions_config_vibrate_kind_title to R.drawable.ic_mobile_rotate_filled,
+        R.string.versions_config_vibrate_duration_title to R.drawable.ic_schedule_outlined,
+        R.string.game_vulkan_check_title to R.drawable.ic_check,
+        R.string.versions_config_microphone_check_title to R.drawable.ic_audio_file_filled,
         R.string.settings_launcher_color_theme_title to R.drawable.ic_format_paint_outlined,
         R.string.settings_launcher_dark_mode_title to R.drawable.ic_lightbulb,
         R.string.settings_launcher_language to R.drawable.ic_public,

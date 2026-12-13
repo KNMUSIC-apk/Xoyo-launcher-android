@@ -47,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -228,6 +230,7 @@ private fun GameActionContent(
 ) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    var metricsExpanded by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = modifier.lazyScrollWithBar(listState),
         state = listState,
@@ -333,6 +336,24 @@ private fun GameActionContent(
                 enabled = GameUiSettings.showMenuBall.state
             )
         }
+        item {
+            MenuTextButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.game_menu_information),
+                icon = R.drawable.ic_info_outlined,
+                appendLayout = {
+                    Icon(
+                        painter = painterResource(if (metricsExpanded) R.drawable.ic_arrow_drop_up_rounded else R.drawable.ic_arrow_drop_down_rounded),
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 12.dp).size(20.dp),
+                    )
+                },
+                onClick = { metricsExpanded = !metricsExpanded },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+        if (metricsExpanded) {
         //帧率显示
         item {
             MenuSwitchButton(
@@ -454,6 +475,7 @@ private fun GameActionContent(
                 style = MaterialTheme.typography.labelSmall,
                 color = contentColor
             )
+        }
         }
         //请求最高刷新率
         item {

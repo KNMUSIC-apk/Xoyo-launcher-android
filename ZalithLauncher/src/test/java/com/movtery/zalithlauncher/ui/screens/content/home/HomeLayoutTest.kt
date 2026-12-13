@@ -16,12 +16,11 @@ class HomeLayoutTest {
         assertEquals(layout.rowHeight * 2, layout.maxListHeight)
 
         val profile = height - HomeLayout.DividerHeight - 24.dp - HomeLayout.TitleGap - layout.maxListHeight
-        val banner = profile - layout.accountHeight + HomeLayout.AccountOverlap
+        val banner = profile
         assertTrue(banner >= 96.dp)
         assertTrue(layout.accountHeight >= 48.dp)
         // Nền kéo dài sau thẻ nhưng thẻ vẫn nằm trong vùng được đo.
-        assertEquals(40.dp, HomeLayout.AccountOverlap)
-        assertTrue(layout.accountHeight > HomeLayout.AccountOverlap)
+        assertTrue(banner >= layout.accountHeight + layout.accountBottomInset)
     }
 
     @Test

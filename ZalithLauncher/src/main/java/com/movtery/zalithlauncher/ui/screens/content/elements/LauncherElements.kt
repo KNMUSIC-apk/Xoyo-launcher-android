@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -281,7 +282,12 @@ fun LaunchGameOperation(
             )
         }
         is LaunchGameOperation.TryLaunch -> {
+            // Phản hồi ngay để người dùng biết thao tác đã được nhận.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
             LaunchedEffect(Unit) {
+                withFrameNanos { }
                 val version = operation.version ?: run {
                     launchGameViewModel.updateOperation(LaunchGameOperation.NoVersion)
                     return@LaunchedEffect
@@ -305,9 +311,12 @@ fun LaunchGameOperation(
 
                 val mcVer = version.getVersionInfo()!!.minecraftVersion
 
-                val unsupportedPlugins = NativePluginManager.getCheckedPlugins().filter { plugin ->
-                    (plugin.minMCVer?.let { mcVer.isLowerVer(it) } ?: false) ||
-                            (plugin.maxMCVer?.let { mcVer.isBiggerVer(it) } ?: false)
+                val plugins = NativePluginManager.getCheckedPlugins().toList()
+                val unsupportedPlugins = withContext(Dispatchers.Default) {
+                    plugins.filter { plugin ->
+                        (plugin.minMCVer?.let { mcVer.isLowerVer(it) } ?: false) ||
+                                (plugin.maxMCVer?.let { mcVer.isBiggerVer(it) } ?: false)
+                    }
                 }
                 if (unsupportedPlugins.isNotEmpty()) {
                     launchGameViewModel.updateOperation(LaunchGameOperation.UnsupportedPlugins(unsupportedPlugins, version, quickPlay))

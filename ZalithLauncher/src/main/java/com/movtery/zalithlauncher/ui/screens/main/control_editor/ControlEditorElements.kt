@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.guide.guideLazyList
+import com.movtery.guide.LocalGuideStep
 import com.movtery.guide.guideNode
 import com.movtery.layer_controller.data.HideLayerWhen
 import com.movtery.layer_controller.data.JoystickTriggerMode
@@ -290,6 +292,8 @@ private fun EditorMenuContent(
     contentColor: Color = onCardColor()
 ) {
     val listState = rememberLazyListState()
+    var advancedExpanded by remember { mutableStateOf(false) }
+    val guideActive = LocalGuideStep.current != null
     LazyColumn(
         modifier = modifier
             .guideLazyList(listState) { key ->
@@ -365,6 +369,24 @@ private fun EditorMenuContent(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
+        item(key = "advanced_tools") {
+            MenuTextButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.control_editor_advanced_tools),
+                icon = R.drawable.ic_build_outlined,
+                appendLayout = {
+                    Icon(
+                        painter = painterResource(if (advancedExpanded || guideActive) R.drawable.ic_arrow_drop_up_rounded else R.drawable.ic_arrow_drop_down_rounded),
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 12.dp).size(20.dp),
+                    )
+                },
+                onClick = { advancedExpanded = !advancedExpanded },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+        if (advancedExpanded || guideActive) {
         //控件外观列表
         item(key = "control_appearance_list") {
             MenuTextButton(
@@ -574,6 +596,7 @@ private fun EditorMenuContent(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
+        }
         //保存
         item(key = "save") {
             MenuTextButton(

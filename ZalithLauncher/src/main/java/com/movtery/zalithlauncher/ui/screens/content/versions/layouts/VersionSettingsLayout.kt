@@ -49,7 +49,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.version.installed.SettingState
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.ui.components.MarqueeText
-import com.movtery.zalithlauncher.ui.components.TitleAndSummary
+import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsTitleAndSummary
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.IntSliderSettingsCard
@@ -85,7 +85,7 @@ fun StatefulDropdownMenuFollowGlobal(
                 .padding(all = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TitleAndSummary(
+            SettingsTitleAndSummary(
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 16.dp),
@@ -110,7 +110,7 @@ fun StatefulDropdownMenuFollowGlobal(
                 ) {
                     Icon(
                         modifier = Modifier.size(iconSize),
-                        painter = painterResource(R.drawable.ic_settings_filled),
+                        painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                         contentDescription = stringResource(R.string.generic_setting)
                     )
                 }

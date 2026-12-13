@@ -14,10 +14,12 @@ internal class HomeLayout(
 ) {
     // Tên và mô tả mỗi mục chỉ chiếm hai dòng, kể cả khi có nhiều mod loader.
     val accountHeight = maxOf(48.dp, twoLineHeight + 12.dp)
+    // Nền bao toàn bộ thẻ, cộng khoảng đệm dưới thẻ.
+    val accountBottomInset = 8.dp
     val rowHeight = maxOf(56.dp, twoLineHeight + 12.dp)
     private val headingHeight = titleLineHeight + TitleGap
     private val minVersionsHeight = headingHeight + rowHeight * 2
-    private val minProfileHeight = 96.dp + accountHeight - AccountOverlap
+    private val minProfileHeight = 96.dp + accountHeight + accountBottomInset
     private val minStackHeight = minProfileHeight + DividerHeight + minVersionsHeight
 
     // Trên điện thoại nằm ngang có ít chiều cao, đặt danh sách cạnh khung skin.
@@ -29,7 +31,6 @@ internal class HomeLayout(
     val maxListHeight = rowHeight * (listBudget / rowHeight).toInt().coerceAtLeast(2)
 
     companion object {
-        val AccountOverlap = 40.dp
         val DividerHeight = 24.dp
         val TitleGap = 4.dp
     }
