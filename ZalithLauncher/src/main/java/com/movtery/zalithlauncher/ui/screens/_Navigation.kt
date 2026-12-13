@@ -27,6 +27,9 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavBackStack
@@ -146,10 +149,20 @@ fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>
     return remember(level) {
         val transform: AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
             val window = SwapClock.record(initialState, targetState)
-            ContentTransform(
-                fadeIn(animationSpec = snap(delayMillis = window.enterDelayMillis)),
-                fadeOut(animationSpec = snap(delayMillis = window.exitDelayMillis)),
-            )
+            val reduced = MotionPrefs.spec.reduced || SwapTimeline.isSwapClosed()
+            if (reduced) {
+                ContentTransform(
+                    fadeIn(animationSpec = snap(delayMillis = window.enterDelayMillis)),
+                    fadeOut(animationSpec = snap(delayMillis = window.exitDelayMillis)),
+                )
+            } else {
+                ContentTransform(
+                    fadeIn(animationSpec = motionTween(durationMillis = 220, delayMillis = window.enterDelayMillis)) +
+                        slideInHorizontally(animationSpec = motionTween(durationMillis = 280, delayMillis = window.enterDelayMillis)) { it / 24 },
+                    fadeOut(animationSpec = motionTween(durationMillis = 180)) +
+                        slideOutHorizontally(animationSpec = motionTween(durationMillis = 180)) { -it / 36 },
+                )
+            }
         }
         transform
     }

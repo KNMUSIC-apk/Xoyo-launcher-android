@@ -320,6 +320,7 @@ fun MenuTextButton(
     color: Color = itemColor(influencedByBackground),
     contentColor: Color = onItemColor(),
     appendLayout: (@Composable () -> Unit)? = null,
+    icon: Int? = null,
     onClick: () -> Unit = {}
 ) {
     MenuButtonLayout(
@@ -332,6 +333,10 @@ fun MenuTextButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) Icon(
+            painter = painterResource(icon), contentDescription = null,
+            modifier = Modifier.padding(start = 16.dp).size(20.dp).alpha(if (enabled) 1f else DisabledAlpha),
+        )
         MarqueeText(
             modifier = Modifier
                 .padding(all = 16.dp)
@@ -356,6 +361,7 @@ fun MenuSwitchButton(
     shape: Shape = MaterialTheme.shapes.large,
     color: Color = itemColor(influencedByBackground),
     contentColor: Color = onItemColor(),
+    icon: Int? = null,
 ) {
     MenuButtonLayout(
         modifier = modifier,
@@ -372,6 +378,11 @@ fun MenuSwitchButton(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (icon != null) Icon(
+                painter = painterResource(icon), contentDescription = null,
+                modifier = Modifier.padding(start = 4.dp, end = 8.dp).size(20.dp)
+                    .alpha(if (enabled) 1f else DisabledAlpha),
+            )
             MarqueeText(
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
@@ -568,6 +579,7 @@ fun MenuSliderLayout(
     shape: Shape = MaterialTheme.shapes.large,
     color: Color = itemColor(influencedByBackground),
     contentColor: Color = onItemColor(),
+    icon: Int? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     var showInputDialog by remember { mutableStateOf(false) }
@@ -594,6 +606,10 @@ fun MenuSliderLayout(
                     .alpha(if (enabled) 1f else DisabledAlpha),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (icon != null) Icon(
+                    painter = painterResource(icon), contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
                 MarqueeText(
                     modifier = Modifier.weight(1f),
                     text = title,
@@ -648,6 +664,7 @@ fun MenuSliderLayout(
     shape: Shape = MaterialTheme.shapes.large,
     color: Color = itemColor(influencedByBackground),
     contentColor: Color = onItemColor(),
+    icon: Int? = null,
 ) {
     val formatter = remember(decimalFormat) { DecimalFormat(decimalFormat) }
     fun getTextString(value: Float) = formatter.format(value) + (suffix ?: "")
@@ -677,6 +694,10 @@ fun MenuSliderLayout(
                     .alpha(if (enabled) 1f else DisabledAlpha),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (icon != null) Icon(
+                    painter = painterResource(icon), contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
                 MarqueeText(
                     modifier = Modifier.weight(1f),
                     text = title,

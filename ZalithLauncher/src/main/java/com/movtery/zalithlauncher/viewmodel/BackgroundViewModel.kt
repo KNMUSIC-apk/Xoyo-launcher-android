@@ -209,16 +209,23 @@ class BackgroundViewModel: ViewModel() {
     var skinBackgroundRevision by mutableStateOf(0)
         private set
 
-    /** Đặt ảnh nền riêng cho khung skin, chỉ nhận ảnh */
+    /** Nhập ảnh, GIF hoặc video vào file tạm; giữ nền cũ nếu media mới không hợp lệ. */
     suspend fun importSkinBackground(context: Context, result: Uri) {
         withContext(Dispatchers.IO) {
             val target = skinBackgroundFile
             target.parentFile?.mkdirs()
-            FileUtils.deleteQuietly(target)
-            context.copyLocalFile(result, target)
-            if (!target.isImageFile()) {
-                FileUtils.deleteQuietly(target)
-                error("The selected file is not an image!")
+            val temporary = File.createTempFile("skin-background-", ".tmp", target.parentFile)
+            try {
+                context.copyLocalFile(result, temporary)
+                require(temporary.isImageFile() || temporary.isVideoFile()) {
+                    "The selected file is not an image or a video!"
+                }
+                java.nio.file.Files.move(
+                    temporary.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            } finally {
+                FileUtils.deleteQuietly(temporary)
             }
         }
         withContext(Dispatchers.Main) { skinBackgroundRevision++ }

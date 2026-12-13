@@ -318,6 +318,7 @@ private fun EditorMenuContent(
                     .fillMaxWidth(),
                 enabled = isPreviewMode.not(),
                 text = stringResource(R.string.control_editor_menu_new_widget_button),
+                icon = R.drawable.ic_add_box_outlined,
                 onClick = addNewButton,
                 color = color,
                 contentColor = contentColor,
@@ -335,6 +336,7 @@ private fun EditorMenuContent(
                     .fillMaxWidth(),
                 enabled = isPreviewMode.not(),
                 text = stringResource(R.string.control_editor_menu_new_widget_text),
+                icon = R.drawable.ic_text_format,
                 onClick = addNewText,
                 color = color,
                 contentColor = contentColor,
@@ -352,6 +354,7 @@ private fun EditorMenuContent(
                     .fillMaxWidth(),
                 enabled = isPreviewMode.not(),
                 text = stringResource(R.string.control_editor_menu_new_widget_joystick),
+                icon = R.drawable.ic_sports_esports_outlined,
                 onClick = addNewJoystick,
                 color = color,
                 contentColor = contentColor,
@@ -372,6 +375,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_edit_style_config),
+                icon = R.drawable.ic_format_paint_outlined,
                 enabled = isPreviewMode.not(),
                 onClick = {
                     openStyleList()
@@ -392,6 +396,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_edit_joystick_style_list),
+                icon = R.drawable.ic_style_outlined,
                 enabled = isPreviewMode.not(),
                 onClick = {
                     openJoystickStyleList()
@@ -412,6 +417,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_style_cabinet),
+                icon = R.drawable.ic_archive_filled,
                 enabled = isPreviewMode.not(),
                 onClick = {
                     openStyleCabinet()
@@ -436,6 +442,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_menu_preview_mode),
+                icon = R.drawable.ic_visibility_outlined,
                 switch = isPreviewMode,
                 onSwitch = { onPreviewChanged(it) },
                 color = color,
@@ -475,6 +482,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_menu_preview_is_mouse),
+                icon = R.drawable.ic_mouse_filled,
                 switch = previewHideLayerWhen == HideLayerWhen.WhenMouse,
                 onSwitch = { value ->
                     onPreviewHideLayerChanged(
@@ -498,6 +506,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_menu_preview_is_gamepad),
+                icon = R.drawable.ic_videogame_asset_outlined,
                 switch = previewHideLayerWhen == HideLayerWhen.WhenGamepad,
                 onSwitch = { value ->
                     onPreviewHideLayerChanged(
@@ -520,6 +529,7 @@ private fun EditorMenuContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.control_editor_menu_widget_snap),
+                icon = R.drawable.ic_center_focus_strong_outlined,
                 switch = GameUiSettings.editorEnableWidgetSnap.state,
                 onSwitch = { GameUiSettings.editorEnableWidgetSnap.save(it) },
                 color = color,
@@ -532,6 +542,7 @@ private fun EditorMenuContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.control_editor_menu_widget_snap_all_layers),
+                icon = R.drawable.ic_select_all,
                 switch = GameUiSettings.editorSnapInAllLayers.state,
                 onSwitch = { GameUiSettings.editorSnapInAllLayers.save(it) },
                 color = color,
@@ -573,6 +584,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.generic_save),
+                icon = R.drawable.ic_save_filled,
                 onClick = onSave,
                 color = color,
                 contentColor = contentColor,
@@ -589,6 +601,7 @@ private fun EditorMenuContent(
                     )
                     .fillMaxWidth(),
                 text = stringResource(R.string.control_editor_menu_save_and_exit),
+                icon = R.drawable.ic_exit_to_app,
                 onClick = saveAndExit,
                 color = color,
                 contentColor = contentColor,
@@ -600,6 +613,7 @@ private fun EditorMenuContent(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.control_editor_exit_confirm),
+                icon = R.drawable.ic_close,
                 onClick = onExit,
                 color = color,
                 contentColor = contentColor,

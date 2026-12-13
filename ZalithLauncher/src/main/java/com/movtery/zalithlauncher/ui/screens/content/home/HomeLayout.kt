@@ -29,7 +29,7 @@ internal class HomeLayout(
     val maxListHeight = rowHeight * (listBudget / rowHeight).toInt().coerceAtLeast(2)
 
     companion object {
-        val AccountOverlap = 32.dp
+        val AccountOverlap = 40.dp
         val DividerHeight = 24.dp
         val TitleGap = 4.dp
     }

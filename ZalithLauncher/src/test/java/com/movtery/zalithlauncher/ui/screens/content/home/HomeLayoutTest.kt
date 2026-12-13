@@ -20,7 +20,7 @@ class HomeLayoutTest {
         assertTrue(banner >= 96.dp)
         assertTrue(layout.accountHeight >= 48.dp)
         // Nền kéo dài sau thẻ nhưng thẻ vẫn nằm trong vùng được đo.
-        assertTrue(HomeLayout.AccountOverlap > 8.dp)
+        assertEquals(40.dp, HomeLayout.AccountOverlap)
         assertTrue(layout.accountHeight > HomeLayout.AccountOverlap)
     }
 

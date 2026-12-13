@@ -19,6 +19,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
@@ -557,6 +558,11 @@ private fun SidebarItem(
                 .pressScale(source, enabled = !reducedMotion)
                 .clip(MaterialTheme.shapes.large)
                 .background(background)
+                .border(
+                    width = 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f) else Color.Transparent,
+                    shape = MaterialTheme.shapes.large,
+                )
                 .hoverable(source)
                 .selectable(
                     selected = selected,
@@ -580,9 +586,13 @@ private fun SidebarItem(
                 contentDescription = if (expanded) null else title,
                 tint = contentColor
             )
-            if (expanded) {
+            AnimatedVisibility(
+                visible = expanded,
+                modifier = Modifier.weight(1f),
+                enter = if (reducedMotion) EnterTransition.None else fadeIn(motionTween(durationMillis = 220)),
+                exit = if (reducedMotion) ExitTransition.None else fadeOut(motionTween(durationMillis = 120)),
+            ) {
                 Text(
-                    modifier = Modifier.weight(1f),
                     text = title,
                     color = contentColor,
                     style = MaterialTheme.typography.labelLarge,

@@ -618,7 +618,7 @@ fun Background(
 }
 
 @Composable
-private fun BackgroundImage(
+internal fun BackgroundImage(
     refreshTrigger: Any,
     imageFile: File,
     modifier: Modifier = Modifier

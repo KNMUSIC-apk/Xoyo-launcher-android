@@ -18,7 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
-import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -69,11 +69,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -110,6 +107,7 @@ import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.IconButton
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PetModelView
+import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import com.movtery.zalithlauncher.ui.components.ShootingStarsOverlay
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.lazyScrollWithBar
@@ -118,10 +116,12 @@ import com.movtery.zalithlauncher.ui.components.rememberShootingStarsState
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
+import com.movtery.zalithlauncher.ui.screens.content.elements.BackgroundImage
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeLayout
 import com.movtery.zalithlauncher.ui.screens.main.NavDestination
 import com.movtery.zalithlauncher.utils.image.isImageFile
+import com.movtery.zalithlauncher.utils.video.isVideoFile
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
@@ -220,6 +220,7 @@ private fun ProfilePanel(
     modifier: Modifier,
     layout: HomeLayout,
     onAccounts: (FirstLoginMenu) -> Unit,
+    isVisible: Boolean,
 ) {
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
 
@@ -232,6 +233,7 @@ private fun ProfilePanel(
         SkinPanel(
             modifier = Modifier.fillMaxWidth().weight(1f),
             account = account,
+            isVisible = isVisible,
         )
         // Thẻ nổi trực tiếp trên ảnh; không có bệ đen che phần nền kéo dài.
         AccountBar(
@@ -290,23 +292,20 @@ private fun PetModelContent(
     }
 }
 
-/** XOYO: ảnh nền riêng của khung skin, nếu có. Nếu không có thì trả về null và dùng ảnh mặc định. */
+private enum class SkinBackgroundType { IMAGE, VIDEO }
+
+/** Nhận diện bằng nội dung, vì file nội bộ không giữ phần mở rộng. */
 @Composable
-private fun rememberSkinBackground(revision: Int): ImageBitmap? {
+private fun rememberSkinBackground(revision: Int): SkinBackgroundType? {
     val file = LocalBackgroundViewModel.current?.skinBackgroundFile
-    return produceState<ImageBitmap?>(initialValue = null, file, revision) {
+    return produceState<SkinBackgroundType?>(initialValue = null, file, revision) {
         value = withContext(Dispatchers.IO) {
-            if (file == null || !file.exists() || !file.isImageFile()) return@withContext null
-            runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(file.absolutePath, bounds)
-                var sampleSize = 1
-                while (bounds.outWidth / (sampleSize * 2) >= 1200) sampleSize *= 2
-                BitmapFactory.decodeFile(
-                    file.absolutePath,
-                    BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                )?.asImageBitmap()
-            }.getOrNull()
+            when {
+                file == null || !file.exists() -> null
+                file.isImageFile() -> SkinBackgroundType.IMAGE
+                file.isVideoFile() -> SkinBackgroundType.VIDEO
+                else -> null
+            }
         }
     }.value
 }
@@ -316,7 +315,7 @@ private fun rememberSkinBackground(revision: Int): ImageBitmap? {
  * skin ở giữa, nút bút góc dưới bên phải để đổi hoặc bỏ nền.
  */
 @Composable
-private fun SkinPanel(modifier: Modifier, account: Account?) {
+private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean) {
     val bgViewModel = LocalBackgroundViewModel.current
     val bgContext = LocalContext.current
     val bgScope = rememberCoroutineScope()
@@ -324,7 +323,7 @@ private fun SkinPanel(modifier: Modifier, account: Account?) {
     var menuExpanded by remember { mutableStateOf(false) }
 
     val backgroundPicker = rememberLauncherForActivityResult(
-        contract = MediaPickerContract(allowImages = true, allowVideos = false, allowMultiple = false)
+        contract = MediaPickerContract(allowImages = true, allowVideos = true, allowMultiple = false)
     ) { result ->
         val uri = result?.firstOrNull() ?: return@rememberLauncherForActivityResult
         bgScope.launch(Dispatchers.IO) {
@@ -334,25 +333,34 @@ private fun SkinPanel(modifier: Modifier, account: Account?) {
         }
     }
 
-    val background = if (customBackground == null) {
-        painterResource(R.drawable.img_skin_background)
-    } else {
-        remember(customBackground) { BitmapPainter(customBackground) }
-    }
     val frameShape = MaterialTheme.shapes.large
     BoxWithConstraints(
         modifier = modifier
             .clip(frameShape)
-            .border(1.dp, Color.White.copy(alpha = 0.2f), frameShape),
+            .border(2.dp, Color.White.copy(alpha = 0.3f), frameShape),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            modifier = Modifier.matchParentSize(),
-            painter = background,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.Center,
-        )
+        val file = bgViewModel?.skinBackgroundFile
+        when {
+            isVisible && file != null && customBackground == SkinBackgroundType.VIDEO -> VideoPlayer(
+                videoUri = Uri.fromFile(file),
+                modifier = Modifier.matchParentSize(),
+                refreshTrigger = bgViewModel?.skinBackgroundRevision ?: 0,
+                muted = true,
+            )
+            isVisible && file != null && customBackground == SkinBackgroundType.IMAGE -> BackgroundImage(
+                imageFile = file,
+                refreshTrigger = bgViewModel?.skinBackgroundRevision ?: 0,
+                modifier = Modifier.matchParentSize(),
+            )
+            else -> Image(
+                modifier = Modifier.matchParentSize(),
+                painter = painterResource(R.drawable.img_skin_background),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+            )
+        }
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.15f)))
 
         // Căn tâm model trùng tâm ảnh, không cộng chiều cao nhãn vào nửa trên của model.
@@ -770,12 +778,12 @@ private fun ActionMenu(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProfilePanel(Modifier.weight(0.42f).fillMaxHeight(), layout, onAccounts)
+                    ProfilePanel(Modifier.weight(0.42f).fillMaxHeight(), layout, onAccounts, isVisible)
                     Versions(Modifier.weight(0.58f))
                 }
             } else {
                 Column(modifier = body) {
-                    ProfilePanel(Modifier.weight(1f).fillMaxWidth(), layout, onAccounts)
+                    ProfilePanel(Modifier.weight(1f).fillMaxWidth(), layout, onAccounts, isVisible)
                     OrnamentDivider()
                     Versions(Modifier.fillMaxWidth())
                 }

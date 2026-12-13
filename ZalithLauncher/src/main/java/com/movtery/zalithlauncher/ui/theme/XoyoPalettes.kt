@@ -16,48 +16,48 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** Hạt giống màu dùng cho thanh tiêu đề native (ngoài Compose) */
-val XOYO_SEED_DARK = 0xFFFFB86B.toInt()
+val XOYO_SEED_DARK = 0xFFEFEFEF.toInt()
 val XOYO_SEED_LIGHT = 0xFF8A5A12.toInt()
 val MONOCHROME_SEED_DARK = 0xFFEDEDED.toInt()
 val MONOCHROME_SEED_LIGHT = 0xFF2B2B2B.toInt()
 
-/** XOYO tối: nền mực ấm, nhấn hổ phách, phụ teal, tam violet */
+/** XOYO tối: nền mực tím, điểm nhấn trắng theo bảng màu của người dùng. */
 internal val xoyoDark: ColorScheme = darkColorScheme(
-    primary = Color(0xFFFFB86B),
-    onPrimary = Color(0xFF3F2400),
-    primaryContainer = Color(0xFF5A3600),
-    onPrimaryContainer = Color(0xFFFFDDB3),
-    secondary = Color(0xFF7FD1C7),
-    onSecondary = Color(0xFF003731),
-    secondaryContainer = Color(0xFF004F47),
-    onSecondaryContainer = Color(0xFF9FF0E4),
-    tertiary = Color(0xFFBBA7FF),
-    onTertiary = Color(0xFF2B1B63),
-    tertiaryContainer = Color(0xFF42327C),
-    onTertiaryContainer = Color(0xFFE5DCFF),
+    primary = Color(0xFFEFEFEF),
+    onPrimary = Color(0xFF06000A),
+    primaryContainer = Color(0xFF1A0E22),
+    onPrimaryContainer = Color(0xFFEFEFEF),
+    secondary = Color(0xFFEFEFEF),
+    onSecondary = Color(0xFF06000A),
+    secondaryContainer = Color(0xFF1A0E22),
+    onSecondaryContainer = Color(0xFFEFEFEF),
+    tertiary = Color(0xFFD7C8E1),
+    onTertiary = Color(0xFF1A0E22),
+    tertiaryContainer = Color(0xFF302238),
+    onTertiaryContainer = Color(0xFFEFEFEF),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0E0F12),
-    onBackground = Color(0xFFE6E2DA),
-    surface = Color(0xFF0E0F12),
-    onSurface = Color(0xFFE6E2DA),
-    surfaceVariant = Color(0xFF2A2C31),
-    onSurfaceVariant = Color(0xFFC9C4BB),
-    outline = Color(0xFF8C8A84),
-    outlineVariant = Color(0xFF3E4046),
+    background = Color(0xFF06000A),
+    onBackground = Color(0xFFEFEFEF),
+    surface = Color(0xFF06000A),
+    onSurface = Color(0xFFEFEFEF),
+    surfaceVariant = Color(0xFF1A0E22),
+    onSurfaceVariant = Color(0xFFEFEFEF),
+    outline = Color(0x80FFFFFF),
+    outlineVariant = Color(0x33FFFFFF),
     scrim = Color(0xFF000000),
-    inverseSurface = Color(0xFFE6E2DA),
-    inverseOnSurface = Color(0xFF2F3136),
-    inversePrimary = Color(0xFF8A5A12),
-    surfaceDim = Color(0xFF0B0C0E),
-    surfaceBright = Color(0xFF2F3136),
-    surfaceContainerLowest = Color(0xFF08090B),
-    surfaceContainerLow = Color(0xFF15171A),
-    surfaceContainer = Color(0xFF1A1C20),
-    surfaceContainerHigh = Color(0xFF22252A),
-    surfaceContainerHighest = Color(0xFF2B2E34),
+    inverseSurface = Color(0xFFEFEFEF),
+    inverseOnSurface = Color(0xFF06000A),
+    inversePrimary = Color(0xFF302238),
+    surfaceDim = Color(0xFF06000A),
+    surfaceBright = Color(0xFF1A0E22),
+    surfaceContainerLowest = Color(0xFF06000A),
+    surfaceContainerLow = Color(0xFF1A0E22),
+    surfaceContainer = Color(0xFF1A0E22),
+    surfaceContainerHigh = Color(0xFF1A0E22),
+    surfaceContainerHighest = Color(0xFF1A0E22),
 )
 
 /** XOYO sáng: giấy ngà ấm, cùng nhóm nhấn hổ phách và teal */

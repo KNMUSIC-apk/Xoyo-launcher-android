@@ -239,6 +239,7 @@ private fun GameActionContent(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_button_force_close),
+                icon = R.drawable.ic_close,
                 onClick = onForceClose,
                 color = color,
                 contentColor = contentColor,
@@ -249,6 +250,7 @@ private fun GameActionContent(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_switch_log),
+                icon = R.drawable.ic_terminal_outlined,
                 onClick = onSwitchLog,
                 color = color,
                 contentColor = contentColor,
@@ -262,6 +264,7 @@ private fun GameActionContent(
                 text = stringResource(
                     if (recording) R.string.game_menu_option_record_stop else R.string.game_menu_option_record_start
                 ),
+                icon = R.drawable.ic_movie_filled,
                 onClick = onToggleRecording,
                 color = color,
                 contentColor = contentColor,
@@ -295,6 +298,7 @@ private fun GameActionContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_show_menu),
+                icon = R.drawable.ic_menu,
                 switch = GameUiSettings.showMenuBall.state,
                 onSwitch = { value ->
                     GameUiSettings.showMenuBall.save(value)
@@ -314,6 +318,7 @@ private fun GameActionContent(
             MenuSliderLayout(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.game_menu_option_menu_ball_opacity),
+                icon = R.drawable.ic_blur_circular_outlined,
                 value = GameUiSettings.menuBallOpacity.state,
                 valueRange = GameUiSettings.menuBallOpacity.floatRange,
                 onValueChange = { value ->
@@ -333,6 +338,7 @@ private fun GameActionContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_switch_fps),
+                icon = R.drawable.ic_speed,
                 switch = GameUiSettings.showFPS.state,
                 onSwitch = { GameUiSettings.showFPS.save(it) },
                 color = color,
@@ -374,6 +380,7 @@ private fun GameActionContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_switch_memory),
+                icon = R.drawable.ic_dns_outlined,
                 switch = GameUiSettings.showMemory.state,
                 onSwitch = { GameUiSettings.showMemory.save(it) },
                 color = color,
@@ -386,6 +393,7 @@ private fun GameActionContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_switch_cpu),
+                icon = R.drawable.ic_settings_filled,
                 switch = GameUiSettings.showCpu.state,
                 onSwitch = { GameUiSettings.showCpu.save(it) },
                 color = color,
@@ -397,6 +405,7 @@ private fun GameActionContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_switch_gpu),
+                icon = R.drawable.ic_shaders,
                 switch = GameUiSettings.showGpu.state,
                 onSwitch = { GameUiSettings.showGpu.save(it) },
                 color = color,
@@ -409,6 +418,7 @@ private fun GameActionContent(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_overlay_vertical),
+                icon = R.drawable.ic_format_align_left,
                 switch = GameUiSettings.overlayVertical.state,
                 onSwitch = { GameUiSettings.overlayVertical.save(it) },
                 color = color,
@@ -420,6 +430,7 @@ private fun GameActionContent(
             MenuSliderLayout(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.game_menu_option_overlay_size),
+                icon = R.drawable.ic_center_focus_strong_outlined,
                 value = GameUiSettings.overlayScale.state.toFloat(),
                 valueRange = GameUiSettings.overlayScale.floatRange,
                 onValueChange = { value ->
@@ -617,6 +628,7 @@ private fun ControlOverview(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_input_method),
+                icon = R.drawable.ic_text_format,
                 onClick = {
                     onInputMethod()
                     closeScreen()
@@ -630,6 +642,7 @@ private fun ControlOverview(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_auto_show_ime),
+                icon = R.drawable.ic_touch_app_outlined,
                 switch = ControlSettings.sdlAutoShowIme.state,
                 onSwitch = { ControlSettings.sdlAutoShowIme.save(it) },
                 enabled = sdlEnabled,
@@ -642,6 +655,7 @@ private fun ControlOverview(
             MenuSwitchButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_ime_magnifier_auto_show),
+                icon = R.drawable.ic_search,
                 switch = ControlSettings.imeMagnifierAutoShow.state,
                 onSwitch = { ControlSettings.imeMagnifierAutoShow.save(it) },
                 color = color,
@@ -658,6 +672,7 @@ private fun ControlOverview(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_send_keycode),
+                icon = R.drawable.ic_code,
                 onClick = {
                     onSendKeycode()
                     closeScreen()
@@ -671,6 +686,7 @@ private fun ControlOverview(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.game_menu_option_replacement_control),
+                icon = R.drawable.ic_autorenew,
                 onClick = {
                     onReplacementControl()
                     closeScreen()
@@ -684,6 +700,7 @@ private fun ControlOverview(
             MenuTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.control_manage_info_edit),
+                icon = R.drawable.ic_edit_outlined,
                 onClick = {
                     onEditLayout()
                     closeScreen()
@@ -697,6 +714,7 @@ private fun ControlOverview(
             MenuSliderLayout(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.game_menu_option_controls_opacity),
+                icon = R.drawable.ic_visibility_outlined,
                 value = GameUiSettings.controlsOpacity.state,
                 valueRange = GameUiSettings.controlsOpacity.floatRange,
                 onValueChange = { GameUiSettings.controlsOpacity.updateState(it) },
