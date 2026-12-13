@@ -23,6 +23,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -50,6 +51,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -76,8 +78,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -113,11 +113,9 @@ import com.movtery.zalithlauncher.ui.components.IconButton
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PetModelView
 import com.movtery.zalithlauncher.ui.components.VideoPlayer
-import com.movtery.zalithlauncher.ui.components.ShootingStarsOverlay
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.lazyScrollWithBar
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
-import com.movtery.zalithlauncher.ui.components.rememberShootingStarsState
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
@@ -155,22 +153,7 @@ fun LauncherScreen(
         screenKey = NormalNavKey.LauncherMain,
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
-        // Theo dõi tương tác để bật sao băng khi sảnh rảnh (xem ShootingStars.kt).
-        val shootingStars = rememberShootingStarsState()
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(shootingStars) {
-                    // Chỉ quan sát ở lượt Initial, không tiêu thụ sự kiện nên các nút vẫn hoạt động bình thường.
-                    awaitPointerEventScope {
-                        while (true) {
-                            awaitPointerEvent(PointerEventPass.Initial)
-                            shootingStars.notifyInteraction()
-                        }
-                    }
-                }
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalUriHandler provides object : UriHandler {
                     override fun openUri(uri: String) {
@@ -204,12 +187,7 @@ fun LauncherScreen(
                 onVersionSettings = navigateToVersions,
             )
 
-            // Sao băng khi sảnh không có tương tác; lớp này không nhận chạm.
-            ShootingStarsOverlay(
-                state = shootingStars,
-                enabled = isVisible,
-                modifier = Modifier.matchParentSize()
-            )
+
         }
     }
 }
@@ -239,6 +217,14 @@ private fun ProfilePanel(
             account = account,
             isVisible = isVisible,
             accountHeight = layout.accountHeight,
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 8.dp)
+                .width(344.dp)
+                .height(layout.accountHeight + layout.accountBottomInset + 12.dp)
+                .background(Color.Black, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
         )
         AccountBar(
             modifier = Modifier
@@ -472,13 +458,15 @@ private fun AccountBar(
             preferSide = GuideSide.Below,
         ),
         shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)),
+        influencedByBackground = false,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF252525), contentColor = Color.White),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .clickable(role = Role.Button) {
@@ -486,8 +474,7 @@ private fun AccountBar(
                     }
                     .heightIn(min = height)
                     .padding(start = 14.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
                 if (account != null) {
                     PlayerFace(account = account, avatarSize = 32.dp)
@@ -498,7 +485,14 @@ private fun AccountBar(
                         contentDescription = null,
                     )
                 }
-                AccountLabel(account)
+                Text(
+                    modifier = Modifier.fillMaxWidth().padding(start = 38.dp),
+                    text = account?.username ?: stringResource(R.string.account_add_new_account),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall,
+                )
             }
             Box {
                 IconButton(

@@ -202,7 +202,7 @@ private fun FpsItem(
     fpsMinValue: Int,
 ) {
     Column {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Label("FPS")
             Text(
                 text = fps.toString(),
@@ -210,15 +210,7 @@ private fun FpsItem(
                 color = Color.White,
                 maxLines = 1
             )
-            // Thời gian khung hình = 1000 / FPS trung bình trong giây, là giá trị suy ra chứ không đo trực tiếp
-            if (fps > 0) {
-                Text(
-                    text = String.format(Locale.US, "%.1f ms", 1000f / fps),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.7f),
-                    maxLines = 1
-                )
-            }
+
         }
         if (fpsDisplayMode == FpsDisplayMode.CHART) {
             FpsChart(
