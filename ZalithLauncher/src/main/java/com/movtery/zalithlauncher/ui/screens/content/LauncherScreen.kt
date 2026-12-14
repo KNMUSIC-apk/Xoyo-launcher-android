@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -71,6 +72,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -78,6 +81,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -125,6 +129,7 @@ import com.movtery.zalithlauncher.ui.screens.content.home.HomeLayout
 import com.movtery.zalithlauncher.ui.screens.main.NavDestination
 import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 import com.movtery.zalithlauncher.utils.image.isImageFile
+import com.movtery.zalithlauncher.utils.image.isGifFile
 import com.movtery.zalithlauncher.utils.video.isVideoFile
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -218,13 +223,20 @@ private fun ProfilePanel(
             isVisible = isVisible,
             accountHeight = layout.accountHeight,
         )
+        // Ảnh tĩnh được làm mờ trong phạm vi bệ; GIF/video và Android cũ dùng
+        // lớp kính trong suốt để theo kịp nền mà không chạy thêm bộ giải mã.
+        AccountBackdropBlur(
+            modifier = Modifier.matchParentSize(),
+            frameHeight = layout.accountHeight + layout.accountBottomInset + 6.dp,
+            isVisible = isVisible,
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 8.dp)
                 .width(328.dp)
                 .height(layout.accountHeight + layout.accountBottomInset + 6.dp)
-                .background(Color.Black, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(Color(0xFF1A0E22).copy(alpha = 0.38f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
         )
         AccountBar(
@@ -236,6 +248,59 @@ private fun ProfilePanel(
             onAccounts = onAccounts,
             height = layout.accountHeight,
         )
+    }
+}
+
+/** Kính mờ cho ảnh tĩnh, được căn theo đúng vùng ảnh nền của SkinPanel. */
+@Composable
+private fun AccountBackdropBlur(modifier: Modifier, frameHeight: Dp, isVisible: Boolean) {
+    val background = LocalBackgroundViewModel.current
+    val revision = background?.skinBackgroundRevision ?: 0
+    val file = background?.skinBackgroundFile
+    val type = rememberSkinBackground(revision)
+    val isGif by produceState<Boolean?>(initialValue = null, file, revision) {
+        value = withContext(Dispatchers.IO) {
+            file?.takeIf { it.exists() }?.isGifFile() ?: false
+        }
+    }
+    if (!isVisible || Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        type == SkinBackgroundType.VIDEO || (type == SkinBackgroundType.IMAGE && isGif != false)
+    ) return
+
+    Box(
+        modifier = modifier.drawWithCache {
+            val width = minOf(328.dp.toPx(), (size.width - 16.dp.toPx()).coerceAtLeast(0f))
+            val left = (size.width - width) / 2f
+            val right = left + width
+            val top = (size.height - frameHeight.toPx()).coerceAtLeast(0f)
+            val radius = minOf(16.dp.toPx(), width / 2f, (size.height - top))
+            val frame = Path().apply {
+                moveTo(left, size.height)
+                lineTo(left, top + radius)
+                quadraticTo(left, top, left + radius, top)
+                lineTo(right - radius, top)
+                quadraticTo(right, top, right, top + radius)
+                lineTo(right, size.height)
+                close()
+            }
+            onDrawWithContent { clipPath(frame) { this@onDrawWithContent.drawContent() } }
+        }
+    ) {
+        if (type == SkinBackgroundType.IMAGE && file != null) {
+            BackgroundImage(
+                imageFile = file,
+                refreshTrigger = revision,
+                modifier = Modifier.matchParentSize().blur(18.dp),
+            )
+        } else {
+            Image(
+                modifier = Modifier.matchParentSize().blur(18.dp),
+                painter = painterResource(R.drawable.img_skin_background),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+            )
+        }
     }
 }
 
@@ -460,7 +525,10 @@ private fun AccountBar(
         ),
         shape = MaterialTheme.shapes.large,
         influencedByBackground = false,
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF252525), contentColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF1A0E22).copy(alpha = 0.78f),
+            contentColor = Color.White,
+        ),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
     ) {
         Row(
