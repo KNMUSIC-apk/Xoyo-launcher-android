@@ -38,14 +38,15 @@ fun Modifier.pressScale(
     interactionSource: MutableInteractionSource,
     enabled: Boolean = true,
 ): Modifier = composed {
+    if (!enabled) return@composed this
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) XoyoMotion.PressedScale else 1f,
+    val scale = animateFloatAsState(
+        targetValue = if (pressed) XoyoMotion.PressedScale else 1f,
         animationSpec = XoyoMotion.bouncy(),
         label = "pressScale"
     )
     graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scale.value
+        scaleY = scale.value
     }
 }

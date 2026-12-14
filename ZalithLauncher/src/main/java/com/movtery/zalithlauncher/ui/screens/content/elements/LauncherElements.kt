@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
 import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Parcelable
@@ -111,6 +112,7 @@ import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.LaunchGameViewModel
 import com.movtery.zalithlauncher.viewmodel.sendToast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
@@ -626,6 +628,18 @@ fun Background(
     }
 }
 
+// Các lớp nền và kính dùng chung cache, tránh giải mã cùng một ảnh hai lần.
+private object BackgroundImageLoader {
+    @Volatile private var instance: ImageLoader? = null
+
+    fun get(context: Context): ImageLoader = instance ?: synchronized(this) {
+        instance ?: ImageLoader.Builder(context.applicationContext)
+            .components { add(GifDecoder.Factory()) }
+            .build()
+            .also { instance = it }
+    }
+}
+
 @Composable
 internal fun BackgroundImage(
     refreshTrigger: Any,
@@ -634,21 +648,19 @@ internal fun BackgroundImage(
 ) {
     val context = LocalContext.current
 
-    val imageLoader = remember(refreshTrigger) {
-        ImageLoader.Builder(context)
-            .components { add(GifDecoder.Factory()) }
-            .build()
-    }
-    val request = remember(refreshTrigger) {
+    val imageLoader = remember(context) { BackgroundImageLoader.get(context) }
+    val request = remember(imageFile, refreshTrigger) {
         ImageRequest.Builder(context)
             .data(imageFile)
+            // Revision and file metadata distinguish replacements at the same path.
+            .memoryCacheKey("${imageFile.absolutePath}:${imageFile.lastModified()}:${imageFile.length()}:$refreshTrigger")
             .allowHardware(false)
             .crossfade(false)
             .build()
     }
 
     //GIF 的动画帧由绘制 → invalidateSelf → 再绘制的自续循环推进，
-    //任何一帧失效丢失都会让动画永久冻结，由帧时钟显式逐帧驱动重绘，保证循环自愈
+    //任何一帧失效丢失都会让动画永久冻结，以受限频率重绘来保证循环自愈
     val isAnimatedState = remember(refreshTrigger) { mutableStateOf(false) }
     LaunchedEffect(refreshTrigger) {
         isAnimatedState.value = withContext(Dispatchers.IO) {
@@ -664,7 +676,7 @@ internal fun BackgroundImage(
             //仅在启动器位于前台时逐帧驱动重绘：游戏覆盖启动器（ON_STOP）期间暂停，回到前台时自动恢复
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (isActive) {
-                    withFrameNanos { }
+                    delay(33L) // Không ép vẽ lại 60–120 lần/giây khi GIF không cần.
                     frameTick.intValue++
                 }
             }

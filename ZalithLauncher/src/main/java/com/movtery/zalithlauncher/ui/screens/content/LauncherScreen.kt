@@ -26,7 +26,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -237,7 +236,6 @@ private fun ProfilePanel(
                 .width(328.dp)
                 .height(layout.accountHeight + layout.accountBottomInset + 6.dp)
                 .background(Color(0xFF1A0E22).copy(alpha = 0.38f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
         )
         AccountBar(
             modifier = Modifier
@@ -529,7 +527,7 @@ private fun AccountBar(
             containerColor = Color(0xFF1A0E22).copy(alpha = 0.78f),
             contentColor = Color.White,
         ),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        border = null,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
