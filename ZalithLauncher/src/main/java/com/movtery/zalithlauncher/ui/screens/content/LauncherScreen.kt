@@ -222,9 +222,10 @@ private fun ProfilePanel(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 8.dp)
-                .width(344.dp)
-                .height(layout.accountHeight + layout.accountBottomInset + 12.dp)
-                .background(Color.Black, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .width(328.dp)
+                .height(layout.accountHeight + layout.accountBottomInset + 6.dp)
+                .background(Color.Black, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
         )
         AccountBar(
             modifier = Modifier

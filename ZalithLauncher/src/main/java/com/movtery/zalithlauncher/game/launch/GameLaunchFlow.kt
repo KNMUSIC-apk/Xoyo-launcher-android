@@ -27,6 +27,7 @@ import com.movtery.zalithlauncher.coroutine.addTask
 import com.movtery.zalithlauncher.coroutine.buildPhase
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.game.account.CredentialsExpiredException
 import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
 import com.movtery.zalithlauncher.game.account.isLocalAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
@@ -292,9 +293,10 @@ class GameLaunchFlow(scope: CoroutineScope) {
             baseUrl = account.otherBaseUrl!!,
             serverName = account.accountType!!,
             email = account.otherAccount!!,
-            password = account.otherPassword!!
+            password = account.otherPassword.orEmpty()
         )
         if (!helper.validateOrRefresh(context, account)) {
+            if (account.otherPassword == null) throw CredentialsExpiredException()
             helper.passwordLogin(context, account)
         }
     }

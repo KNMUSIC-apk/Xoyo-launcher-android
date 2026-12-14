@@ -3378,4 +3378,7 @@
 
     <string name="game_menu_information">Information</string>
     <string name="control_editor_advanced_tools">Advanced tools</string>
+    <string name="account_list_title">Accounts</string>
+    <string name="account_list_count">%1$d account(s)</string>
+    <string name="account_ely_2fa_hint">For two-factor authentication, enter password:code in the password field.</string>
 </resources>

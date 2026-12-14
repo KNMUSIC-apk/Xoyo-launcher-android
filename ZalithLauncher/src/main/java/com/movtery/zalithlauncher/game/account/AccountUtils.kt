@@ -299,6 +299,11 @@ fun otherLogin(
     onFinally: () -> Unit = {}
 ): Task? {
     if (TaskSystem.containsTask(account.uniqueUUID)) return null
+    if (account.otherPassword == null) {
+        onFailed(CredentialsExpiredException())
+        onFinally()
+        return null
+    }
 
     return AuthServerHelper(
         baseUrl = account.otherBaseUrl!!,

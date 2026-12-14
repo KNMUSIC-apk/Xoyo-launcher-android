@@ -104,3 +104,9 @@ Giao diện được thiết kế theo đặc tả của dự án. Không sao ch
 Các thư viện và thành phần native đi kèm (thư mục `libs/`, `ZalithLauncher/src/main/jni/`, `LWJGL/`) giữ nguyên giấy phép và thông báo bản quyền của chúng. Cần rà soát lại danh sách này trước khi phát hành.
 
 - `libhorizon_android.so` của Hyper Launcher 3 không được dùng. Mã Hyper (LGPL-3.0) không được sao chép vào dự án này.
+
+## Biểu tượng đăng nhập và ghi công
+
+- Biểu tượng ZalithLauncher 2 trong phần lời cảm ơn lấy từ `ZalithLauncher/src/main/res/drawable/img_launcher.png` của dự án upstream GPL-3.0: https://github.com/ZalithLauncher/ZalithLauncher2.
+- Biểu tượng Ely.by chuyển sang vector Android từ `common/components/Qr/resources/logo.svg` của https://github.com/elyby/accounts (Apache-2.0); đường dẫn đã được chuyển đổi định dạng, không đổi ý nghĩa. Tên và biểu tượng Ely.by thuộc chủ sở hữu tương ứng.
+- Biểu tượng Microsoft dùng bốn ô màu nhận diện Microsoft; Microsoft là nhãn hiệu của chủ sở hữu tương ứng.

@@ -63,6 +63,8 @@ import com.movtery.zalithlauncher.context.COPY_LABEL_ACCOUNT_UUID
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
+import com.movtery.zalithlauncher.game.account.auth_server.data.ELY_AUTH_BASE_URL
+import com.movtery.zalithlauncher.game.account.auth_server.data.ELY_REGISTER_URL
 import com.movtery.zalithlauncher.game.account.isAuthServerAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.isMicrosoftLogging
@@ -356,6 +358,19 @@ private fun LoginMenuOperation(
                 },
                 onLocalLogin = {
                     actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.Edit))
+                },
+                onElyLogin = {
+                    actions.onIntent(
+                        AccountManageIntent.UpdateOtherLoginOp(
+                            OtherLoginOperation.OnLogin(
+                                AuthServer(
+                                    baseUrl = ELY_AUTH_BASE_URL,
+                                    serverName = "Ely.by",
+                                    register = ELY_REGISTER_URL,
+                                )
+                            )
+                        )
+                    )
                 },
                 onAuthServerLogin = { server ->
                     actions.onIntent(
@@ -712,6 +727,12 @@ private fun AccountsLayout(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 state = scrollState,
             ) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+                        Text(stringResource(R.string.account_list_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.account_list_count, accounts.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 items(accounts, key = { it.uniqueUUID }) { account ->
                     AccountItem(
                         modifier = Modifier

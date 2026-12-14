@@ -21,6 +21,9 @@ package com.movtery.zalithlauncher.game.account.auth_server.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+const val ELY_AUTH_BASE_URL = "https://account.ely.by/api/authlib-injector"
+const val ELY_REGISTER_URL = "https://account.ely.by/register"
+
 @Entity(tableName = "servers")
 data class AuthServer(
     /**

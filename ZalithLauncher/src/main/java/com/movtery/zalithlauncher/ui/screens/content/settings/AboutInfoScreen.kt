@@ -58,7 +58,6 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.plugin.ApkPlugin
 import com.movtery.zalithlauncher.game.plugin.PluginLoader
 import com.movtery.zalithlauncher.game.plugin.appCacheIcon
-import com.movtery.zalithlauncher.launcherName
 import com.movtery.zalithlauncher.library.LibraryInfo
 import com.movtery.zalithlauncher.library.libraryData
 import com.movtery.zalithlauncher.ui.base.BaseScreen
@@ -96,7 +95,6 @@ fun AboutInfoScreen(
                     title = stringResource(R.string.about_launcher_title)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val launcherName = remember { launcherName() }
 
                         ButtonIconItem(
                             icon = painterResource(R.drawable.img_launcher),
@@ -114,7 +112,7 @@ fun AboutInfoScreen(
                         ButtonIconItem(
                             icon = painterResource(R.drawable.ic_github),
                             title = "KNMUSIC-apk",
-                            text = stringResource(R.string.about_launcher_author_movtery_text, launcherName),
+                            text = stringResource(R.string.about_launcher_author_movtery_text, "Xoyo Launcher"),
                             button = { IconButton(onClick = { openLink("https://github.com/KNMUSIC-apk") }) { Icon(painterResource(R.drawable.ic_github), contentDescription = "GitHub") } }
                         )
                     }
@@ -128,7 +126,7 @@ fun AboutInfoScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LinkIconItem(
-                            icon = painterResource(R.drawable.img_launcher),
+                            icon = painterResource(R.drawable.img_launcher_zalith2),
                             title = "ZalithLauncher 2",
                             text = "https://github.com/ZalithLauncher/ZalithLauncher2",
                             openLink = { openLink("https://github.com/ZalithLauncher/ZalithLauncher2") },

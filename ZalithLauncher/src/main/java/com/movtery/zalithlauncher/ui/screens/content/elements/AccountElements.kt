@@ -32,6 +32,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,6 +121,7 @@ import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.accountErrorText
 import com.movtery.zalithlauncher.game.account.accountUUID
 import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
+import com.movtery.zalithlauncher.game.account.auth_server.data.ELY_AUTH_BASE_URL
 import com.movtery.zalithlauncher.game.account.auth_server.models.AuthResult
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
 import com.movtery.zalithlauncher.game.account.getUUIDFromUserName
@@ -155,6 +157,7 @@ import com.movtery.zalithlauncher.ui.components.rememberDialogMaxHeight
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.screens.content.elements.ChangeSkin.SkinModel
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutTextItem
+import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutItem
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
@@ -326,8 +329,9 @@ fun AccountItem(
     }
     Surface(
         modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
-        color = color,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else color,
         contentColor = contentColor,
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.12f)),
         shape = MaterialTheme.shapes.large,
         onClick = {
             if (selected || !enabled) return@Surface
@@ -361,7 +365,7 @@ fun AccountItem(
                     .align(Alignment.CenterVertically)
                     .weight(1f)
             ) {
-                Text(text = account.username)
+                Text(text = account.username, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Text(
                     text = getAccountTypeName(account),
                     style = MaterialTheme.typography.labelMedium
@@ -481,6 +485,7 @@ fun LoginMenuDialog(
     onAuthServerLogin: (server: AuthServer) -> Unit,
     onAddAuthServer: () -> Unit,
     onDeleteAuthServer: (server: AuthServer) -> Unit,
+    onElyLogin: () -> Unit = {},
 ) {
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -524,8 +529,18 @@ fun LoginMenuDialog(
                             LoginItem(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.account_type_microsoft),
+                                logo = R.drawable.ic_login_microsoft,
                                 onClick = {
                                     onMicrosoftLogin()
+                                    onDismissRequest()
+                                }
+                            )
+                            LoginItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = "Ely.by",
+                                logo = R.drawable.ic_login_ely,
+                                onClick = {
+                                    onElyLogin()
                                     onDismissRequest()
                                 }
                             )
@@ -533,6 +548,7 @@ fun LoginMenuDialog(
                             LoginItem(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.account_type_local),
+                                logo = R.drawable.ic_person_filled,
                                 onClick = {
                                     onLocalLogin()
                                     onDismissRequest()
@@ -566,6 +582,7 @@ fun LoginMenuDialog(
                             items(authServers) { server ->
                                 LoginItem(
                                     title = server.serverName,
+                                    logo = R.drawable.ic_person_outlined,
                                     icon = {
                                         IconButton(
                                             modifier = Modifier.size(22.dp),
@@ -623,6 +640,7 @@ private fun PreviewLoginMenuDialog() {
 fun LoginItem(
     modifier: Modifier = Modifier,
     title: String,
+    logo: Int? = null,
     icon: @Composable () -> Unit = @Composable {
         Icon(
             modifier = Modifier.size(22.dp),
@@ -632,12 +650,21 @@ fun LoginItem(
     },
     onClick: () -> Unit
 ) {
-    InfoLayoutTextItem(
-        modifier = modifier,
-        title = title,
-        icon = icon,
-        onClick = onClick
-    )
+    InfoLayoutItem(modifier = modifier, onClick = onClick) {
+        if (logo != null) {
+            Image(
+                modifier = Modifier.size(28.dp),
+                painter = painterResource(logo),
+                contentDescription = null,
+            )
+        }
+        MarqueeText(
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        icon()
+    }
 }
 
 @Preview(showBackground = true, widthDp = 400, heightDp = 120)
@@ -1066,7 +1093,7 @@ fun OtherServerLoginDialog(
     onConfirm: (email: String, password: String) -> Unit = { _, _ -> }
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
 
     val confirmAction = { //确认操作
         if (email.isNotEmpty() && password.isNotEmpty()) {
@@ -1207,6 +1234,12 @@ fun OtherServerLoginDialog(
                             singleLine = true,
                             shape = MaterialTheme.shapes.large
                         )
+                        if (server.baseUrl == ELY_AUTH_BASE_URL) {
+                            Text(
+                                text = stringResource(R.string.account_ely_2fa_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         if (!server.register.isNullOrEmpty()) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1273,7 +1306,7 @@ fun OtherAccountReloginDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (password: String) -> Unit
 ) {
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
     Dialog(
@@ -1353,6 +1386,13 @@ fun OtherAccountReloginDialog(
                         singleLine = true,
                         shape = MaterialTheme.shapes.large
                     )
+
+                    if (account.otherBaseUrl == ELY_AUTH_BASE_URL) {
+                        Text(
+                            text = stringResource(R.string.account_ely_2fa_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
 
                     error?.let { th ->
                         Spacer(modifier = Modifier.size(8.dp))

@@ -36,12 +36,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import com.movtery.zalithlauncher.ui.components.Button
 import com.movtery.zalithlauncher.ui.components.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +65,7 @@ import com.movtery.layer_controller.observable.ObservableJoystickData
 import com.movtery.layer_controller.observable.ObservableJoystickStyle
 import com.movtery.layer_controller.observable.ObservableNormalData
 import com.movtery.layer_controller.observable.ObservableTranslatableString
+import com.movtery.layer_controller.observable.ObservableTextData
 import com.movtery.layer_controller.observable.ObservableWidget
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.components.EdgeDirection
@@ -73,6 +74,7 @@ import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.clearWith
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
+import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutTextItem
 import com.movtery.zalithlauncher.ui.screens.rememberSwapTween
 import com.movtery.zalithlauncher.ui.screens.rememberTitledNavBackStack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
@@ -135,7 +137,7 @@ fun EditWidgetDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(alpha),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.CenterStart
         ) {
             //防止底下的控件被点击
             if (visible) {
@@ -162,7 +164,8 @@ fun EditWidgetDialog(
 
                 Surface(
                     modifier = Modifier
-                        .fillMaxWidth(0.75f)
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth(0.85f)
                         .fillMaxHeight()
                         .padding(all = 16.dp),
                     shadowElevation = 3.dp,
@@ -175,44 +178,53 @@ fun EditWidgetDialog(
                             .fillMaxSize()
                             .padding(horizontal = 4.dp)
                     ) {
-                        Row(
+                        EditWidgetTabLayout(
+                            modifier = Modifier.fillMaxWidth(),
+                            items = categories,
+                            currentKey = backStack.lastOrNull(),
+                            navigateTo = { key ->
+                                backStack.clearWith(key)
+                            }
+                        )
+
+                        if (backStack.lastOrNull() == EditWidgetCategory.Info) {
+                            val text = when (val widget = data.data) {
+                                is ObservableNormalData -> widget.text
+                                is ObservableTextData -> widget.text
+                                else -> null
+                            }
+                            if (text != null) {
+                                InfoLayoutTextItem(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                    title = stringResource(R.string.control_editor_edit_text),
+                                    onClick = { onEditWidgetText(text) },
+                                )
+                            }
+                        }
+
+                        EditWidgetNavigation(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f)
-                        ) {
-                            EditWidgetTabLayout(
-                                modifier = Modifier.fillMaxHeight(),
-                                items = categories,
-                                currentKey = backStack.lastOrNull(),
-                                navigateTo = { key ->
-                                    backStack.clearWith(key)
-                                }
-                            )
-
-                            EditWidgetNavigation(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                backStack = backStack,
-                                data = data.data,
-                                styles = styles,
-                                joystickStyles = joystickStyles,
-                                switchControlLayers = switchControlLayers,
-                                sendText = sendText,
-                                openStyleList = openStyleList,
-                                openJoystickStyleList = openJoystickStyleList,
-                                onEditWidgetText = onEditWidgetText,
-                                onPreviewRequested = {
-                                    if (dialogTransparent == EditWidgetDialogState.SEMI_TRANSPARENT_USER) return@EditWidgetNavigation
-                                    dialogTransparent = EditWidgetDialogState.SEMI_TRANSPARENT
-                                },
-                                onDismissRequested = {
-                                    if (dialogTransparent == EditWidgetDialogState.SEMI_TRANSPARENT_USER) return@EditWidgetNavigation
-                                    dialogTransparent = EditWidgetDialogState.OPAQUE
-                                },
-                                onEditJoystickEvents = onEditJoystickEvents,
-                            )
-                        }
+                                .weight(1f),
+                            backStack = backStack,
+                            data = data.data,
+                            styles = styles,
+                            joystickStyles = joystickStyles,
+                            switchControlLayers = switchControlLayers,
+                            sendText = sendText,
+                            openStyleList = openStyleList,
+                            openJoystickStyleList = openJoystickStyleList,
+                            onEditWidgetText = onEditWidgetText,
+                            onPreviewRequested = {
+                                if (dialogTransparent == EditWidgetDialogState.SEMI_TRANSPARENT_USER) return@EditWidgetNavigation
+                                dialogTransparent = EditWidgetDialogState.SEMI_TRANSPARENT
+                            },
+                            onDismissRequested = {
+                                if (dialogTransparent == EditWidgetDialogState.SEMI_TRANSPARENT_USER) return@EditWidgetNavigation
+                                dialogTransparent = EditWidgetDialogState.OPAQUE
+                            },
+                            onEditJoystickEvents = onEditJoystickEvents,
+                        )
                         //底部操作栏
                         Row(
                             modifier = Modifier
@@ -284,29 +296,18 @@ private fun EditWidgetTabLayout(
     currentKey: TitledNavKey?,
     navigateTo: (TitledNavKey) -> Unit
 ) {
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
         items.forEach { item ->
-            NavigationRailItem(
+            FilterChip(
                 selected = currentKey == item.key,
-                onClick = {
-                    navigateTo(item.key)
-                },
-                icon = {
-                    item.icon()
-                },
-                label = {
-                    MarqueeText(
-                        text = stringResource(item.textRes),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+                onClick = { navigateTo(item.key) },
+                label = { MarqueeText(text = stringResource(item.textRes)) },
+                leadingIcon = { item.icon() },
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

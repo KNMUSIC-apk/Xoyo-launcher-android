@@ -1856,4 +1856,7 @@
 
     <string name="game_menu_information">Thông tin</string>
     <string name="control_editor_advanced_tools">Công cụ nâng cao</string>
+    <string name="account_list_title">Tài khoản</string>
+    <string name="account_list_count">%1$d tài khoản</string>
+    <string name="account_ely_2fa_hint">Nếu bật xác thực hai bước, nhập mật khẩu:mã vào ô mật khẩu.</string>
 </resources>

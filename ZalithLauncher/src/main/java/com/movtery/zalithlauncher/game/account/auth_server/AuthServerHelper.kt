@@ -25,6 +25,7 @@ import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
+import com.movtery.zalithlauncher.game.account.auth_server.data.ELY_AUTH_BASE_URL
 import com.movtery.zalithlauncher.game.account.auth_server.models.AuthResult
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.utils.logging.Logger
@@ -102,7 +103,8 @@ class AuthServerHelper(
             this.clientToken = authResult.clientToken
             this.otherBaseUrl = baseUrl
             this.otherAccount = email
-            this.otherPassword = password
+            // Ely.by credentials (including a possible TOTP) must not be persisted.
+            this.otherPassword = if (baseUrl == ELY_AUTH_BASE_URL) null else password
             this.accountType = serverName
             this.username = userName
             this.profileId = profileId
