@@ -132,6 +132,7 @@ fun SettingsScreen(
 }
 
 private val settingItems = listOf(
+    CategoryItem(NormalNavKey.Settings.Ai, { CategoryIcon(R.drawable.ic_star_filled, R.string.ai_settings) }, R.string.ai_settings),
     CategoryItem(NormalNavKey.Settings.Renderer, { CategoryIcon(R.drawable.ic_video_settings, R.string.settings_tab_renderer) }, R.string.settings_tab_renderer),
     CategoryItem(NormalNavKey.Settings.Game, { CategoryIcon(R.drawable.ic_rocket_launch_filled, R.string.settings_tab_game) }, R.string.settings_tab_game),
     CategoryItem(NormalNavKey.Settings.Control, { CategoryIcon(R.drawable.ic_videogame_asset_outlined, R.string.settings_tab_control) }, R.string.settings_tab_control),
@@ -187,6 +188,9 @@ private fun NavigationUI(
             transitionSpec = rememberTransitionSpec(),
             popTransitionSpec = rememberTransitionSpec(),
             entryProvider = entryProvider {
+                entry<NormalNavKey.Settings.Ai> {
+                    com.movtery.zalithlauncher.ai.AiSettingsScreen()
+                }
                 entry<NormalNavKey.Settings.Renderer> {
                     RendererSettingsScreen(key, settingsScreenKey, mainScreenKey, eventViewModel)
                 }

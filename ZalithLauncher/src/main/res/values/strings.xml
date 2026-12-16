@@ -3381,4 +3381,6 @@
     <string name="account_list_title">Accounts</string>
     <string name="account_list_count">%1$d account(s)</string>
     <string name="account_ely_2fa_hint">For two-factor authentication, enter password:code in the password field.</string>
+    <string name="ai_title">XOYO AI</string>
+    <string name="ai_settings">AI</string>
 </resources>

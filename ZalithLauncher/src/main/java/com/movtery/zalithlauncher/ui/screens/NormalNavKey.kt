@@ -79,6 +79,9 @@ sealed interface NormalNavKey : TitledNavKey {
     @Serializable data object GameLibrary : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.nav_profiles)
     }
+    @Serializable data object AiChat : NormalNavKey {
+        @Contextual override val title: AndroidStringText = androidText(R.string.ai_title)
+    }
     /** XOYO：trung tâm hiệu năng */
     @Serializable data object PerformanceCenter : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.nav_performance)
@@ -105,6 +108,9 @@ sealed interface NormalNavKey : TitledNavKey {
 
     /** 设置嵌套子屏幕 */
     sealed interface Settings : NormalNavKey {
+        @Serializable data object Ai : Settings {
+            @Contextual override val title: AndroidStringText = androidText(R.string.ai_settings)
+        }
         /** 渲染器设置屏幕 */
         @Serializable data object Renderer : Settings {
             @Contextual override val title: AndroidStringText = androidText(R.string.settings_tab_renderer)

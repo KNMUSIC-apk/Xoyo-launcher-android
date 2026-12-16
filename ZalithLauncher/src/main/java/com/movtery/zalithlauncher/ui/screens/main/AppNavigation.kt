@@ -139,6 +139,7 @@ enum class NavDestination(val iconRes: Int, val titleRes: Int, val group: NavGro
     SERVERS(R.drawable.ic_dns_outlined, R.string.nav_servers, NavGroup.SOCIAL),
     ACCOUNTS(R.drawable.ic_person_outlined, R.string.nav_accounts, NavGroup.SOCIAL),
     LAN(R.drawable.ic_lan, R.string.nav_lan, NavGroup.SOCIAL),
+    AI(R.drawable.ic_star_filled, R.string.ai_title, NavGroup.SYSTEM),
     PERFORMANCE(R.drawable.ic_speed, R.string.nav_performance, NavGroup.SYSTEM),
     SETTINGS(R.drawable.ic_settings_filled, R.string.nav_settings, NavGroup.SYSTEM);
 }
@@ -180,6 +181,7 @@ fun navDestinationOf(key: TitledNavKey?): NavDestination? = when (key) {
     is NormalNavKey.WorldManager -> NavDestination.WORLDS
     is NormalNavKey.ServerHub -> NavDestination.SERVERS
     is NormalNavKey.AccountManager -> NavDestination.ACCOUNTS
+    is NormalNavKey.AiChat -> NavDestination.AI
     is NormalNavKey.PerformanceCenter -> NavDestination.PERFORMANCE
     is NormalNavKey.Multiplayer -> NavDestination.LAN
     is NestedNavKey.Settings -> NavDestination.SETTINGS
@@ -204,6 +206,7 @@ fun ScreenBackStackViewModel.navigateToDestination(destination: NavDestination) 
         NavDestination.WORLDS -> mainScreen.clearWith(NormalNavKey.WorldManager)
         NavDestination.SERVERS -> mainScreen.clearWith(NormalNavKey.ServerHub)
         NavDestination.ACCOUNTS -> mainScreen.clearWith(NormalNavKey.AccountManager())
+        NavDestination.AI -> mainScreen.clearWith(NormalNavKey.AiChat)
         NavDestination.PERFORMANCE -> mainScreen.clearWith(NormalNavKey.PerformanceCenter)
         NavDestination.GAME_DOWNLOAD -> navigateToDownload(downloadGameScreen)
         NavDestination.SEARCH_ID -> navigateToDownload(NormalNavKey.SearchId)

@@ -622,6 +622,9 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel
                     )
                 }
+                entry<NormalNavKey.AiChat> {
+                    com.movtery.zalithlauncher.ai.AiChatScreen()
+                }
                 entry<NormalNavKey.ServerHub> {
                     ServerHubScreen(
                         backStackViewModel = screenBackStackModel,
