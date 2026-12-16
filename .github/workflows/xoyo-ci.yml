@@ -189,6 +189,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 experiments/log-scanner/run.py | tee "$RUNNER_TEMP/log-benchmark.txt"
+          while IFS= read -r line; do
+            case "$line" in
+              PASS:*|Kotlin:*|Rust:*|Rust/Kotlin*)
+                echo "::notice title=Log benchmark::$line"
+                ;;
+            esac
+          done < "$RUNNER_TEMP/log-benchmark.txt"
           {
             echo '## Thử nghiệm bộ quét log (chỉ trên máy chủ)'
             echo '```text'
