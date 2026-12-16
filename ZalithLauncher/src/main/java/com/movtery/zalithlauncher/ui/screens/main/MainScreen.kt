@@ -249,6 +249,7 @@ fun MainScreen(
                         },
                         toMainScreen = toMainScreen,
                         toSettingsScreen = { onNavigate(NavDestination.SETTINGS) },
+                        toAiScreen = { onNavigate(NavDestination.AI) },
                         openFileManager = openFileManager,
                         changeExpandedState = {
                             changeTasksExpandedState()
@@ -318,6 +319,7 @@ private fun <E: TitledNavKey> TopBar(
     onScreenBack: () -> Unit,
     toMainScreen: () -> Unit,
     toSettingsScreen: () -> Unit,
+    toAiScreen: () -> Unit,
     openFileManager: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
@@ -475,6 +477,10 @@ private fun <E: TitledNavKey> TopBar(
                         painter = painterResource(R.drawable.ic_folder_filled),
                         contentDescription = null
                     )
+                }
+
+                IconButton(onClick = toAiScreen) {
+                    Icon(painter = painterResource(R.drawable.ic_ai_bot), contentDescription = stringResource(R.string.ai_title))
                 }
 
                 TopBarRailItem(

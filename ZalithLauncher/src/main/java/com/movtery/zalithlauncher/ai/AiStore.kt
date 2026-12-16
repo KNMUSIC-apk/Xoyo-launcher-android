@@ -16,6 +16,9 @@ enum class AiProvider { GEMINI, OPENROUTER }
 /** Keys are encrypted using a non-exportable Android Keystore key; ciphertext is excluded from backup. */
 class AiStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("xoyo_ai_secrets", Context.MODE_PRIVATE)
+    var chatConsent: Boolean
+        get() = prefs.getBoolean("chat_consent_openrouter", false)
+        set(value) { prefs.edit().putBoolean("chat_consent_openrouter", value).apply() }
     var provider: AiProvider
         get() = runCatching { AiProvider.valueOf(prefs.getString("provider", "GEMINI")!!) }.getOrDefault(AiProvider.GEMINI)
         set(value) { prefs.edit().putString("provider", value.name).apply() }

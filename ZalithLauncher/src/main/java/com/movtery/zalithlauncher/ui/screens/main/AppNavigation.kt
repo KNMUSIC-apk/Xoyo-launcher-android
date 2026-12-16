@@ -157,7 +157,7 @@ private val ContentGroupDestinations = setOf(
 
 /** Lọc bớt các mục trùng với nhóm Tải về khỏi nhóm Nội dung */
 private fun NavDestination.isVisibleIn(group: NavGroup): Boolean =
-    group != NavGroup.CONTENT || this in ContentGroupDestinations
+    this != NavDestination.AI && (group != NavGroup.CONTENT || this in ContentGroupDestinations)
 
 /** Các mục hiện trực tiếp trên thanh dưới khi màn hình hẹp. Phần còn lại nằm trong "Thêm". */
 val CompactPrimaryDestinations = listOf(

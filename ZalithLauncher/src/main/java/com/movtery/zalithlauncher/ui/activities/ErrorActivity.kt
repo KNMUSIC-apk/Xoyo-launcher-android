@@ -176,6 +176,9 @@ class ErrorActivity : BaseAppCompatActivity() {
                             text = errorMessage.messageBody,
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        if (logExists) {
+                            com.movtery.zalithlauncher.crashlogs.diagnostics.CrashDiagnosticsPanel(logFile)
+                        }
                     }
                 }
             }
