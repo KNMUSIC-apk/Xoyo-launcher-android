@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      benchmark_only:
+        description: "Chỉ chạy thử nghiệm bộ quét log, không build APK"
+        type: boolean
+        default: false
       publish:
         description: "Đăng APK debug lên GitHub Release (pre-release)"
         type: boolean
@@ -20,6 +24,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.benchmark_only }}
     name: Build và kiểm thử
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -159,6 +164,37 @@ jobs:
           path: ZalithLauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+  log-benchmark:
+    name: Thử nghiệm bộ quét log
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.benchmark_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cài Kotlin compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/kotlin.zip" https://github.com/JetBrains/kotlin/releases/download/v2.2.21/kotlin-compiler-2.2.21.zip
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+      - name: So sánh kết quả và đo thời gian
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/log-scanner/run.py | tee "$RUNNER_TEMP/log-benchmark.txt"
+          {
+            echo '## Thử nghiệm bộ quét log (chỉ trên máy chủ)'
+            echo '```text'
+            cat "$RUNNER_TEMP/log-benchmark.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # Chỉ chạy khi gọi thủ công và chọn publish=true. Đăng APK để tải trực tiếp, không cần zip.
   publish:
