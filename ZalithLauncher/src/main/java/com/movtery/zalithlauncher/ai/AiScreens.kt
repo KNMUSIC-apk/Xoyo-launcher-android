@@ -1,6 +1,12 @@
 /* XOYO Launcher, GPL-3.0-or-later; see NOTICE.md. */
 package com.movtery.zalithlauncher.ai
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -15,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.BuildKeys
+import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -28,11 +36,27 @@ private val panel = Color(0xFF1A0E22)
 private val ink = Color(0xFFEFEFEF)
 private const val MODEL = "openrouter/auto"
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> if (baseContext === this) null else baseContext.findActivity()
+    else -> null
+}
+
 @Composable
 fun AiChatScreen() {
     val context = LocalContext.current
     val store = remember(context) { AiStore(context) }
     val scope = rememberCoroutineScope()
+    val activity = remember(context) { context.findActivity() }
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    DisposableEffect(activity) {
+        val previousOrientation = activity?.requestedOrientation
+        onDispose { if (activity != null && previousOrientation != null) activity.requestedOrientation = previousOrientation }
+    }
+    val versions by VersionsManager.versions.collectAsState()
+    val currentVersion by VersionsManager.currentVersion.collectAsState()
+    val refreshing by VersionsManager.isRefreshing.collectAsState()
+    var contextPreview by remember { mutableStateOf<String?>(null) }
     val messages = remember { mutableStateListOf<AiMessage>() }
     var draft by remember { mutableStateOf("") }
     var consentDialog by remember { mutableStateOf(false) }
@@ -70,6 +94,11 @@ fun AiChatScreen() {
                     Text("✦  XOYO AI", color = ink, style = MaterialTheme.typography.titleLarge)
                     Text("Trợ lý Minecraft · OpenRouter", color = ink.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall)
                 }
+                IconButton(onClick = {
+                    activity?.requestedOrientation = if (portrait) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }, enabled = activity != null) {
+                    Icon(painterResource(R.drawable.ic_mobile_rotate_filled), contentDescription = if (portrait) "Xoay ngang" else "Xoay dọc", tint = ink)
+                }
             }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -92,7 +121,13 @@ fun AiChatScreen() {
                         enabled = !busy, maxLines = 4, textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink), cursorBrush = SolidColor(ink))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("✦  Trợ lý", color = ink.copy(alpha = .6f), style = MaterialTheme.typography.labelSmall)
+                    TextButton(enabled = !busy, onClick = {
+                        contextPreview = AiVersionContext.format(
+                            currentVersion?.getVersionName(),
+                            versions.map { AiVersionEntry(it.getVersionName(), it.getVersionInfo()?.getInfoString()) },
+                            refreshing
+                        )
+                    }) { Text("+ Phiên bản") }
                     if (busy) TextButton(onClick = { job?.cancel() }) { Text("Dừng") }
                     else FilledIconButton(onClick = { send() }, enabled = draft.isNotBlank()) {
                         Icon(painterResource(R.drawable.ic_arrow_upward), contentDescription = "Gửi")
@@ -102,8 +137,22 @@ fun AiChatScreen() {
             Text("Chat gửi tới OpenRouter · Hội thoại chỉ lưu tạm.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
         }
     }
+    contextPreview?.let { preview ->
+        AlertDialog(onDismissRequest = { contextPreview = null }, title = { Text("Thêm thông tin phiên bản?") },
+            text = { Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                Text("Thông tin dưới đây sẽ được thêm vào tin nhắn để bạn kiểm tra, sửa hoặc xóa trước khi gửi tới OpenRouter. Tên phiên bản có thể chứa thông tin cá nhân.")
+                Spacer(Modifier.height(12.dp))
+                Text(preview)
+            } },
+            confirmButton = { TextButton(onClick = {
+                val next = listOf(draft.trimEnd(), preview).filter { it.isNotBlank() }.joinToString("\n\n")
+                if (next.length <= 8000) { draft = next; error = "" } else error = "Không thể thêm: tin nhắn vượt 8.000 ký tự."
+                contextPreview = null
+            }) { Text("Thêm vào tin nhắn") } },
+            dismissButton = { TextButton(onClick = { contextPreview = null }) { Text("Hủy") } })
+    }
     if (consentDialog) AlertDialog(onDismissRequest = { consentDialog = false }, title = { Text("Cho phép chat qua OpenRouter?") },
-        text = { Text("Các tin nhắn bạn gửi và lịch sử phiên chat sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher không tự gửi dữ liệu game. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
+        text = { Text("Các tin nhắn bạn gửi và lịch sử phiên chat sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher chỉ gửi dữ liệu game khi bạn tự thêm vào tin nhắn. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
         confirmButton = { TextButton(onClick = { store.chatConsent = true; consentDialog = false; send() }) { Text("Đồng ý") } },
         dismissButton = { TextButton(onClick = { consentDialog = false }) { Text("Hủy") } })
 }
