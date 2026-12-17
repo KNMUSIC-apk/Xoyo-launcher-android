@@ -105,7 +105,6 @@ import com.movtery.zalithlauncher.game.input.CharacterSenderStrategy
 import com.movtery.zalithlauncher.game.input.LWJGLCharSender
 import com.movtery.zalithlauncher.game.launch.GameLauncher
 import com.movtery.zalithlauncher.game.playhistory.PlayHistory
-import com.movtery.zalithlauncher.game.launch.safety.GameProcessGuard
 import com.movtery.zalithlauncher.game.record.ScreenRecordController
 import com.movtery.zalithlauncher.game.record.ScreenRecordService
 import androidx.activity.result.contract.ActivityResultContracts
@@ -654,9 +653,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             val (session, logFile) = withContext(Dispatchers.IO) {
                 val bundle = intent.extras ?: throw IllegalStateException("Unknown VM launch state!")
                 vmInitializationMutex.withLock {
-                    // Hold the shared game/mod lock until this process exits, including activity recreation.
-                    // An in-progress mod commit can finish before a JVM session starts.
-                    GameProcessGuard.awaitLease(applicationContext.filesDir)
                     // 以下顺序存在依赖，不能并行或提前发布 Session
                     // 加载渲染器
                     Renderers.init()
