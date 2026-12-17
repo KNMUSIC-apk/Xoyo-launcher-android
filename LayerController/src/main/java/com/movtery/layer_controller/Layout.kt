@@ -355,30 +355,25 @@ private fun ControlsRendererLayer(
 /**
  * 收集所有可见控件层中的可触控控件
  */
-private fun collectVisibleWidgets(
+internal fun collectVisibleWidgets(
     layers: List<ObservableControlLayer>,
     hideLayerWhen: HideLayerWhen,
     isCursorGrabbing: Boolean,
 ): List<ObservableWidget> {
-    return layers
-        .filter { layer ->
-            checkLayerVisibility(
-                layer = layer,
-                hideLayerWhen = hideLayerWhen,
-                isCursorGrabbing = isCursorGrabbing,
-                visibilityType = layer.visibilityType,
-            )
+    // Recompute for each pointer: a preceding touch can change layer visibility.
+    // Keep the existing layer order and reverse each layer's buttons for hit testing.
+    val result = ArrayList<ObservableWidget>()
+    for (layer in layers) {
+        if (!checkLayerVisibility(layer, hideLayerWhen, isCursorGrabbing, layer.visibilityType)) continue
+        val buttons = layer.normalButtons.value
+        for (index in buttons.indices.reversed()) {
+            val widget = buttons[index]
+            if (widget.canTouch() && checkVisibility(isCursorGrabbing, widget.onCheckVisibilityType())) {
+                result.add(widget)
+            }
         }
-        .flatMap { layer ->
-            //反转，从顶到底
-            layer.normalButtons.value.reversed()
-        }
-        .filter { widget ->
-            widget.canTouch() && checkVisibility(
-                isCursorGrabbing = isCursorGrabbing,
-                visibilityType = widget.onCheckVisibilityType()
-            )
-        }
+    }
+    return result
 }
 
 private fun checkLayerVisibility(
