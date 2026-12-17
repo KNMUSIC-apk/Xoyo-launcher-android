@@ -124,13 +124,7 @@ fun ResultListLayout(
     modifier: Modifier = Modifier,
     classes: PlatformClasses,
     searchState: SearchAddonState,
-    controllerHeight: Dp = 54.dp,
-    controllerMinScale: Float = 0.9f,
-    controllerMinAlpha: Float = 0.8f,
     onReload: () -> Unit = {},
-    onPreviousPage: (pageNumber: Int) -> Unit,
-    onNextPage: (pageNumber: Int, isLastPage: Boolean) -> Unit,
-    onNavigatePage: (Int) -> Unit,
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> },
     installedInfo: ((Platform, projectId: String) -> InstalledMod?)? = null,
     installingKey: String? = null,
@@ -164,26 +158,11 @@ fun ResultListLayout(
                 val page = searchState.page
 
                 val listState = rememberLazyListState()
-                val maxCollapsePx = with(LocalDensity.current) { controllerHeight.toPx() }
-
-                //计算缩放比例，滑动偏移限制在0 ~ maxCollapsePx之间
-                val fraction by remember {
-                    derivedStateOf {
-                        val index = listState.firstVisibleItemIndex
-                        val offset = listState.firstVisibleItemScrollOffset.toFloat()
-
-                        when {
-                            index > 0 -> 1f
-                            else -> (offset.coerceIn(0f, maxCollapsePx) / maxCollapsePx)
-                        }
-                    }
-                }
-
                 Box(modifier = Modifier.fillMaxSize()) {
                     ResultList(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 60.dp, bottom = 6.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
                         classes = classes,
                         data = page.data,
                         swapToDownload = swapToDownload,
@@ -205,35 +184,7 @@ fun ResultListLayout(
                         )
                     }
 
-                    val targetScale = 1f - (1f - controllerMinScale) * fraction
-                    val animatedScale by animateFloatAsState(targetScale)
-                    val targetAlpha = 1f - (1f - controllerMinAlpha) * fraction
-                    val animatedAlpha by animateFloatAsState(targetAlpha)
 
-                    Row(
-                        modifier = Modifier
-                            .height(controllerHeight)
-                            .align(Alignment.TopEnd)
-                            .padding(top = 12.dp, end = 6.dp)
-                            .graphicsLayer {
-                                alpha = animatedAlpha
-                                scaleX = animatedScale
-                                scaleY = animatedScale
-                                transformOrigin = TransformOrigin(1f, 0f)
-                            }
-                    ) {
-                        PageController(
-                            modifier = Modifier.padding(end = 6.dp),
-                            page = page,
-                            onPreviousPage = {
-                                onPreviousPage(page.pageNumber)
-                            },
-                            onNextPage = {
-                                onNextPage(page.pageNumber, page.isLastPage)
-                            },
-                            onNavigatePage = onNavigatePage,
-                        )
-                    }
                 }
             }
             is SearchAddonState.Error -> {
@@ -255,144 +206,6 @@ fun ResultListLayout(
                         onClick = onReload
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PageController(
-    modifier: Modifier = Modifier,
-    page: AddonPage,
-    shape: Shape = MaterialTheme.shapes.large,
-    influencedByBackground: Boolean = true,
-    color: Color = cardColor(influencedByBackground),
-    contentColor: Color = onCardColor(),
-    blur: Int = LauncherSettings.backgroundBlur.state,
-    onPreviousPage: () -> Unit,
-    onNextPage: () -> Unit,
-    onNavigatePage: (Int) -> Unit
-) {
-    var editPageNumber by remember {
-        mutableStateOf(false)
-    }
-
-    @Composable
-    fun PageNumber(modifier: Modifier = Modifier) {
-        Box(
-            modifier = modifier,
-            contentAlignment = Alignment.CenterStart
-        ) {
-            AnimatedVisibility(
-                visible = editPageNumber,
-                enter = expandHorizontally() + fadeIn(),
-                exit = shrinkHorizontally() + fadeOut(),
-            ) {
-                var number by remember { mutableIntStateOf(page.pageNumber) }
-                var numberText by remember { mutableStateOf("${page.pageNumber}") }
-                //编辑页码
-                SmallOutlinedEditField(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 2.dp)
-                        .padding(start = 2.dp, end = 8.dp)
-                        .width(72.dp),
-                    value = numberText,
-                    onValueChange = onValueChange@ { value ->
-                        if (page.totalPage <= 0) return@onValueChange
-                        val number0 = if (value.isEmptyOrBlank()) {
-                            1 //为了编辑体验，留空时视为1
-                        } else {
-                            value.toIntOrNull() ?: return@onValueChange
-                        }
-                        number = number0.coerceIn(1, page.totalPage)
-                        numberText = if (value.isEmptyOrBlank()) value else number.toString()
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (number != page.pageNumber) {
-                                onNavigatePage(number)
-                            }
-                            editPageNumber = false
-                        }
-                    ),
-                    singleLine = true
-                )
-            }
-
-            //页码
-            AnimatedVisibility(
-                visible = !editPageNumber,
-                enter = expandHorizontally() + fadeIn(),
-                exit = shrinkHorizontally() + fadeOut(),
-            ) {
-                Text(
-                    modifier = Modifier.padding(start = 16.dp),
-                    text = "${page.pageNumber} ",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = shape,
-        color = color,
-        contentColor = contentColor
-    ) {
-        Row(
-            modifier = Modifier
-                .backgroundGlass(blur, color, influencedByBackground)
-                .padding(all = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier
-                    .clickable(enabled = !editPageNumber && page.totalPage > 0) {
-                        editPageNumber = true
-                    },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                PageNumber(
-                    modifier = Modifier.fillMaxHeight()
-                )
-
-                Text(
-                    modifier = Modifier.padding(end = 16.dp),
-                    text = "/ ${page.totalPage}",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-
-            IconButton(
-                enabled = page.pageNumber > 1, //不是第一页
-                onClick = {
-                    onPreviousPage()
-                    editPageNumber = false
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_left_rounded),
-                    contentDescription = stringResource(R.string.download_addon_result_previous_page)
-                )
-            }
-
-            IconButton(
-                enabled = !page.isLastPage, //不是最后一页
-                onClick = {
-                    onNextPage()
-                    editPageNumber = false
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_right_rounded),
-                    contentDescription = stringResource(R.string.download_addon_result_next_page)
-                )
             }
         }
     }

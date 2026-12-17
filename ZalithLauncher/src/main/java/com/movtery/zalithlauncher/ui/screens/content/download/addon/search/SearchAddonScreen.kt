@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,9 +50,6 @@ import com.movtery.zalithlauncher.game.download.addon.platform.PlatformFilterCod
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformSearchFilter
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformSearchResult
 import com.movtery.zalithlauncher.game.download.addon.platform.getVersions
-import com.movtery.zalithlauncher.game.download.addon.platform.navigatePage
-import com.movtery.zalithlauncher.game.download.addon.platform.nextPage
-import com.movtery.zalithlauncher.game.download.addon.platform.previousPage
 import com.movtery.zalithlauncher.game.download.addon.platform.searchAddons
 import com.movtery.zalithlauncher.game.download.addon.utils.searchMcMods
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
@@ -69,6 +65,8 @@ import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.AddonPage
+import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.resourcePageOffset
+import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ResourcePagination
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ResultListLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchAddonState
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchFilter
@@ -98,7 +96,7 @@ private class SearchScreenViewModel(
     private val platformClasses: PlatformClasses
 ): ViewModel() {
     var searchResult by mutableStateOf<SearchAddonState>(SearchAddonState.Searching)
-    val pages = mutableStateListOf<AddonPage?>()
+    val pages = mutableStateMapOf<Int, AddonPage>()
 
     var searchPlatform by mutableStateOf(initialPlatform)
     var searchFilter by mutableStateOf(PlatformSearchFilter())
@@ -187,16 +185,7 @@ private class SearchScreenViewModel(
         result.getAddonPage(platformClasses).also { page ->
             Logger.info(TAG, "Searched page info: {pageNumber: ${page.pageNumber}, pageIndex: ${page.pageIndex}, totalPage: ${page.totalPage}, isLastPage: ${page.isLastPage}}")
 
-            val targetIndex = page.pageNumber - 1
-
-            if (pages.size > targetIndex) {
-                pages[targetIndex] = page //替换已有页
-            } else {
-                while (pages.size < targetIndex) {
-                    pages += null
-                }
-                pages += page
-            }
+            if (page.pageNumber > 0) pages[page.pageNumber] = page
 
             searchResult = SearchAddonState.Success(page)
         }
@@ -392,6 +381,21 @@ fun SearchAddonScreen(
         }
     }
 
+    fun goToPage(number: Int) {
+        val page = (viewModel.searchResult as? SearchAddonState.Success)?.page ?: return
+        if (number < 1 || (page.totalPage > 0 && number > page.totalPage) ||
+            (number > page.pageNumber && page.isLastPage) || number == page.pageNumber) return
+        val index = resourcePageOffset(number, viewModel.searchFilter.limit) ?: return
+        val cached = viewModel.pages[number]
+        if (cached != null) {
+            viewModel.searchFilter = viewModel.searchFilter.copy(index = cached.pageIndex)
+            viewModel.searchResult = SearchAddonState.Success(cached)
+        } else {
+            viewModel.searchFilter = viewModel.searchFilter.copy(index = index)
+            viewModel.search()
+        }
+    }
+
     BaseScreen(
         levels1 = listOf(
             Pair(NestedNavKey.Download::class.java, mainScreenKey)
@@ -453,7 +457,11 @@ fun SearchAddonScreen(
                             viewModel.searchFilter.copy(modloader = it)
                         )
                     },
-                    extraFilter = extraFilter
+                    extraFilter = extraFilter,
+                    pagination = { compact ->
+                        val page = (viewModel.searchResult as? SearchAddonState.Success)?.page
+                        if (page != null) ResourcePagination(page = page, compact = compact, onNavigate = ::goToPage)
+                    }
                 )
 
                 val resultCtx = rememberAnimatedContext(isVisible = isVisible)
@@ -495,52 +503,7 @@ fun SearchAddonScreen(
                         selectedAddons.clear()
                         installAddons(targets, platformClasses)
                     },
-                    onClearSelection = { selectedAddons.clear() },
-                    onPreviousPage = { pageNumber ->
-                        previousPage(
-                            pageNumber = pageNumber,
-                            pages = viewModel.pages,
-                            index = viewModel.searchFilter.index,
-                            limit = viewModel.searchFilter.limit,
-                            onSuccess = { previousPage ->
-                                viewModel.searchResult = SearchAddonState.Success(previousPage)
-                            },
-                            onSearch = { newIndex ->
-                                viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
-                                viewModel.search() //搜索上一页
-                            }
-                        )
-                    },
-                    onNextPage = { pageNumber, isLastPage ->
-                        nextPage(
-                            pageNumber = pageNumber,
-                            isLastPage = isLastPage,
-                            pages = viewModel.pages,
-                            index = viewModel.searchFilter.index,
-                            limit = viewModel.searchFilter.limit,
-                            onSuccess = { nextPage ->
-                                viewModel.searchResult = SearchAddonState.Success(nextPage)
-                            },
-                            onSearch = { newIndex ->
-                                viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
-                                viewModel.search() //搜索下一页
-                            }
-                        )
-                    },
-                    onNavigatePage = { pageNumber ->
-                        navigatePage(
-                            pageNumber = pageNumber,
-                            pages = viewModel.pages,
-                            limit = viewModel.searchFilter.limit,
-                            onSuccess = { nextPage ->
-                                viewModel.searchResult = SearchAddonState.Success(nextPage)
-                            },
-                            onSearch = { newIndex ->
-                                viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
-                                viewModel.search() //搜索目标页
-                            }
-                        )
-                    }
+                    onClearSelection = { selectedAddons.clear() }
                 )
             }
         }

@@ -3418,4 +3418,7 @@
     <string name="control_editor_quick_wrap">Size follows content. Use the full editor to change it.</string>
     <string name="control_editor_quick_mapping">Key mapping</string>
     <string name="control_editor_quick_full_editor">Open full editor</string>
+    <string name="resource_pagination_jump">Go to page</string>
+    <string name="resource_pagination_range">Page from 1 to %1$d</string>
+    <string name="resource_pagination_go">Go</string>
 </resources>

@@ -1894,4 +1894,7 @@
     <string name="control_editor_quick_wrap">Kích thước theo nội dung. Mở trình sửa đầy đủ để thay đổi.</string>
     <string name="control_editor_quick_mapping">Gán phím</string>
     <string name="control_editor_quick_full_editor">Mở trình sửa đầy đủ</string>
+    <string name="resource_pagination_jump">Đến trang</string>
+    <string name="resource_pagination_range">Trang từ 1 đến %1$d</string>
+    <string name="resource_pagination_go">Đi đến</string>
 </resources>

@@ -28,6 +28,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -151,7 +152,8 @@ fun SearchFilter(
     modloaders: List<PlatformDisplayLabel> = emptyList(),
     modloader: PlatformDisplayLabel? = null,
     onModLoaderChange: (PlatformDisplayLabel?) -> Unit = {},
-    extraFilter: (@Composable () -> Unit)? = null
+    extraFilter: (@Composable () -> Unit)? = null,
+    pagination: (@Composable (Boolean) -> Unit)? = null
 ) {
     val categoryLabels = categories.map { stringResource(it.getDisplayName()) }
     val autoLabel = stringResource(R.string.download_addon_filter_auto)
@@ -162,26 +164,27 @@ fun SearchFilter(
             .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(SearchFilterGap)
     ) {
-        //Nguồn tài nguyên và ô tìm kiếm nằm cùng một hàng
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (enablePlatform) {
-                PlatformSourceTabs(
-                    searchPlatform = searchPlatform,
-                    onPlatformChange = onPlatformChange
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 780.dp
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (enablePlatform) {
+                        PlatformSourceTabs(searchPlatform = searchPlatform, onPlatformChange = onPlatformChange)
+                    }
+                    SearchNameField(
+                        modifier = Modifier.weight(1f), value = searchName,
+                        onValueChange = onSearchNameChange, onSearch = onSearch, suggestions = searchedMcMods
+                    )
+                    if (!compact) pagination?.invoke(false)
+                }
+                if (compact && pagination != null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { pagination(true) }
+                }
             }
-
-            SearchNameField(
-                modifier = Modifier.weight(1f),
-                value = searchName,
-                onValueChange = onSearchNameChange,
-                onSearch = onSearch,
-                suggestions = searchedMcMods
-            )
         }
 
         //Các viên lọc, tự cuộn ngang khi không đủ chỗ
@@ -231,6 +234,7 @@ fun SearchFilter(
             ) { dismiss ->
                 DropdownMenuItem(
                     text = { Text(autoLabel) },
+                    trailingIcon = { if (gameVersion.isBlank()) SelectedFilterCheck() },
                     onClick = {
                         onGameVersionChange("")
                         onSearch()
@@ -240,6 +244,7 @@ fun SearchFilter(
                 searchedVersions.forEach { version ->
                     DropdownMenuItem(
                         text = { Text(version) },
+                        trailingIcon = { if (version == gameVersion) SelectedFilterCheck() },
                         onClick = {
                             onGameVersionChange(version)
                             onSearch()
@@ -257,6 +262,7 @@ fun SearchFilter(
                 ) { dismiss ->
                     DropdownMenuItem(
                         text = { Text(autoLabel) },
+                        trailingIcon = { if (modloader == null) SelectedFilterCheck() },
                         onClick = {
                             onModLoaderChange(null)
                             dismiss()
@@ -265,6 +271,7 @@ fun SearchFilter(
                     modloaders.forEach { item ->
                         DropdownMenuItem(
                             text = { Text(item.getDisplayName()) },
+                            trailingIcon = { if (item == modloader) SelectedFilterCheck() },
                             onClick = {
                                 onModLoaderChange(item)
                                 dismiss()
@@ -281,6 +288,7 @@ fun SearchFilter(
                 PlatformSortField.entries.forEach { field ->
                     DropdownMenuItem(
                         text = { Text(stringResource(field.getDisplayName())) },
+                        trailingIcon = { if (field == sortField) SelectedFilterCheck() },
                         onClick = {
                             if (field != sortField) onSortFieldChange(field)
                             dismiss()
@@ -413,7 +421,8 @@ private fun SearchNameField(
             expanded = showSuggestions,
             onDismissRequest = {
                 focusManager.clearFocus(false)
-            }
+            },
+            modifier = Modifier.heightIn(max = 280.dp)
         ) {
             suggestions.forEach { item ->
                 DropdownMenuItem(
@@ -506,7 +515,7 @@ private fun FilterPill(
 
     Box(modifier = modifier) {
         Surface(
-            shape = CircleShape,
+            shape = RoundedCornerShape(10.dp),
             color = if (highlight) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
             } else {
@@ -543,7 +552,10 @@ private fun FilterPill(
 
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.widthIn(min = 160.dp, max = 280.dp).heightIn(max = 280.dp),
+            shape = RoundedCornerShape(12.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             menuContent { expanded = false }
         }
@@ -551,6 +563,11 @@ private fun FilterPill(
 }
 
 
+
+@Composable
+private fun SelectedFilterCheck() {
+    Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
+}
 
 enum class FilterSelectionMode {
     /**
@@ -629,6 +646,7 @@ private fun <E> SuggestionsText(
             onDismissRequest = {
                 focusManager.clearFocus(false)
             },
+            modifier = Modifier.heightIn(max = 280.dp),
             shape = RoundedCornerShape(
                 topStart = 0.dp, topEnd = 0.dp,
                 bottomStart = 16.0.dp, bottomEnd = 16.0.dp,
