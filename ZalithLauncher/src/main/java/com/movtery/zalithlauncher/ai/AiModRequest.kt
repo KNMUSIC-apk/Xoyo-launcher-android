@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.ai.actions.LocalModPreflight
 import com.movtery.zalithlauncher.ai.actions.ModDependencyPlanner
 import com.movtery.zalithlauncher.ai.actions.ModrinthPlanCandidate
 import com.movtery.zalithlauncher.ai.actions.ModrinthPlanning
@@ -17,6 +18,11 @@ import com.movtery.zalithlauncher.ai.actions.ModrinthSearchHit
 import com.movtery.zalithlauncher.game.version.installed.Version
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /** The paths stay on device and are used only to detect a changed target. */
 internal data class AiModTarget(val versionName: String, val versionPath: String, val gameDir: String, val game: String, val loader: String) {
@@ -51,6 +57,7 @@ internal fun AiModRequestDialog(
     var hits by remember { mutableStateOf<List<ModrinthSearchHit>>(emptyList()) }
     var preview by remember { mutableStateOf<Pair<ModrinthSearchHit, ModrinthPlanCandidate>?>(null) }
     var plan by remember { mutableStateOf<List<ModrinthPlanCandidate>>(emptyList()) }
+    var localCheck by remember { mutableStateOf<LocalModPreflight.Result?>(null) }
     val changed = currentTarget != target
 
     suspend fun prepare(hit: ModrinthSearchHit) {
@@ -59,8 +66,13 @@ internal fun AiModRequestDialog(
         val resolved = ModDependencyPlanner.resolve(candidate,
             { ModrinthPlanningCatalog.inspect(it, target.game, target.loader) },
             { ModrinthPlanningCatalog.inspectVersion(it, target.game, target.loader) })
+        val local = withContext(Dispatchers.IO) {
+            val context = currentCoroutineContext()
+            LocalModPreflight.inspect(File(target.gameDir), resolved) { context.ensureActive() }
+        }
         preview = hit to candidate
         plan = resolved
+        localCheck = local
         step = ModLookupStep.PREVIEW
     }
 
@@ -103,7 +115,15 @@ internal fun AiModRequestDialog(
                         Text("${hit.title} · ${hit.author}\nPhiên bản đích: ${target.versionName}\nMinecraft ${target.game} · ${target.loader}\nBản mod: ${candidate.versionName} (${candidate.versionId})\nFile: ${candidate.fileName}\nDung lượng: ${candidate.size} byte\nSHA-512: ${candidate.sha512}")
                         Text("Dự kiến: ${plan.size} mod (gồm phụ thuộc bắt buộc):")
                         plan.forEach { item -> Text("${item.fileName} · ${item.versionName} · ${item.size} byte", style = MaterialTheme.typography.bodySmall) }
-                        Text("Đây mới là kế hoạch metadata: chưa kiểm tra mod đã cài hay xung đột trên máy, chưa tải hoặc cài đặt.")
+                        localCheck?.let { local ->
+                            if (!local.modsDirectoryExists) Text("Chưa có thư mục mods; sẽ không tạo khi chỉ xem kế hoạch.")
+                            local.items.forEach { entry ->
+                                if (entry.matches.isNotEmpty()) Text("File trùng nội dung ${entry.name}: ${entry.matches.joinToString()}")
+                                if (entry.filenameConflicts.isNotEmpty()) Text("Trùng tên nhưng khác nội dung ${entry.name}: ${entry.filenameConflicts.joinToString()}", color = MaterialTheme.colorScheme.error)
+                            }
+                            if (local.unchecked.isNotEmpty()) Text("Không thể kiểm tra: ${local.unchecked.joinToString()}", color = MaterialTheme.colorScheme.error)
+                        }
+                        Text("Chỉ so sánh file và tên; chưa xác định mọi mod trùng hoặc xung đột. Chưa tải hoặc cài đặt.")
                     }
                 }
                 if (changed) Text("Phiên bản đích đã thay đổi. Đóng và gửi lại yêu cầu.", color = MaterialTheme.colorScheme.error)
