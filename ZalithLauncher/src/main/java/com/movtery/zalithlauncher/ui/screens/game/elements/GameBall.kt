@@ -171,7 +171,7 @@ private fun GameBallContent(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (fps != null) FpsItem(fps, fpsDisplayMode, fpsHistory(), fpsMax(), fpsMin())
+                        if (fps != null) FpsItem(fps, fpsDisplayMode, fpsHistory, fpsMax, fpsMin)
                         if (showCpuItem) CpuItem(metrics)
                         if (showGpuItem) GpuItem(metrics)
                         if (showRam) RamItem(metrics)
@@ -182,7 +182,7 @@ private fun GameBallContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (fps != null) FpsItem(fps, fpsDisplayMode, fpsHistory(), fpsMax(), fpsMin())
+                        if (fps != null) FpsItem(fps, fpsDisplayMode, fpsHistory, fpsMax, fpsMin)
                         if (showCpuItem) CpuItem(metrics)
                         if (showGpuItem) GpuItem(metrics)
                         if (showRam) RamItem(metrics)
@@ -197,9 +197,9 @@ private fun GameBallContent(
 private fun FpsItem(
     fps: Int,
     fpsDisplayMode: FpsDisplayMode,
-    history: List<Int>,
-    fpsMaxValue: Int,
-    fpsMinValue: Int,
+    history: () -> List<Int>,
+    fpsMaxValue: () -> Int,
+    fpsMinValue: () -> Int,
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -215,9 +215,9 @@ private fun FpsItem(
         if (fpsDisplayMode == FpsDisplayMode.CHART) {
             FpsChart(
                 modifier = Modifier.width(120.dp).height(36.dp),
-                history = history,
-                fpsMax = fpsMaxValue,
-                fpsMin = fpsMinValue
+                history = history(),
+                fpsMax = fpsMaxValue(),
+                fpsMin = fpsMinValue()
             )
         }
     }

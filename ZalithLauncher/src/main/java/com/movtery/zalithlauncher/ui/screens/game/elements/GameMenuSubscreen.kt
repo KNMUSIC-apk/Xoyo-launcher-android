@@ -125,7 +125,7 @@ fun GameMenuSubscreen(
     onEditLayout: () -> Unit,
     onShowToast: (AndroidStringText, Int) -> Unit,
     onToggleRecording: () -> Unit,
-    stutterCount: Int
+    stutterCount: () -> Int
 ) {
     DualMenuSubscreen(
         state = state,
@@ -223,7 +223,7 @@ private fun GameActionContent(
     onRefreshWindowSize: () -> Unit,
     onShowToast: (AndroidStringText, Int) -> Unit,
     onToggleRecording: () -> Unit,
-    stutterCount: Int,
+    stutterCount: () -> Int,
     modifier: Modifier = Modifier,
     color: Color = cardColor(false),
     contentColor: Color = onCardColor(),
@@ -390,7 +390,7 @@ private fun GameActionContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp),
-                    text = stringResource(R.string.game_menu_option_stutter_count, stutterCount),
+                    text = stringResource(R.string.game_menu_option_stutter_count, stutterCount()),
                     style = MaterialTheme.typography.labelMedium,
                     color = contentColor
                 )

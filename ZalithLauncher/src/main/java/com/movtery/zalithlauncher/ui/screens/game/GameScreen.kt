@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerId
@@ -816,7 +817,7 @@ fun GameScreen(
             onToggleRecording = {
                 eventViewModel.sendEvent(EventViewModel.Event.Game.ToggleScreenRecording)
             },
-            stutterCount = viewModel.stutterCount,
+            stutterCount = { viewModel.stutterCount },
             onShowToast = { text, duration ->
                 eventViewModel.sendToast(text, duration)
             }
@@ -902,9 +903,11 @@ fun GameScreen(
     }
 
     //XOYO: FPS tụt đột ngột nhiều lần thì gợi ý cách tối ưu
-    LaunchedEffect(viewModel.stutterCount) {
-        if (viewModel.stutterCount == STUTTER_SUGGEST_THRESHOLD) {
-            eventViewModel.sendToast(androidText(R.string.game_stutter_suggest), Toast.LENGTH_LONG)
+    LaunchedEffect(viewModel, eventViewModel) {
+        snapshotFlow { viewModel.stutterCount }.collect { count ->
+            if (count == STUTTER_SUGGEST_THRESHOLD) {
+                eventViewModel.sendToast(androidText(R.string.game_stutter_suggest), Toast.LENGTH_LONG)
+            }
         }
     }
 
