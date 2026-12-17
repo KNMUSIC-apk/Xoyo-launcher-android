@@ -115,7 +115,12 @@ class GameLaunchFlow(scope: CoroutineScope) {
             return
         }
 
-        val account = AccountsManager.currentAccountFlow.value ?: return
+        val account = com.movtery.zalithlauncher.game.account.VersionAccountStore.resolve(version) ?: run {
+            onError(ErrorViewModel.ThrowableMessage(
+                androidText(R.string.version_account_title), androidText(R.string.version_account_missing)
+            ))
+            return
+        }
         var errorReported = false
         val handleError: (ErrorViewModel.ThrowableMessage) -> Unit = { message ->
             if (!errorReported) {

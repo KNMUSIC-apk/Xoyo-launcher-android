@@ -137,6 +137,7 @@ sealed interface LaunchGameOperation {
     data class InvalidVersionName(val th: InvalidFilenameException) : LaunchGameOperation
     /** 没有可用账号 */
     data object NoAccount : LaunchGameOperation
+    data object MissingVersionAccount : LaunchGameOperation
 
     /** 渲染器可配置，但需要用到文件管理权限 */
     data class RendererNoStoragePermission(
@@ -225,6 +226,14 @@ fun LaunchGameOperation(
                 }
             )
         }
+        is LaunchGameOperation.MissingVersionAccount -> {
+            SimpleAlertDialog(
+                title = stringResource(R.string.version_account_title),
+                text = stringResource(R.string.version_account_missing),
+                confirmText = stringResource(R.string.generic_confirm),
+                onDismiss = { launchGameViewModel.updateOperation(LaunchGameOperation.None) }
+            )
+        }
         is LaunchGameOperation.NoAccount -> {
             LaunchedEffect(Unit) {
                 eventViewModel.sendToast(androidText(R.string.game_launch_no_account))
@@ -304,8 +313,8 @@ fun LaunchGameOperation(
 
                 val quickPlay = operation.quickPlay
 
-                AccountsManager.currentAccountFlow.value ?: run {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.NoAccount)
+                com.movtery.zalithlauncher.game.account.VersionAccountStore.resolve(version) ?: run {
+                    launchGameViewModel.updateOperation(if (com.movtery.zalithlauncher.game.account.VersionAccountStore.get(version) != null) LaunchGameOperation.MissingVersionAccount else LaunchGameOperation.NoAccount)
                     return@LaunchedEffect
                 }
 

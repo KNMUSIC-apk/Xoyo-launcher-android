@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
@@ -20,6 +20,10 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.rotate
+import com.movtery.zalithlauncher.game.account.VersionAccountStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -716,14 +720,13 @@ private fun VersionRow(
                 )
             }
         }
-        if (selected) {
-            IconButton(onClick = onSettings) {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    painter = painterResource(R.drawable.ic_settings_filled),
-                    contentDescription = stringResource(R.string.versions_manage_settings),
-                )
-            }
+        VersionAccountSelector(version)
+        IconButton(onClick = onSettings) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_settings_filled),
+                contentDescription = stringResource(R.string.versions_manage_settings),
+            )
         }
         val launchText = stringResource(R.string.main_launch_game)
         Button(
@@ -739,6 +742,48 @@ private fun VersionRow(
             if (!layout.sideBySide) {
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(text = launchText, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun VersionAccountSelector(version: Version) {
+    val accounts by AccountsManager.accountsFlow.collectAsStateWithLifecycle()
+    var expanded by remember(version) { mutableStateOf(false) }
+    var selectedId by remember(version) { mutableStateOf(VersionAccountStore.get(version)) }
+    val context = LocalContext.current
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded && MotionPrefs.spec.loops) 12f else 0f,
+        label = "version-account-icon"
+    )
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_circle_user_round),
+                contentDescription = stringResource(R.string.version_account_title),
+                modifier = Modifier.size(22.dp).rotate(rotation),
+                tint = if (selectedId != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            fun select(id: String?) {
+                if (VersionAccountStore.set(version, id)) selectedId = id
+                else Toast.makeText(context, R.string.version_account_save_failed, Toast.LENGTH_LONG).show()
+                expanded = false
+            }
+            DropdownMenuItem(
+                text = { Text((if (selectedId == null) "✓  " else "") + stringResource(R.string.version_account_global)) },
+                onClick = { select(null) }
+            )
+            if (selectedId != null && accounts.none { it.uniqueUUID == selectedId }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.version_account_missing)) }, onClick = {}, enabled = false)
+            }
+            accounts.forEach { account ->
+                DropdownMenuItem(
+                    text = { Text((if (selectedId == account.uniqueUUID) "✓  " else "") + account.username) },
+                    onClick = { select(account.uniqueUUID) }
+                )
             }
         }
     }

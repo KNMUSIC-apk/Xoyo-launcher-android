@@ -470,6 +470,10 @@ private fun <E: TitledNavKey> TopBar(
                     }
                 }
 
+                IconButton(onClick = toAiScreen) {
+                    Icon(painter = painterResource(R.drawable.ic_ai_bot), contentDescription = stringResource(R.string.ai_title))
+                }
+
                 IconButton(
                     onClick = openFileManager
                 ) {
@@ -477,10 +481,6 @@ private fun <E: TitledNavKey> TopBar(
                         painter = painterResource(R.drawable.ic_folder_filled),
                         contentDescription = null
                     )
-                }
-
-                IconButton(onClick = toAiScreen) {
-                    Icon(painter = painterResource(R.drawable.ic_ai_bot), contentDescription = stringResource(R.string.ai_title))
                 }
 
                 TopBarRailItem(

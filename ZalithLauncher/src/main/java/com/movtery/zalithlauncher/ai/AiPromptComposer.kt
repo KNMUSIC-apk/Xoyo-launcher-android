@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -60,6 +62,14 @@ fun AiPromptComposer(
         )
         alpha
     } else if (busy) 0.6f else if (focused) 0.45f else 0.12f
+    val beamPosition = if (loops && (focused || busy)) {
+        val transition = rememberInfiniteTransition(label = "handoff-beam")
+        val position by transition.animateFloat(
+            initialValue = -0.25f, targetValue = 1.25f,
+            animationSpec = infiniteRepeatable(tween(4200), RepeatMode.Reverse), label = "beam-position"
+        )
+        position
+    } else 0.5f
     val inputDescription = stringResource(R.string.ai_message_input)
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -76,6 +86,17 @@ fun AiPromptComposer(
                 .background(ComposerSurface)
                 .border(1.dp, if (focused) ComposerAccent.copy(alpha = 0.55f) else ComposerText.copy(alpha = 0.13f), RoundedCornerShape(30.dp))
         ) {
+            Canvas(Modifier.matchParentSize()) {
+                val x = size.width * beamPosition
+                val strength = if (busy) 0.30f else if (focused) 0.22f else 0.10f
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(ComposerAccent.copy(alpha = strength), Color(0xFF7650BD).copy(alpha = strength * 0.45f), Color.Transparent),
+                        center = Offset(x, size.height * 1.35f),
+                        radius = size.width * 0.65f
+                    )
+                )
+            }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

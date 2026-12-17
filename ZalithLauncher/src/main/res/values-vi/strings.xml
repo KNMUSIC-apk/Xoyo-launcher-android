@@ -1867,4 +1867,8 @@
     <string name="ai_sodium">Sodium</string>
     <string name="ai_stop">Dừng yêu cầu</string>
     <string name="ai_send">Gửi tin nhắn</string>
+    <string name="version_account_title">Tài khoản phiên bản</string>
+    <string name="version_account_global">Dùng tài khoản chung</string>
+    <string name="version_account_missing">Tài khoản đã chọn cho phiên bản này không còn tồn tại. Hãy chọn tài khoản khác hoặc dùng tài khoản chung.</string>
+    <string name="version_account_save_failed">Không thể lưu tài khoản cho phiên bản.</string>
 </resources>
