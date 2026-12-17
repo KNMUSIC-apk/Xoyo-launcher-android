@@ -427,13 +427,16 @@ fun ControlEditorLayer(
                     var barSize by remember { mutableStateOf(IntSize.Zero) }
 
                     val centerX = (drawTL.x + drawBR.x) / 2
-                    val targetY = drawBR.y + with(density) { 8.dp.toPx() }
+                    // Original Zalith action row prefers above; move below near the top edge.
+                    val gap = with(density) { 8.dp.toPx() }
+                    val above = drawTL.y - barSize.height - gap
+                    val targetY = if (above >= 0f) above else drawBR.y + gap
 
                     //居中显示，但不能超出屏幕左右边界
                     val xPos = (centerX - barSize.width / 2)
                         .coerceIn(0f, maxOf(0f, screenSize.width.toFloat() - barSize.width))
                     val yPos = targetY
-                        .coerceAtMost(maxOf(0f, screenSize.height.toFloat() - barSize.height))
+                        .coerceIn(0f, maxOf(0f, screenSize.height.toFloat() - barSize.height))
 
                     Row(
                         modifier = Modifier

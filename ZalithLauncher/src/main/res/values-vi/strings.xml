@@ -1885,4 +1885,13 @@
     <string name="version_account_next">Tài khoản tiếp theo</string>
     <string name="version_account_counter">%1$d / %2$d</string>
     <string name="version_account_use">Dùng tài khoản này</string>
+    <string name="control_editor_quick_name">Tên</string>
+    <string name="control_editor_quick_size">Kích thước</string>
+    <string name="control_editor_quick_width">Rộng</string>
+    <string name="control_editor_quick_height">Cao</string>
+    <string name="control_editor_quick_dp">Đơn vị: dp</string>
+    <string name="control_editor_quick_percent">Đơn vị: phần trăm theo kích thước tham chiếu</string>
+    <string name="control_editor_quick_wrap">Kích thước theo nội dung. Mở trình sửa đầy đủ để thay đổi.</string>
+    <string name="control_editor_quick_mapping">Gán phím</string>
+    <string name="control_editor_quick_full_editor">Mở trình sửa đầy đủ</string>
 </resources>
