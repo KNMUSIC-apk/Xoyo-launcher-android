@@ -21,3 +21,9 @@
 4. Cài: chỉ tải sau duyệt, giới hạn dung lượng, kiểm tra URL/redirect, checksum và metadata; không overwrite file có sẵn; staging và commit an toàn. Gỡ: backup có kiểm tra trước khi chuyển, không xóa dữ liệu; restore yêu cầu xác nhận mới và không overwrite thay đổi mới.
 5. Khóa liên tiến trình, phòng symlink/traversal, crash/power loss/TOCTOU, cancellation, hết dung lượng, tệp thay đổi đồng thời và nhật ký kết quả. Kiểm thử đơn vị/integration với filesystem giả và Android thực tế cho cả từ chối, sửa kế hoạch, replay, restore, shared game directory và game đang chạy.
 6. Chỉ tuyên bố hỗ trợ sau khi chạy các bài kiểm thử, thử thiết bị và chứng minh không gây mất dữ liệu. Không hiển thị nút cài/gỡ giả trước khi executor an toàn được kết nối.
+
+## Bước tra cứu Modrinth mở rộng
+
+Màn AI có nút **Tìm mod** do người dùng chủ động thực hiện. Tên tìm kiếm được gửi tới API Modrinth chính thức; khi người dùng chọn kết quả, Minecraft và loader được gửi để tra metadata. Kết quả hiển thị project, version, file, kích thước, SHA-512 và các dependency được khai báo. Bộ lọc từ chối ID không hợp lệ, file không an toàn, thiếu hash, file quá lớn, bản không ổn định hoặc không khớp loader/game. Điều này không chứng minh mod tương thích với tập mod đã cài, và metadata không phải bằng chứng file an toàn.
+
+Đây vẫn **chưa phải AI tool hoặc trình cài**. Các phụ thuộc chưa được resolve đệ quy, chưa phát hiện xung đột, chưa tải, chưa ghi file hay kết nối ApprovalGate. Chưa triển khai rollback/audit, khóa phối hợp process game, hoặc xử lý thư mục dùng chung; những yêu cầu ở trên vẫn chặn việc bật cài thật. Không đưa URL hoặc đường dẫn do model cung cấp vào executor.

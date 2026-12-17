@@ -48,6 +48,7 @@ fun AiPromptComposer(
     sodiumLoading: Boolean,
     onAddVersion: () -> Unit,
     onSodium: () -> Unit,
+    onFindMod: () -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier
@@ -76,6 +77,9 @@ fun AiPromptComposer(
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(enabled = !busy, onClick = onAddVersion, contentPadding = PaddingValues(horizontal = 12.dp)) {
                 Text(stringResource(R.string.ai_add_version), style = MaterialTheme.typography.labelMedium)
+            }
+            TextButton(enabled = !busy && !sodiumLoading, onClick = onFindMod, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                Text(stringResource(R.string.ai_find_mod), style = MaterialTheme.typography.labelMedium)
             }
             TextButton(enabled = !busy && !sodiumLoading, onClick = onSodium, contentPadding = PaddingValues(horizontal = 12.dp)) {
                 Text(stringResource(if (sodiumLoading) R.string.ai_sodium_loading else R.string.ai_sodium), style = MaterialTheme.typography.labelMedium)

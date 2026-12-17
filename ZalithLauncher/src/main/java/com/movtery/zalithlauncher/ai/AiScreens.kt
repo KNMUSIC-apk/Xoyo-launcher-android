@@ -60,6 +60,7 @@ fun AiChatScreen() {
     var sodiumRequest by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var sodiumResult by remember { mutableStateOf<Pair<Triple<String, String, String>, SodiumCandidate>?>(null) }
     var sodiumLoading by remember { mutableStateOf(false) }
+    var showModFinder by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<AiMessage>() }
     var draft by remember { mutableStateOf("") }
     var consentDialog by remember { mutableStateOf(false) }
@@ -129,6 +130,7 @@ fun AiChatScreen() {
                         refreshing
                     )
                 },
+                onFindMod = { showModFinder = true },
                 onSodium = {
                     val version = currentVersion
                     val info = version?.getVersionInfo()
@@ -149,6 +151,7 @@ fun AiChatScreen() {
             Text("Chat gửi tới OpenRouter · Hội thoại chỉ lưu tạm.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
         }
     }
+    if (showModFinder) ModFinderDialog(currentVersion, refreshing) { showModFinder = false }
     contextPreview?.let { preview ->
         AlertDialog(onDismissRequest = { contextPreview = null }, title = { Text("Thêm thông tin phiên bản?") },
             text = { Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {

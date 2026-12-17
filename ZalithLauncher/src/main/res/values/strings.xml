@@ -3395,4 +3395,5 @@
     <string name="version_account_global">Use global account</string>
     <string name="version_account_missing">The account selected for this version no longer exists. Choose another account or use the global account.</string>
     <string name="version_account_save_failed">Could not save the version account.</string>
+    <string name="ai_find_mod">Find mod</string>
 </resources>
