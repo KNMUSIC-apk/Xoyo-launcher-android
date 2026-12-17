@@ -27,3 +27,9 @@
 Đã có phần tra cứu metadata Modrinth, nhưng nút **Tìm mod** trong màn AI đã được bỏ theo yêu cầu; hiện không có lối truy cập tính năng đó từ chat. Tên tìm kiếm được gửi tới API Modrinth chính thức; khi người dùng chọn kết quả, Minecraft và loader được gửi để tra metadata. Kết quả hiển thị project, version, file, kích thước, SHA-512 và các dependency được khai báo. Bộ lọc từ chối ID không hợp lệ, file không an toàn, thiếu hash, file quá lớn, bản không ổn định hoặc không khớp loader/game. Điều này không chứng minh mod tương thích với tập mod đã cài, và metadata không phải bằng chứng file an toàn.
 
 Đây vẫn **chưa phải AI tool hoặc trình cài**. Các phụ thuộc chưa được resolve đệ quy, chưa phát hiện xung đột, chưa tải, chưa ghi file hay kết nối ApprovalGate. Chưa triển khai rollback/audit, khóa phối hợp process game, hoặc xử lý thư mục dùng chung; những yêu cầu ở trên vẫn chặn việc bật cài thật. Không đưa URL hoặc đường dẫn do model cung cấp vào executor.
+
+## Yêu cầu bằng chat (bước chưa có executor)
+
+Chat hiện định tuyến cục bộ một số câu trực tiếp như `cài mod Sodium` sang hộp xác nhận tra cứu; không cần nút tìm mod. Khi người dùng đồng ý, chỉ truy vấn Modrinth chính thức; người dùng chọn một kết quả để xem metadata theo Minecraft/loader của phiên bản đã chụp. Đường dẫn và tài khoản không gửi ra mạng. Nếu phiên bản đích thay đổi, hộp thoại yêu cầu gửi lại. Đây là parser quy tắc giới hạn, không phải tool-calling của model và không hỗ trợ mọi cách diễn đạt.
+
+Không có tải hay cài thật: dependencies chưa được giải, chưa có hợp đồng khóa liên tiến trình với `:game`, chưa có executor staging/checksum/commit/rollback/audit. Chưa nối ApprovalGate. Các nút của luồng này chỉ xác nhận tra cứu và luôn nói rõ chưa cài; không được diễn giải chúng thành đồng ý sửa game. Cần hoàn thiện và kiểm thử các cổng ở trên trước khi bật ghi file.
