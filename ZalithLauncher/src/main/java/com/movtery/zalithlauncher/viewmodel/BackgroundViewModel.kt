@@ -41,6 +41,7 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
+import com.movtery.zalithlauncher.utils.image.isGifFile
 import com.movtery.zalithlauncher.utils.image.isImageFile
 import com.movtery.zalithlauncher.utils.video.isVideoFile
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,9 @@ class BackgroundViewModel: ViewModel() {
      * 背景文件是一个图片
      */
     var isImage by mutableStateOf(false)
+        private set
+
+    var isStaticImage by mutableStateOf(false)
         private set
 
     var refreshTrigger by mutableStateOf(false)
@@ -134,14 +138,15 @@ class BackgroundViewModel: ViewModel() {
     }
 
     private suspend fun updateState() {
-        val (isImage0, isVideo0) = withContext(Dispatchers.IO) {
+        val (isImage0, isVideo0, isStatic0) = withContext(Dispatchers.IO) {
             val isImage = backgroundFile.isImageFile()
             //如果文件是图片，则不检查是否为视频
             val isVideo = if (!isImage) backgroundFile.isVideoFile() else false
-            isImage to isVideo
+            Triple(isImage, isVideo, isImage && !backgroundFile.isGifFile())
         }
         //更新状态
         withContext(Dispatchers.Main) {
+            isStaticImage = isStatic0
             isImage = isImage0
             isVideo = isVideo0
             isValid = backgroundFile.exists() && (isImage0 || isVideo0)

@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
@@ -75,14 +76,15 @@ fun Modifier.liquidGlass(
             LauncherSettings.backgroundBlur.state > 0 &&
             LauncherSettings.launcherBackgroundOpacity.state < 100
 
+    val lensActive = RefractionBackdrop.available(LocalView.current) && !blurActive
     val base = if (tint.alpha > 0f) tint else MaterialTheme.colorScheme.surfaceBright
     val wallpaperFill = LauncherSettings.launcherBackgroundOpacity.state / 100f
     val fillAlpha = (if (hasWallpaper) wallpaperFill else GlassFillWithoutWallpaper) *
             (if (enabled) 1f else 0.6f)
     // Giữ nguyên độ trong suốt sẵn có của màu gốc (ví dụ màu nút tắt đã mờ sẵn).
-    val color = base.copy(alpha = base.alpha * fillAlpha)
+    val color = base.copy(alpha = base.alpha * fillAlpha * if (lensActive) 0.65f else 1f)
 
-    val clipped = clip(shape)
+    val clipped = clip(shape).then(if (lensActive) Modifier.refractionLens(shape) else Modifier)
     val filled = if (blurActive) {
         clipped.backgroundGlass(blur = LauncherSettings.backgroundBlur.state, color = color)
     } else {

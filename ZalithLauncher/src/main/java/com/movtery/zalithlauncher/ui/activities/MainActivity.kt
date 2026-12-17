@@ -56,6 +56,7 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.notification.NotificationManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.components.refractionSource
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseAppCompatActivity
@@ -304,7 +305,9 @@ class MainActivity : BaseAppCompatActivity() {
                     nextTip = { NextTipLabel(it) }
                 ) {
                     Background(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().refractionSource(
+                            LauncherSettings.launcherLiquidGlass.state && backgroundViewModel.isValid && backgroundViewModel.isStaticImage
+                        ),
                         viewModel = backgroundViewModel
                     )
 

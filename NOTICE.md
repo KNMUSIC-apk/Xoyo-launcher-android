@@ -110,3 +110,7 @@ Các thư viện và thành phần native đi kèm (thư mục `libs/`, `ZalithL
 - Biểu tượng ZalithLauncher 2 trong phần lời cảm ơn lấy từ `ZalithLauncher/src/main/res/drawable/img_launcher.png` của dự án upstream GPL-3.0: https://github.com/ZalithLauncher/ZalithLauncher2.
 - Biểu tượng Ely.by chuyển sang vector Android từ `common/components/Qr/resources/logo.svg` của https://github.com/elyby/accounts (Apache-2.0); đường dẫn đã được chuyển đổi định dạng, không đổi ý nghĩa. Tên và biểu tượng Ely.by thuộc chủ sở hữu tương ứng.
 - Biểu tượng Microsoft dùng bốn ô màu nhận diện Microsoft; Microsoft là nhãn hiệu của chủ sở hữu tương ứng.
+
+### Cryogenic Launcher liquid glass
+
+`RefractionGlass.kt` adapts the lens shader and backdrop approach from [Cryogenic Launcher](https://github.com/RussoViller/Cryogenic-Launcher), commit `c6f95e0ea689194e95ebbf14835f6b763630548a`, GPL-3.0. XOYO changes the capture lifecycle, limits the effect to static wallpapers in the same window, and supplies fallbacks. See the repository license.
