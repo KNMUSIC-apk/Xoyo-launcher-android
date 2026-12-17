@@ -55,6 +55,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -750,42 +752,67 @@ private fun VersionRow(
 @Composable
 private fun VersionAccountSelector(version: Version) {
     val accounts by AccountsManager.accountsFlow.collectAsStateWithLifecycle()
+    val global by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     var expanded by remember(version) { mutableStateOf(false) }
     var selectedId by remember(version) { mutableStateOf(VersionAccountStore.get(version)) }
+    val chosen = accounts.find { it.uniqueUUID == selectedId }
+    val rotation by animateFloatAsState(targetValue = if (expanded && MotionPrefs.spec.loops) 12f else 0f, label = "version-account-icon")
     val context = LocalContext.current
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded && MotionPrefs.spec.loops) 12f else 0f,
-        label = "version-account-icon"
-    )
-    Box {
+    fun select(id: String?) {
+        if (VersionAccountStore.set(version, id)) { selectedId = id; expanded = false }
+        else Toast.makeText(context, R.string.version_account_save_failed, Toast.LENGTH_LONG).show()
+    }
+    if (selectedId == null) {
         IconButton(onClick = { expanded = true }) {
-            Icon(
-                painter = painterResource(R.drawable.ic_circle_user_round),
-                contentDescription = stringResource(R.string.version_account_title),
-                modifier = Modifier.size(22.dp).rotate(rotation),
-                tint = if (selectedId != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
+            Icon(painterResource(R.drawable.ic_circle_user_round),
+                contentDescription = stringResource(R.string.version_account_title), modifier = Modifier.size(22.dp).rotate(rotation))
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            fun select(id: String?) {
-                if (VersionAccountStore.set(version, id)) selectedId = id
-                else Toast.makeText(context, R.string.version_account_save_failed, Toast.LENGTH_LONG).show()
-                expanded = false
-            }
-            DropdownMenuItem(
-                text = { Text((if (selectedId == null) "✓  " else "") + stringResource(R.string.version_account_global)) },
-                onClick = { select(null) }
-            )
-            if (selectedId != null && accounts.none { it.uniqueUUID == selectedId }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.version_account_missing)) }, onClick = {}, enabled = false)
-            }
-            accounts.forEach { account ->
-                DropdownMenuItem(
-                    text = { Text((if (selectedId == account.uniqueUUID) "✓  " else "") + account.username) },
-                    onClick = { select(account.uniqueUUID) }
-                )
-            }
+    } else {
+        Row(
+            modifier = Modifier.widthIn(max = 130.dp).clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
+                .clickable { expanded = true }.padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (chosen != null) PlayerFace(account = chosen, avatarSize = 24.dp)
+            else Icon(painterResource(R.drawable.ic_circle_user_round), null, Modifier.size(24.dp))
+            Text(chosen?.username ?: stringResource(R.string.version_account_unavailable),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
         }
+    }
+    if (expanded) AlertDialog(
+        onDismissRequest = { expanded = false },
+        title = { Text(stringResource(R.string.version_account_title)) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(version.getVersionName(), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.version_account_explanation), style = MaterialTheme.typography.bodySmall)
+                VersionAccountOption(global, stringResource(R.string.version_account_global), selectedId == null) { select(null) }
+                if (selectedId != null && chosen == null) Text(stringResource(R.string.version_account_missing), color = MaterialTheme.colorScheme.error)
+                accounts.forEach { account ->
+                    VersionAccountOption(account, account.username, selectedId == account.uniqueUUID) { select(account.uniqueUUID) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.generic_cancel)) } }
+    )
+}
+
+@Composable
+private fun VersionAccountOption(account: Account?, title: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+        .clickable(onClick = onClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (account != null) PlayerFace(account = account, avatarSize = 36.dp)
+        else Icon(painterResource(R.drawable.ic_circle_user_round), null, Modifier.size(36.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (account != null && title != account.username) Text(account.username, style = MaterialTheme.typography.bodySmall)
+        }
+        if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
     }
 }
 

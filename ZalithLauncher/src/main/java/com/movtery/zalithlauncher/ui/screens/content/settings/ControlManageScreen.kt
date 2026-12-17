@@ -20,7 +20,14 @@ package com.movtery.zalithlauncher.ui.screens.content.settings
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.TransformOrigin
+import com.movtery.layer_controller.data.HideLayerWhen
+import com.movtery.zalithlauncher.ui.screens.main.control_editor.PreviewControlBox
+import com.movtery.zalithlauncher.ui.screens.main.control_editor.PreviewScenario
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +45,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -632,6 +640,7 @@ private fun ControlLayoutItem(
             onSelected()
         }
     ) {
+        Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -700,6 +709,22 @@ private fun ControlLayoutItem(
                     contentDescription = stringResource(R.string.generic_delete)
                 )
             }
+        }
+        if (data.isSupport) {
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                    .aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium).background(Color(0xFF100B16))
+            ) {
+                val scale = maxWidth / 640.dp
+                BoxWithConstraints(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(640.dp, 360.dp).graphicsLayer {
+                    scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f)
+                }) {
+                    PreviewControlBox(data.controlLayout, PreviewScenario.InGame, HideLayerWhen.None)
+                }
+                // A transparent overlay makes the thumbnail read-only and keeps row selection usable.
+                Box(Modifier.matchParentSize().clickable { if (!selected) onSelected() })
+            }
+        }
         }
     }
 }

@@ -1872,4 +1872,6 @@
     <string name="version_account_missing">Tài khoản đã chọn cho phiên bản này không còn tồn tại. Hãy chọn tài khoản khác hoặc dùng tài khoản chung.</string>
     <string name="version_account_save_failed">Không thể lưu tài khoản cho phiên bản.</string>
     <string name="ai_find_mod">Tìm mod</string>
+    <string name="version_account_unavailable">Tài khoản không tồn tại</string>
+    <string name="version_account_explanation">Chọn tài khoản cho phiên bản này hoặc dùng tài khoản chung.</string>
 </resources>

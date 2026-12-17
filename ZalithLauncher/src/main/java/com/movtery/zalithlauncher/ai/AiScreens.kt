@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.BuildKeys
+import com.movtery.zalithlauncher.ui.components.MarkdownView
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
 import com.movtery.zalithlauncher.ai.actions.SodiumCandidate
@@ -46,6 +47,11 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 fun AiChatScreen() {
     val context = LocalContext.current
     val store = remember(context) { AiStore(context) }
+    val history = remember(context) { AiHistory(context) }
+    var sessionId by remember { mutableStateOf(history.newId()) }
+    var historyOpen by remember { mutableStateOf(false) }
+    var savedChats by remember { mutableStateOf(history.load()) }
+    var deletingId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val activity = remember(context) { context.findActivity() }
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -84,7 +90,11 @@ fun AiChatScreen() {
         }
         draft = ""; error = ""; messages.add(AiMessage(true, request)); busy = true
         job = scope.launch {
-            try { messages.add(AiMessage(false, AiClient.reply(AiProvider.OPENROUTER, MODEL, apiKey, contextMessages))) }
+            try {
+                messages.add(AiMessage(false, AiClient.reply(AiProvider.OPENROUTER, MODEL, apiKey, contextMessages)))
+                if (!history.save(sessionId, messages.toList())) error = "Không thể lưu lịch sử trò chuyện này."
+                savedChats = history.load()
+            }
             catch (_: CancellationException) { messages.removeAt(messages.lastIndex); draft = request; error = "Đã dừng yêu cầu." }
             catch (_: Exception) { messages.removeAt(messages.lastIndex); draft = request; error = "Không nhận được phản hồi. Kiểm tra khóa, mạng và hạn mức OpenRouter." }
             finally { busy = false }
@@ -104,6 +114,10 @@ fun AiChatScreen() {
                     Icon(painterResource(R.drawable.ic_mobile_rotate_filled), contentDescription = if (portrait) "Xoay ngang" else "Xoay dọc", tint = ink)
                 }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { savedChats = history.load(); historyOpen = true }, enabled = !busy) { Text("Lịch sử") }
+                TextButton(onClick = { messages.clear(); sessionId = history.newId(); draft = ""; error = "" }, enabled = !busy) { Text("Chat mới") }
+            }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (messages.isEmpty()) {
@@ -113,7 +127,7 @@ fun AiChatScreen() {
                 }
                 messages.forEach { message ->
                     if (message.user) Box(Modifier.align(Alignment.End).widthIn(max = 540.dp).background(panel, RoundedCornerShape(18.dp)).padding(14.dp)) { Text(message.text, color = ink) }
-                    else { Text("✦  XOYO AI", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall); Text(message.text, color = ink, lineHeight = 22.sp) }
+                    else { Text("✦  XOYO AI", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall); MarkdownView(content = message.text) }
                 }
                 if (busy) Text("✦  Đang chờ phản hồi…", color = ink.copy(alpha = .65f))
                 if (error.isNotEmpty()) Text(error, color = Color(0xFFFFB4AB))
@@ -148,8 +162,38 @@ fun AiChatScreen() {
                 onSend = { send() },
                 onStop = { job?.cancel() }
             )
-            Text("Chat gửi tới OpenRouter · Hội thoại chỉ lưu tạm.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
+            Text("Chat gửi tới OpenRouter · Lịch sử lưu riêng trên thiết bị.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
         }
+    }
+    if (historyOpen) AlertDialog(
+        onDismissRequest = { historyOpen = false },
+        title = { Text("Lịch sử trò chuyện") },
+        text = { Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+            Text("Lưu tối đa 20 cuộc trò chuyện trên thiết bị, không mã hóa và không sao lưu. Tránh nhập thông tin nhạy cảm.", style = MaterialTheme.typography.bodySmall)
+            if (savedChats.isEmpty()) Text("Chưa có cuộc trò chuyện.")
+            savedChats.forEach { chat ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(modifier = Modifier.weight(1f), onClick = {
+                        messages.clear(); messages.addAll(chat.messages); sessionId = chat.id
+                        historyOpen = false; draft = ""; error = ""
+                    }) { Text(chat.title, maxLines = 2) }
+                    TextButton(onClick = { deletingId = chat.id }) { Text("Xóa") }
+                }
+            }
+        } },
+        confirmButton = { TextButton(onClick = { historyOpen = false }) { Text("Đóng") } }
+    )
+    deletingId?.let { id ->
+        AlertDialog(onDismissRequest = { deletingId = null }, title = { Text("Xóa cuộc trò chuyện?") },
+            text = { Text("Lịch sử trên thiết bị sẽ bị xóa; không thể hoàn tác.") },
+            confirmButton = { TextButton(onClick = {
+                if (history.delete(id)) {
+                    savedChats = history.load()
+                    if (sessionId == id) { messages.clear(); sessionId = history.newId() }
+                } else error = "Không thể xóa lịch sử."
+                deletingId = null
+            }) { Text("Xóa") } },
+            dismissButton = { TextButton(onClick = { deletingId = null }) { Text("Hủy") } })
     }
     if (showModFinder) ModFinderDialog(currentVersion, refreshing) { showModFinder = false }
     contextPreview?.let { preview ->
@@ -199,7 +243,7 @@ fun AiChatScreen() {
             confirmButton = { TextButton(onClick = { sodiumResult = null }) { Text("Đóng") } })
     }
     if (consentDialog) AlertDialog(onDismissRequest = { consentDialog = false }, title = { Text("Cho phép chat qua OpenRouter?") },
-        text = { Text("Các tin nhắn bạn gửi và lịch sử phiên chat sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher chỉ gửi dữ liệu game khi bạn tự thêm vào tin nhắn. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
+        text = { Text("Các tin nhắn bạn gửi và lịch sử của cuộc trò chuyện đang mở sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher chỉ gửi dữ liệu game khi bạn tự thêm vào tin nhắn. Lịch sử được lưu riêng trên thiết bị, không mã hóa; bạn có thể xóa trong mục Lịch sử. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
         confirmButton = { TextButton(onClick = { store.chatConsent = true; consentDialog = false; send() }) { Text("Đồng ý") } },
         dismissButton = { TextButton(onClick = { consentDialog = false }) { Text("Hủy") } })
 }
