@@ -3404,4 +3404,9 @@
     <string name="ai_history_empty">No conversations yet.</string>
     <string name="ai_history_privacy">Up to 20 chats stored locally, unencrypted and excluded from backup. Avoid sensitive information.</string>
     <string name="ai_delete_chat_named">Delete conversation %1$s</string>
+    <string name="version_account_current">Current choice</string>
+    <string name="version_account_previous">Previous account</string>
+    <string name="version_account_next">Next account</string>
+    <string name="version_account_counter">%1$d / %2$d</string>
+    <string name="version_account_use">Use this account</string>
 </resources>

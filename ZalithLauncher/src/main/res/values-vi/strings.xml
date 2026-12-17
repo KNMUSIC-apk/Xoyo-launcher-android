@@ -1880,4 +1880,9 @@
     <string name="ai_history_empty">Chưa có cuộc trò chuyện.</string>
     <string name="ai_history_privacy">Lưu tối đa 20 cuộc trò chuyện trên thiết bị, không mã hóa và không sao lưu. Tránh nhập thông tin nhạy cảm.</string>
     <string name="ai_delete_chat_named">Xóa cuộc trò chuyện %1$s</string>
+    <string name="version_account_current">Đang sử dụng</string>
+    <string name="version_account_previous">Tài khoản trước</string>
+    <string name="version_account_next">Tài khoản tiếp theo</string>
+    <string name="version_account_counter">%1$d / %2$d</string>
+    <string name="version_account_use">Dùng tài khoản này</string>
 </resources>

@@ -55,8 +55,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -759,6 +757,10 @@ private fun VersionAccountSelector(version: Version) {
     val rotation by animateFloatAsState(targetValue = if (expanded && MotionPrefs.spec.loops) 12f else 0f, label = "version-account-icon")
     val context = LocalContext.current
     fun select(id: String?) {
+        if (id != null && AccountsManager.accountsFlow.value.none { it.uniqueUUID == id }) {
+            Toast.makeText(context, R.string.version_account_missing, Toast.LENGTH_LONG).show()
+            return
+        }
         if (VersionAccountStore.set(version, id)) { selectedId = id; expanded = false }
         else Toast.makeText(context, R.string.version_account_save_failed, Toast.LENGTH_LONG).show()
     }
@@ -781,39 +783,14 @@ private fun VersionAccountSelector(version: Version) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
         }
     }
-    if (expanded) AlertDialog(
-        onDismissRequest = { expanded = false },
-        title = { Text(stringResource(R.string.version_account_title)) },
-        text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(version.getVersionName(), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(R.string.version_account_explanation), style = MaterialTheme.typography.bodySmall)
-                VersionAccountOption(global, stringResource(R.string.version_account_global), selectedId == null) { select(null) }
-                if (selectedId != null && chosen == null) Text(stringResource(R.string.version_account_missing), color = MaterialTheme.colorScheme.error)
-                accounts.forEach { account ->
-                    VersionAccountOption(account, account.username, selectedId == account.uniqueUUID) { select(account.uniqueUUID) }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.generic_cancel)) } }
+    if (expanded) VersionAccountCarousel(
+        versionName = version.getVersionName(),
+        selectedId = selectedId,
+        accounts = accounts,
+        global = global,
+        onDismiss = { expanded = false },
+        onConfirm = ::select,
     )
-}
-
-@Composable
-private fun VersionAccountOption(account: Account?, title: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-        .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-        .clickable(onClick = onClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (account != null) PlayerFace(account = account, avatarSize = 36.dp)
-        else Icon(painterResource(R.drawable.ic_circle_user_round), null, Modifier.size(36.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (account != null && title != account.username) Text(account.username, style = MaterialTheme.typography.bodySmall)
-        }
-        if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
-    }
 }
 
 @Composable
