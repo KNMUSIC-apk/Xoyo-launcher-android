@@ -6,6 +6,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
+import kotlinx.coroutines.ensureActive
 
 /**
  * One app-private lock for all game directories, including shared/custom directories.
@@ -47,6 +48,26 @@ internal object GameModLock {
         } catch (t: Throwable) {
             file.close()
             throw t
+        }
+    }
+}
+
+/** Retains the lease for the lifetime of the :game process, including activity recreation. */
+internal object GameProcessGuard {
+    private var lease: GameModLock.Lease? = null
+
+    /** Call off the main thread, before preparing a game/JVM session. */
+    suspend fun awaitLease(privateFilesDir: File) {
+        while (true) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val acquired = synchronized(this) {
+                if (lease != null) true else {
+                    lease = GameModLock.tryAcquire(privateFilesDir)
+                    lease != null
+                }
+            }
+            if (acquired) return
+            kotlinx.coroutines.delay(100)
         }
     }
 }
