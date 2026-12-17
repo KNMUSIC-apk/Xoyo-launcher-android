@@ -17,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,10 +44,6 @@ fun AiPromptComposer(
     value: String,
     onValueChange: (String) -> Unit,
     busy: Boolean,
-    sodiumLoading: Boolean,
-    onAddVersion: () -> Unit,
-    onSodium: () -> Unit,
-    onFindMod: () -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier
@@ -74,17 +69,6 @@ fun AiPromptComposer(
     val inputDescription = stringResource(R.string.ai_message_input)
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(enabled = !busy, onClick = onAddVersion, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                Text(stringResource(R.string.ai_add_version), style = MaterialTheme.typography.labelMedium)
-            }
-            TextButton(enabled = !busy && !sodiumLoading, onClick = onFindMod, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                Text(stringResource(R.string.ai_find_mod), style = MaterialTheme.typography.labelMedium)
-            }
-            TextButton(enabled = !busy && !sodiumLoading, onClick = onSodium, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                Text(stringResource(if (sodiumLoading) R.string.ai_sodium_loading else R.string.ai_sodium), style = MaterialTheme.typography.labelMedium)
-            }
-        }
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
                 .background(ComposerSurface)

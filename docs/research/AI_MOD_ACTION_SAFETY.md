@@ -24,6 +24,6 @@
 
 ## Bước tra cứu Modrinth mở rộng
 
-Màn AI có nút **Tìm mod** do người dùng chủ động thực hiện. Tên tìm kiếm được gửi tới API Modrinth chính thức; khi người dùng chọn kết quả, Minecraft và loader được gửi để tra metadata. Kết quả hiển thị project, version, file, kích thước, SHA-512 và các dependency được khai báo. Bộ lọc từ chối ID không hợp lệ, file không an toàn, thiếu hash, file quá lớn, bản không ổn định hoặc không khớp loader/game. Điều này không chứng minh mod tương thích với tập mod đã cài, và metadata không phải bằng chứng file an toàn.
+Đã có phần tra cứu metadata Modrinth, nhưng nút **Tìm mod** trong màn AI đã được bỏ theo yêu cầu; hiện không có lối truy cập tính năng đó từ chat. Tên tìm kiếm được gửi tới API Modrinth chính thức; khi người dùng chọn kết quả, Minecraft và loader được gửi để tra metadata. Kết quả hiển thị project, version, file, kích thước, SHA-512 và các dependency được khai báo. Bộ lọc từ chối ID không hợp lệ, file không an toàn, thiếu hash, file quá lớn, bản không ổn định hoặc không khớp loader/game. Điều này không chứng minh mod tương thích với tập mod đã cài, và metadata không phải bằng chứng file an toàn.
 
 Đây vẫn **chưa phải AI tool hoặc trình cài**. Các phụ thuộc chưa được resolve đệ quy, chưa phát hiện xung đột, chưa tải, chưa ghi file hay kết nối ApprovalGate. Chưa triển khai rollback/audit, khóa phối hợp process game, hoặc xử lý thư mục dùng chung; những yêu cầu ở trên vẫn chặn việc bật cài thật. Không đưa URL hoặc đường dẫn do model cung cấp vào executor.

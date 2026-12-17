@@ -21,14 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.ui.components.MarkdownView
-import com.movtery.zalithlauncher.game.version.installed.VersionsManager
-import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
-import com.movtery.zalithlauncher.ai.actions.SodiumCandidate
-import com.movtery.zalithlauncher.ai.actions.SodiumCatalog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -59,14 +54,6 @@ fun AiChatScreen() {
         val previousOrientation = activity?.requestedOrientation
         onDispose { if (activity != null && previousOrientation != null) activity.requestedOrientation = previousOrientation }
     }
-    val versions by VersionsManager.versions.collectAsState()
-    val currentVersion by VersionsManager.currentVersion.collectAsState()
-    val refreshing by VersionsManager.isRefreshing.collectAsState()
-    var contextPreview by remember { mutableStateOf<String?>(null) }
-    var sodiumRequest by remember { mutableStateOf<Triple<String, String, String>?>(null) }
-    var sodiumResult by remember { mutableStateOf<Pair<Triple<String, String, String>, SodiumCandidate>?>(null) }
-    var sodiumLoading by remember { mutableStateOf(false) }
-    var showModFinder by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<AiMessage>() }
     var draft by remember { mutableStateOf("") }
     var consentDialog by remember { mutableStateOf(false) }
@@ -136,29 +123,6 @@ fun AiChatScreen() {
                 value = draft,
                 onValueChange = { if (it.length <= 8000) draft = it },
                 busy = busy,
-                sodiumLoading = sodiumLoading,
-                onAddVersion = {
-                    contextPreview = AiVersionContext.format(
-                        currentVersion?.getVersionName(),
-                        versions.map { AiVersionEntry(it.getVersionName(), it.getVersionInfo()?.getInfoString()) },
-                        refreshing
-                    )
-                },
-                onFindMod = { showModFinder = true },
-                onSodium = {
-                    val version = currentVersion
-                    val info = version?.getVersionInfo()
-                    val loader = when (info?.primaryLoader?.loader) {
-                        ModLoader.FABRIC -> "fabric"
-                        ModLoader.NEOFORGE -> "neoforge"
-                        else -> null
-                    }
-                    if (refreshing || version == null || !version.isValid() || info == null || loader == null) {
-                        error = "Chọn phiên bản đã cài có Fabric hoặc NeoForge và chờ danh sách tải xong."
-                    } else {
-                        sodiumRequest = Triple(version.getVersionName(), info.minecraftVersion, loader)
-                    }
-                },
                 onSend = { send() },
                 onStop = { job?.cancel() }
             )
@@ -195,55 +159,8 @@ fun AiChatScreen() {
             }) { Text("Xóa") } },
             dismissButton = { TextButton(onClick = { deletingId = null }) { Text("Hủy") } })
     }
-    if (showModFinder) ModFinderDialog(currentVersion, refreshing) { showModFinder = false }
-    contextPreview?.let { preview ->
-        AlertDialog(onDismissRequest = { contextPreview = null }, title = { Text("Thêm thông tin phiên bản?") },
-            text = { Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                Text("Thông tin dưới đây sẽ được thêm vào tin nhắn để bạn kiểm tra, sửa hoặc xóa trước khi gửi tới OpenRouter. Tên phiên bản có thể chứa thông tin cá nhân.")
-                Spacer(Modifier.height(12.dp))
-                Text(preview)
-            } },
-            confirmButton = { TextButton(onClick = {
-                val next = listOf(draft.trimEnd(), preview).filter { it.isNotBlank() }.joinToString("\n\n")
-                if (next.length <= 8000) { draft = next; error = "" } else error = "Không thể thêm: tin nhắn vượt 8.000 ký tự."
-                contextPreview = null
-            }) { Text("Thêm vào tin nhắn") } },
-            dismissButton = { TextButton(onClick = { contextPreview = null }) { Text("Hủy") } })
-    }
-    sodiumRequest?.let { request ->
-        AlertDialog(onDismissRequest = { sodiumRequest = null }, title = { Text("Kiểm tra Sodium trên Modrinth?") },
-            text = { Text("Tra cứu thông tin công khai của Sodium cho Minecraft ${request.second} / ${request.third}. Yêu cầu sẽ được gửi đến Modrinth; chưa tải mod và không sửa file. Phiên bản launcher: ${request.first}.") },
-            confirmButton = { TextButton(onClick = {
-                sodiumRequest = null
-                sodiumLoading = true; error = ""
-                scope.launch {
-                    try {
-                        val result = SodiumCatalog.find(request.second, request.third)
-                        if (result == null) error = "Không tìm thấy bản Sodium ổn định phù hợp có đủ checksum trên Modrinth."
-                        else sodiumResult = request to result
-                    } catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { error = "Không thể đọc dữ liệu Modrinth. Kiểm tra mạng và thử lại." }
-                    finally { sodiumLoading = false }
-                }
-            }) { Text("Tra cứu") } },
-            dismissButton = { TextButton(onClick = { sodiumRequest = null }) { Text("Hủy") } })
-    }
-    sodiumResult?.let { (request, candidate) ->
-        val changed = currentVersion?.getVersionName() != request.first || refreshing ||
-            currentVersion?.getVersionInfo()?.minecraftVersion != request.second ||
-            currentVersion?.getVersionInfo()?.primaryLoader?.loader?.name?.lowercase() != request.third
-        AlertDialog(onDismissRequest = { sodiumResult = null }, title = { Text("Đề xuất Sodium · chỉ xem") },
-            text = { Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-                Text("Phiên bản: ${request.first}\nMinecraft ${request.second} · ${request.third}\nNguồn: Modrinth / Sodium\nBản mod: ${candidate.name} (${candidate.id})\nFile: ${candidate.fileName}\nDung lượng: ${candidate.fileSize} byte\nSHA-512: ${candidate.sha512}")
-                Spacer(Modifier.height(10.dp))
-                Text("Dependencies theo Modrinth: ${if (candidate.dependencies.isEmpty()) "không liệt kê" else candidate.dependencies.joinToString()}.")
-                Spacer(Modifier.height(10.dp))
-                Text(if (changed) "Phiên bản đang chọn đã thay đổi; hãy kiểm tra lại." else "Đây chỉ là metadata, chưa xác minh tương thích với mod khác. Chưa tải hoặc cài gì; chức năng cài an toàn đang phát triển.")
-            } },
-            confirmButton = { TextButton(onClick = { sodiumResult = null }) { Text("Đóng") } })
-    }
     if (consentDialog) AlertDialog(onDismissRequest = { consentDialog = false }, title = { Text("Cho phép chat qua OpenRouter?") },
-        text = { Text("Các tin nhắn bạn gửi và lịch sử của cuộc trò chuyện đang mở sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher chỉ gửi dữ liệu game khi bạn tự thêm vào tin nhắn. Lịch sử được lưu riêng trên thiết bị, không mã hóa; bạn có thể xóa trong mục Lịch sử. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
+        text = { Text("Các tin nhắn bạn gửi và lịch sử của cuộc trò chuyện đang mở sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher chỉ gửi thông tin game nếu bạn tự nhập vào tin nhắn. Lịch sử được lưu riêng trên thiết bị, không mã hóa; bạn có thể xóa trong mục Lịch sử. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
         confirmButton = { TextButton(onClick = { store.chatConsent = true; consentDialog = false; send() }) { Text("Đồng ý") } },
         dismissButton = { TextButton(onClick = { consentDialog = false }) { Text("Hủy") } })
 }
