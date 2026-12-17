@@ -15,7 +15,8 @@ data class ModrinthPlanCandidate(
     val fileName: String,
     val size: Long,
     val sha512: String,
-    val dependencies: List<ModrinthDependency>
+    val dependencies: List<ModrinthDependency>,
+    val downloadUrl: String = ""
 )
 
 object ModrinthPlanning {

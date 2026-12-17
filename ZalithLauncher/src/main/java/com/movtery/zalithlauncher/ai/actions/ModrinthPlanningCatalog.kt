@@ -51,7 +51,7 @@ object ModrinthPlanningCatalog {
         val file = v.files.getPrimary() ?: return null
         return ModrinthPlanCandidate(v.projectId, v.id, safe(v.versionNumber, 100), v.gameVersions.toList(), v.loaders.toList(),
             v.status, v.versionType == PlatformReleaseType.RELEASE, v.datePublished, file.fileName, file.size, file.hashes.sha512,
-            v.dependencies.map { ModrinthDependency(it.dependencyType.name, it.projectId?.let { s -> safe(s, 80) }, it.versionId?.let { s -> safe(s, 80) }, it.fileName?.let { s -> safe(s, 120) }) })
+            v.dependencies.map { ModrinthDependency(it.dependencyType.name, it.projectId?.let { s -> safe(s, 80) }, it.versionId?.let { s -> safe(s, 80) }, it.fileName?.let { s -> safe(s, 120) }) }, file.url)
     }
 
     private fun safe(text: String, limit: Int) = text.replace(Regex("[\\p{Cntrl}\\p{Zl}\\p{Zp}]"), " ").take(limit)
