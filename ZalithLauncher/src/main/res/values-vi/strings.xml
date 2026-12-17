@@ -1874,4 +1874,10 @@
     <string name="ai_find_mod">Tìm mod</string>
     <string name="version_account_unavailable">Tài khoản không tồn tại</string>
     <string name="version_account_explanation">Chọn tài khoản cho phiên bản này hoặc dùng tài khoản chung.</string>
+    <string name="ai_new_chat">Chat mới</string>
+    <string name="ai_history_title">Lịch sử trò chuyện</string>
+    <string name="ai_open_sidebar">Mở thanh bên trò chuyện</string>
+    <string name="ai_history_empty">Chưa có cuộc trò chuyện.</string>
+    <string name="ai_history_privacy">Lưu tối đa 20 cuộc trò chuyện trên thiết bị, không mã hóa và không sao lưu. Tránh nhập thông tin nhạy cảm.</string>
+    <string name="ai_delete_chat_named">Xóa cuộc trò chuyện %1$s</string>
 </resources>

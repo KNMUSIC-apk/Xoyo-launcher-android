@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.BuildKeys
@@ -44,7 +45,8 @@ fun AiChatScreen() {
     val store = remember(context) { AiStore(context) }
     val history = remember(context) { AiHistory(context) }
     var sessionId by remember { mutableStateOf(history.newId()) }
-    var historyOpen by remember { mutableStateOf(false) }
+    var historyExpanded by remember { mutableStateOf(true) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
     var savedChats by remember { mutableStateOf(history.load()) }
     var deletingId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -88,65 +90,71 @@ fun AiChatScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF06000A)).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).weight(1f)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("✦  XOYO AI", color = ink, style = MaterialTheme.typography.titleLarge)
-                    Text("Trợ lý Minecraft · OpenRouter", color = ink.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall)
-                }
-                IconButton(onClick = {
-                    activity?.requestedOrientation = if (portrait) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                }, enabled = activity != null) {
-                    Icon(painterResource(R.drawable.ic_mobile_rotate_filled), contentDescription = if (portrait) "Xoay ngang" else "Xoay dọc", tint = ink)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { savedChats = history.load(); historyOpen = true }, enabled = !busy) { Text("Lịch sử") }
-                TextButton(onClick = { messages.clear(); sessionId = history.newId(); draft = ""; error = "" }, enabled = !busy) { Text("Chat mới") }
-            }
-            Spacer(Modifier.height(12.dp))
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (messages.isEmpty()) {
-                    Spacer(Modifier.height(30.dp))
-                    Text("Cùng tìm câu trả lời tốt hơn.", color = ink, style = MaterialTheme.typography.headlineSmall)
-                    Text("Hỏi về Minecraft, mod hoặc lỗi bạn cung cấp. Chat hiện chỉ tư vấn, chưa cài đặt hay thay đổi game.", color = ink.copy(alpha = .65f))
-                }
-                messages.forEach { message ->
-                    if (message.user) Box(Modifier.align(Alignment.End).widthIn(max = 540.dp).background(panel, RoundedCornerShape(18.dp)).padding(14.dp)) { Text(message.text, color = ink) }
-                    else { Text("✦  XOYO AI", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall); MarkdownView(content = message.text) }
-                }
-                if (busy) Text("✦  Đang chờ phản hồi…", color = ink.copy(alpha = .65f))
-                if (error.isNotEmpty()) Text(error, color = Color(0xFFFFB4AB))
-            }
-            AiPromptComposer(
-                value = draft,
-                onValueChange = { if (it.length <= 8000) draft = it },
-                busy = busy,
-                onSend = { send() },
-                onStop = { job?.cancel() }
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            AiChatSidebar(
+                chats = savedChats,
+                currentId = sessionId,
+                enabled = !busy,
+                historyExpanded = historyExpanded,
+                onHistoryClick = { savedChats = history.load(); historyExpanded = !historyExpanded },
+                onNewChat = {
+                    messages.clear(); sessionId = history.newId(); draft = ""; error = ""
+                    scope.launch { drawerState.close() }
+                },
+                onSelect = { chat ->
+                    messages.clear(); messages.addAll(chat.messages); sessionId = chat.id
+                    draft = ""; error = ""
+                    scope.launch { drawerState.close() }
+                },
+                onDelete = { deletingId = it.id }
             )
-            Text("Chat gửi tới OpenRouter · Lịch sử lưu riêng trên thiết bị.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
+        }
+    ) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF06000A)).padding(horizontal = 18.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).weight(1f)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { savedChats = history.load(); scope.launch { drawerState.open() } }) {
+                            Icon(painterResource(R.drawable.ic_menu), contentDescription = stringResource(R.string.ai_open_sidebar), tint = ink)
+                        }
+                        Column {
+                            Text("✦  XOYO AI", color = ink, style = MaterialTheme.typography.titleLarge)
+                            Text("Trợ lý Minecraft · OpenRouter", color = ink.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    IconButton(onClick = {
+                        activity?.requestedOrientation = if (portrait) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    }, enabled = activity != null) {
+                        Icon(painterResource(R.drawable.ic_mobile_rotate_filled), contentDescription = if (portrait) "Xoay ngang" else "Xoay dọc", tint = ink)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (messages.isEmpty()) {
+                        Spacer(Modifier.height(30.dp))
+                        Text("Cùng tìm câu trả lời tốt hơn.", color = ink, style = MaterialTheme.typography.headlineSmall)
+                        Text("Hỏi về Minecraft, mod hoặc lỗi bạn cung cấp. Chat hiện chỉ tư vấn, chưa cài đặt hay thay đổi game.", color = ink.copy(alpha = .65f))
+                    }
+                    messages.forEach { message ->
+                        if (message.user) Box(Modifier.align(Alignment.End).widthIn(max = 540.dp).background(panel, RoundedCornerShape(18.dp)).padding(14.dp)) { Text(message.text, color = ink) }
+                        else { Text("✦  XOYO AI", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall); MarkdownView(content = message.text) }
+                    }
+                    if (busy) Text("✦  Đang chờ phản hồi…", color = ink.copy(alpha = .65f))
+                    if (error.isNotEmpty()) Text(error, color = Color(0xFFFFB4AB))
+                }
+                AiPromptComposer(
+                    value = draft,
+                    onValueChange = { if (it.length <= 8000) draft = it },
+                    busy = busy,
+                    onSend = { send() },
+                    onStop = { job?.cancel() }
+                )
+                Text("Chat gửi tới OpenRouter · Lịch sử lưu riêng trên thiết bị.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
-    if (historyOpen) AlertDialog(
-        onDismissRequest = { historyOpen = false },
-        title = { Text("Lịch sử trò chuyện") },
-        text = { Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-            Text("Lưu tối đa 20 cuộc trò chuyện trên thiết bị, không mã hóa và không sao lưu. Tránh nhập thông tin nhạy cảm.", style = MaterialTheme.typography.bodySmall)
-            if (savedChats.isEmpty()) Text("Chưa có cuộc trò chuyện.")
-            savedChats.forEach { chat ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(modifier = Modifier.weight(1f), onClick = {
-                        messages.clear(); messages.addAll(chat.messages); sessionId = chat.id
-                        historyOpen = false; draft = ""; error = ""
-                    }) { Text(chat.title, maxLines = 2) }
-                    TextButton(onClick = { deletingId = chat.id }) { Text("Xóa") }
-                }
-            }
-        } },
-        confirmButton = { TextButton(onClick = { historyOpen = false }) { Text("Đóng") } }
-    )
     deletingId?.let { id ->
         AlertDialog(onDismissRequest = { deletingId = null }, title = { Text("Xóa cuộc trò chuyện?") },
             text = { Text("Lịch sử trên thiết bị sẽ bị xóa; không thể hoàn tác.") },

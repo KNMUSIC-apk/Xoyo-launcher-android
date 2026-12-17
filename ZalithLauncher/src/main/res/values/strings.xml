@@ -3398,4 +3398,10 @@
     <string name="ai_find_mod">Find mod</string>
     <string name="version_account_unavailable">Account missing</string>
     <string name="version_account_explanation">Choose an account for this version, or use the global account.</string>
+    <string name="ai_new_chat">New chat</string>
+    <string name="ai_history_title">Chat history</string>
+    <string name="ai_open_sidebar">Open chat sidebar</string>
+    <string name="ai_history_empty">No conversations yet.</string>
+    <string name="ai_history_privacy">Up to 20 chats stored locally, unencrypted and excluded from backup. Avoid sensitive information.</string>
+    <string name="ai_delete_chat_named">Delete conversation %1$s</string>
 </resources>
