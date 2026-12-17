@@ -35,13 +35,24 @@ object ModrinthPlanningCatalog {
             append("loaders", Gson().toJson(listOf(loader)))
             append("include_changelog", "false")
         })
-        return ModrinthPlanning.select(projectId, game, loader, versions.mapNotNull { v ->
-            if (v.dependencies.size > 50) return@mapNotNull null
-            val file = v.files.getPrimary() ?: return@mapNotNull null
-            ModrinthPlanCandidate(v.projectId, v.id, safe(v.versionNumber, 100), v.gameVersions.toList(), v.loaders.toList(),
-                v.status, v.versionType == PlatformReleaseType.RELEASE, v.datePublished, file.fileName, file.size, file.hashes.sha512,
-                v.dependencies.map { ModrinthDependency(it.dependencyType.name, it.projectId?.let { s -> safe(s, 80) }, it.versionId?.let { s -> safe(s, 80) }, it.fileName?.let { s -> safe(s, 120) }) })
-        })
+        return ModrinthPlanning.select(projectId, game, loader, versions.mapNotNull(::candidate))
     }
+
+    suspend fun inspectVersion(versionId: String, game: String, loader: String): ModrinthPlanCandidate? {
+        require(ModrinthPlanning.validId(versionId))
+        val version: ModrinthVersion = httpGetJson("$MODRINTH_API/version/$versionId")
+        if (version.id != versionId) return null
+        val item = candidate(version) ?: return null
+        return ModrinthPlanning.select(item.projectId, game, loader, listOf(item))
+    }
+
+    private fun candidate(v: ModrinthVersion): ModrinthPlanCandidate? {
+        if (v.dependencies.size > 50) return null
+        val file = v.files.getPrimary() ?: return null
+        return ModrinthPlanCandidate(v.projectId, v.id, safe(v.versionNumber, 100), v.gameVersions.toList(), v.loaders.toList(),
+            v.status, v.versionType == PlatformReleaseType.RELEASE, v.datePublished, file.fileName, file.size, file.hashes.sha512,
+            v.dependencies.map { ModrinthDependency(it.dependencyType.name, it.projectId?.let { s -> safe(s, 80) }, it.versionId?.let { s -> safe(s, 80) }, it.fileName?.let { s -> safe(s, 120) }) })
+    }
+
     private fun safe(text: String, limit: Int) = text.replace(Regex("[\\p{Cntrl}\\p{Zl}\\p{Zp}]"), " ").take(limit)
 }

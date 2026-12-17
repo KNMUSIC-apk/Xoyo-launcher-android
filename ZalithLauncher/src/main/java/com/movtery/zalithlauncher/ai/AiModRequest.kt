@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.ai.actions.ModDependencyPlanner
 import com.movtery.zalithlauncher.ai.actions.ModrinthPlanCandidate
 import com.movtery.zalithlauncher.ai.actions.ModrinthPlanning
 import com.movtery.zalithlauncher.ai.actions.ModrinthPlanningCatalog
@@ -49,7 +50,19 @@ internal fun AiModRequestDialog(
     var error by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<ModrinthSearchHit>>(emptyList()) }
     var preview by remember { mutableStateOf<Pair<ModrinthSearchHit, ModrinthPlanCandidate>?>(null) }
+    var plan by remember { mutableStateOf<List<ModrinthPlanCandidate>>(emptyList()) }
     val changed = currentTarget != target
+
+    suspend fun prepare(hit: ModrinthSearchHit) {
+        val candidate = ModrinthPlanningCatalog.inspect(hit.id, target.game, target.loader)
+        if (candidate == null) { error = "Không tìm thấy bản ổn định phù hợp Minecraft và loader."; return }
+        val resolved = ModDependencyPlanner.resolve(candidate,
+            { ModrinthPlanningCatalog.inspect(it, target.game, target.loader) },
+            { ModrinthPlanningCatalog.inspectVersion(it, target.game, target.loader) })
+        preview = hit to candidate
+        plan = resolved
+        step = ModLookupStep.PREVIEW
+    }
 
     AlertDialog(
         onDismissRequest = { onClose(searched) },
@@ -74,10 +87,9 @@ internal fun AiModRequestDialog(
                                 busy = true; error = ""
                                 scope.launch {
                                     try {
-                                        val candidate = ModrinthPlanningCatalog.inspect(hit.id, target.game, target.loader)
-                                        if (candidate == null) error = "Không tìm thấy bản ổn định khớp Minecraft/loader và có đủ metadata."
-                                        else { preview = hit to candidate; step = ModLookupStep.PREVIEW }
+                                        prepare(hit)
                                     } catch (e: CancellationException) { throw e }
+                                    catch (e: ModDependencyPlanner.Unresolved) { error = e.message ?: "Không thể giải phụ thuộc." }
                                     catch (_: Exception) { error = "Không thể đọc metadata Modrinth. Hãy thử lại." }
                                     finally { busy = false }
                                 }
@@ -89,10 +101,9 @@ internal fun AiModRequestDialog(
                     }
                     ModLookupStep.PREVIEW -> preview?.let { (hit, candidate) ->
                         Text("${hit.title} · ${hit.author}\nPhiên bản đích: ${target.versionName}\nMinecraft ${target.game} · ${target.loader}\nBản mod: ${candidate.versionName} (${candidate.versionId})\nFile: ${candidate.fileName}\nDung lượng: ${candidate.size} byte\nSHA-512: ${candidate.sha512}")
-                        Text("Phụ thuộc do Modrinth khai báo:")
-                        if (candidate.dependencies.isEmpty()) Text("Không có khai báo.")
-                        candidate.dependencies.forEach { d -> Text("${d.kind}: project=${d.projectId ?: "?"}, version=${d.versionId ?: "?"}, file=${d.fileName ?: "?"}", style = MaterialTheme.typography.bodySmall) }
-                        Text("Chưa giải các phụ thuộc, kiểm tra xung đột hay cài đặt. Đây không phải xác nhận cài.")
+                        Text("Dự kiến: ${plan.size} mod (gồm phụ thuộc bắt buộc):")
+                        plan.forEach { item -> Text("${item.fileName} · ${item.versionName} · ${item.size} byte", style = MaterialTheme.typography.bodySmall) }
+                        Text("Đây mới là kế hoạch metadata: chưa kiểm tra mod đã cài hay xung đột trên máy, chưa tải hoặc cài đặt.")
                     }
                 }
                 if (changed) Text("Phiên bản đích đã thay đổi. Đóng và gửi lại yêu cầu.", color = MaterialTheme.colorScheme.error)
@@ -107,9 +118,15 @@ internal fun AiModRequestDialog(
                     if (!searched) onSearchAccepted(submitted)
                     searched = true; busy = true; error = ""
                     scope.launch {
-                        try { hits = ModrinthPlanningCatalog.search(submitted); step = ModLookupStep.RESULTS }
+                        try {
+                            hits = ModrinthPlanningCatalog.search(submitted)
+                            step = ModLookupStep.RESULTS
+                            val exact = hits.filter { it.title.equals(submitted, ignoreCase = true) }
+                            if (exact.size == 1) prepare(exact.single())
+                        }
                         catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { error = "Không thể tìm trên Modrinth. Kiểm tra mạng và thử lại." }
+                        catch (e: ModDependencyPlanner.Unresolved) { error = e.message ?: "Không thể giải phụ thuộc." }
+                        catch (_: Exception) { error = "Không thể tìm hoặc đọc metadata Modrinth. Kiểm tra mạng và thử lại." }
                         finally { busy = false }
                     }
                 }) { Text("Tra cứu") }
