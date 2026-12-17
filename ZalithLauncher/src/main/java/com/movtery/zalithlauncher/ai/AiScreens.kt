@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,10 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.BuildKeys
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -36,8 +35,6 @@ fun AiChatScreen() {
     val scope = rememberCoroutineScope()
     val messages = remember { mutableStateListOf<AiMessage>() }
     var draft by remember { mutableStateOf("") }
-    var keyInput by remember { mutableStateOf("") }
-    var keyDialog by remember { mutableStateOf(false) }
     var consentDialog by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -49,8 +46,8 @@ fun AiChatScreen() {
     fun send() {
         val request = draft.trim()
         if (request.isEmpty() || busy) return
-        val apiKey = try { store.readKey(AiProvider.OPENROUTER) } catch (_: Exception) { null }
-        if (apiKey == null) { keyDialog = true; return }
+        val apiKey = BuildKeys.OPENROUTER_API_KEY.trim()
+        if (apiKey.isEmpty()) { error = "Bản build chưa có khóa OpenRouter. Kiểm tra cấu hình GitHub Actions Secret."; return }
         if (!store.chatConsent) { consentDialog = true; return }
         val contextMessages = messages.toList() + AiMessage(true, request)
         if (contextMessages.sumOf { it.text.length } > 24000) {
@@ -73,7 +70,6 @@ fun AiChatScreen() {
                     Text("✦  XOYO AI", color = ink, style = MaterialTheme.typography.titleLarge)
                     Text("Trợ lý Minecraft · OpenRouter", color = ink.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall)
                 }
-                TextButton(onClick = { keyDialog = true }) { Text("Khóa") }
             }
             Spacer(Modifier.height(12.dp))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -106,20 +102,6 @@ fun AiChatScreen() {
             Text("Chat gửi tới OpenRouter · Hội thoại chỉ lưu tạm.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
         }
     }
-    if (keyDialog) AlertDialog(onDismissRequest = { keyInput = ""; keyDialog = false }, title = { Text("Khóa OpenRouter") },
-        text = { Column {
-            Text("Nhập khóa riêng. Khóa được mã hóa trên thiết bị, không đi kèm APK. Model: $MODEL.")
-            OutlinedTextField(value = keyInput, onValueChange = { keyInput = it }, label = { Text("API key") },
-                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), singleLine = true)
-        } },
-        confirmButton = { TextButton(onClick = {
-            try { store.saveKey(AiProvider.OPENROUTER, keyInput.trim()); keyInput = ""; keyDialog = false; error = "Đã lưu khóa." }
-            catch (_: Exception) { error = "Không thể lưu khóa."; keyInput = ""; keyDialog = false }
-        }, enabled = keyInput.isNotBlank()) { Text("Lưu") } },
-        dismissButton = { Row {
-            TextButton(onClick = { store.deleteKey(AiProvider.OPENROUTER); keyInput = ""; keyDialog = false }) { Text("Xóa khóa") }
-            TextButton(onClick = { keyInput = ""; keyDialog = false }) { Text("Hủy") }
-        } })
     if (consentDialog) AlertDialog(onDismissRequest = { consentDialog = false }, title = { Text("Cho phép chat qua OpenRouter?") },
         text = { Text("Các tin nhắn bạn gửi và lịch sử phiên chat sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher không tự gửi dữ liệu game. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },
         confirmButton = { TextButton(onClick = { store.chatConsent = true; consentDialog = false; send() }) { Text("Đồng ý") } },

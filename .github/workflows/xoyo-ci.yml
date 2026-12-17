@@ -10,6 +10,10 @@ on:
         description: "Chỉ chạy thử nghiệm bộ quét log, không build APK"
         type: boolean
         default: false
+      personal_ai:
+        description: "Đóng gói khóa OpenRouter vào APK cá nhân (có thể trích xuất)"
+        type: boolean
+        default: false
       publish:
         description: "Đăng APK debug lên GitHub Release (pre-release)"
         type: boolean
@@ -80,6 +84,17 @@ jobs:
             echo "Chưa có secret XOYO_KEYSTORE_BASE64: APK dùng khóa debug cố định trong repo."
           fi
 
+      - name: Kiểm tra cấu hình khóa AI cho bản cá nhân
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.personal_ai }}
+        env:
+          XOYO_OPENROUTER_API_KEY: ${{ secrets.XOYO_OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$XOYO_OPENROUTER_API_KEY" ]; then
+            echo "::error::Chưa có XOYO_OPENROUTER_API_KEY trong Actions Secrets cho repository."
+            exit 1
+          fi
+          echo "Đã cấu hình khóa AI cho bản build cá nhân."
+
       - name: Chạy unit test và build bản debug
         env:
           # Client ID là public, nhưng đưa qua secret để không phải commit vào repo.
@@ -88,6 +103,8 @@ jobs:
           # Khóa CurseForge để tải mod, world, shader, modpack. Đặt secret trong Settings → Secrets and variables → Actions.
           # Chưa đặt secret thì APK vẫn build, nhưng phần tải từ CurseForge không hoạt động.
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          # Personal APK contains this key; anyone with the artifact can extract it.
+          XOYO_OPENROUTER_API_KEY: ${{ inputs.personal_ai && secrets.XOYO_OPENROUTER_API_KEY || '' }}
           # Thông số khóa ký cố định (xem bước "Đặt khóa ký cố định"). Thiếu secret thì bản debug vẫn ký bằng khóa tạm.
           STORE_PASSWORD: ${{ secrets.XOYO_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.XOYO_KEY_ALIAS || 'xoyo_release' }}

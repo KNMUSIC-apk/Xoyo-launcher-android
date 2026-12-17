@@ -471,6 +471,8 @@ buildKeys {
     string("LAUNCHER_SHORT_NAME", launcherShortName, true)
     string("URL_HOME", launcherUrl, true)
     string("CURSEFORGE_API", getKeyFromLocal("CURSEFORGE_API_KEY", ".curseforge_api.txt", defaultCurseForgeApiKey), true)
+    // Personal builds only: the value is recoverable from the APK, even if obfuscated.
+    string("OPENROUTER_API_KEY", System.getenv("XOYO_OPENROUTER_API_KEY")?.trim().orEmpty(), true)
     string("BUILD_ARCH", projectArch)
 }
 
