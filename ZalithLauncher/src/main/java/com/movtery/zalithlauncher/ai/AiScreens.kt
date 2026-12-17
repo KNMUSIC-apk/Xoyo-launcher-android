@@ -8,18 +8,15 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -28,6 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
+import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
+import com.movtery.zalithlauncher.ai.actions.SodiumCandidate
+import com.movtery.zalithlauncher.ai.actions.SodiumCatalog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -57,6 +57,9 @@ fun AiChatScreen() {
     val currentVersion by VersionsManager.currentVersion.collectAsState()
     val refreshing by VersionsManager.isRefreshing.collectAsState()
     var contextPreview by remember { mutableStateOf<String?>(null) }
+    var sodiumRequest by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var sodiumResult by remember { mutableStateOf<Pair<Triple<String, String, String>, SodiumCandidate>?>(null) }
+    var sodiumLoading by remember { mutableStateOf(false) }
     val messages = remember { mutableStateListOf<AiMessage>() }
     var draft by remember { mutableStateOf("") }
     var consentDialog by remember { mutableStateOf(false) }
@@ -114,26 +117,35 @@ fun AiChatScreen() {
                 if (busy) Text("✦  Đang chờ phản hồi…", color = ink.copy(alpha = .65f))
                 if (error.isNotEmpty()) Text(error, color = Color(0xFFFFB4AB))
             }
-            Column(Modifier.fillMaxWidth().border(1.dp, ink.copy(alpha = .15f), RoundedCornerShape(24.dp)).background(panel, RoundedCornerShape(24.dp)).padding(16.dp)) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                    if (draft.isEmpty()) Text("Hỏi XOYO AI…", color = ink.copy(alpha = .45f))
-                    BasicTextField(value = draft, onValueChange = { if (it.length <= 8000) draft = it }, modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy, maxLines = 4, textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink), cursorBrush = SolidColor(ink))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = !busy, onClick = {
-                        contextPreview = AiVersionContext.format(
-                            currentVersion?.getVersionName(),
-                            versions.map { AiVersionEntry(it.getVersionName(), it.getVersionInfo()?.getInfoString()) },
-                            refreshing
-                        )
-                    }) { Text("+ Phiên bản") }
-                    if (busy) TextButton(onClick = { job?.cancel() }) { Text("Dừng") }
-                    else FilledIconButton(onClick = { send() }, enabled = draft.isNotBlank()) {
-                        Icon(painterResource(R.drawable.ic_arrow_upward), contentDescription = "Gửi")
+            AiPromptComposer(
+                value = draft,
+                onValueChange = { if (it.length <= 8000) draft = it },
+                busy = busy,
+                sodiumLoading = sodiumLoading,
+                onAddVersion = {
+                    contextPreview = AiVersionContext.format(
+                        currentVersion?.getVersionName(),
+                        versions.map { AiVersionEntry(it.getVersionName(), it.getVersionInfo()?.getInfoString()) },
+                        refreshing
+                    )
+                },
+                onSodium = {
+                    val version = currentVersion
+                    val info = version?.getVersionInfo()
+                    val loader = when (info?.primaryLoader?.loader) {
+                        ModLoader.FABRIC -> "fabric"
+                        ModLoader.NEOFORGE -> "neoforge"
+                        else -> null
                     }
-                }
-            }
+                    if (refreshing || version == null || !version.isValid() || info == null || loader == null) {
+                        error = "Chọn phiên bản đã cài có Fabric hoặc NeoForge và chờ danh sách tải xong."
+                    } else {
+                        sodiumRequest = Triple(version.getVersionName(), info.minecraftVersion, loader)
+                    }
+                },
+                onSend = { send() },
+                onStop = { job?.cancel() }
+            )
             Text("Chat gửi tới OpenRouter · Hội thoại chỉ lưu tạm.", color = ink.copy(alpha = .5f), style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -150,6 +162,38 @@ fun AiChatScreen() {
                 contextPreview = null
             }) { Text("Thêm vào tin nhắn") } },
             dismissButton = { TextButton(onClick = { contextPreview = null }) { Text("Hủy") } })
+    }
+    sodiumRequest?.let { request ->
+        AlertDialog(onDismissRequest = { sodiumRequest = null }, title = { Text("Kiểm tra Sodium trên Modrinth?") },
+            text = { Text("Tra cứu thông tin công khai của Sodium cho Minecraft ${request.second} / ${request.third}. Yêu cầu sẽ được gửi đến Modrinth; chưa tải mod và không sửa file. Phiên bản launcher: ${request.first}.") },
+            confirmButton = { TextButton(onClick = {
+                sodiumRequest = null
+                sodiumLoading = true; error = ""
+                scope.launch {
+                    try {
+                        val result = SodiumCatalog.find(request.second, request.third)
+                        if (result == null) error = "Không tìm thấy bản Sodium ổn định phù hợp có đủ checksum trên Modrinth."
+                        else sodiumResult = request to result
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { error = "Không thể đọc dữ liệu Modrinth. Kiểm tra mạng và thử lại." }
+                    finally { sodiumLoading = false }
+                }
+            }) { Text("Tra cứu") } },
+            dismissButton = { TextButton(onClick = { sodiumRequest = null }) { Text("Hủy") } })
+    }
+    sodiumResult?.let { (request, candidate) ->
+        val changed = currentVersion?.getVersionName() != request.first || refreshing ||
+            currentVersion?.getVersionInfo()?.minecraftVersion != request.second ||
+            currentVersion?.getVersionInfo()?.primaryLoader?.loader?.name?.lowercase() != request.third
+        AlertDialog(onDismissRequest = { sodiumResult = null }, title = { Text("Đề xuất Sodium · chỉ xem") },
+            text = { Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                Text("Phiên bản: ${request.first}\nMinecraft ${request.second} · ${request.third}\nNguồn: Modrinth / Sodium\nBản mod: ${candidate.name} (${candidate.id})\nFile: ${candidate.fileName}\nDung lượng: ${candidate.fileSize} byte\nSHA-512: ${candidate.sha512}")
+                Spacer(Modifier.height(10.dp))
+                Text("Dependencies theo Modrinth: ${if (candidate.dependencies.isEmpty()) "không liệt kê" else candidate.dependencies.joinToString()}.")
+                Spacer(Modifier.height(10.dp))
+                Text(if (changed) "Phiên bản đang chọn đã thay đổi; hãy kiểm tra lại." else "Đây chỉ là metadata, chưa xác minh tương thích với mod khác. Chưa tải hoặc cài gì; chức năng cài an toàn đang phát triển.")
+            } },
+            confirmButton = { TextButton(onClick = { sodiumResult = null }) { Text("Đóng") } })
     }
     if (consentDialog) AlertDialog(onDismissRequest = { consentDialog = false }, title = { Text("Cho phép chat qua OpenRouter?") },
         text = { Text("Các tin nhắn bạn gửi và lịch sử phiên chat sẽ được gửi tới OpenRouter và nhà cung cấp model, có thể phát sinh phí. Không nhập khóa, mật khẩu hoặc log nhạy cảm. Launcher chỉ gửi dữ liệu game khi bạn tự thêm vào tin nhắn. Đồng ý một lần để gửi các tin chat sau bằng nút Gửi.") },

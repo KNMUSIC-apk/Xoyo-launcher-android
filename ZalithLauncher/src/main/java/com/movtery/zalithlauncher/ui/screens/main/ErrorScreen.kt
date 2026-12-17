@@ -73,6 +73,8 @@ fun ErrorScreen(
     shareLogs: Boolean = true,
     canUpload: Boolean = false,
     canRestart: Boolean = true,
+    canAnalyze: Boolean = false,
+    onAnalyzeClick: () -> Unit = {},
     onShareLogsClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
     onRestartClick: () -> Unit = {},
@@ -90,6 +92,8 @@ fun ErrorScreen(
             shareLogs = shareLogs,
             canUpload = canUpload,
             canRestart = canRestart,
+            canAnalyze = canAnalyze,
+            onAnalyzeClick = onAnalyzeClick,
             onShareLogsClick = onShareLogsClick,
             onUploadClick = onUploadClick,
             onRestartClick = onRestartClick,
@@ -105,6 +109,8 @@ fun ErrorScreen(
             shareLogs = shareLogs,
             canUpload = canUpload,
             canRestart = canRestart,
+            canAnalyze = canAnalyze,
+            onAnalyzeClick = onAnalyzeClick,
             onShareLogsClick = onShareLogsClick,
             onUploadClick = onUploadClick,
             onRestartClick = onRestartClick,
@@ -126,6 +132,8 @@ private fun ErrorScreenLandscape(
     shareLogs: Boolean,
     canUpload: Boolean,
     canRestart: Boolean,
+    canAnalyze: Boolean,
+    onAnalyzeClick: () -> Unit,
     onShareLogsClick: () -> Unit,
     onUploadClick: () -> Unit,
     onRestartClick: () -> Unit,
@@ -189,6 +197,8 @@ private fun ErrorScreenLandscape(
                 shareLogs = shareLogs,
                 canUpload = canUpload,
                 canRestart = canRestart,
+                canAnalyze = canAnalyze,
+                onAnalyzeClick = onAnalyzeClick,
                 onShareLogsClick = onShareLogsClick,
                 onUploadClick = onUploadClick,
                 onRestartClick = onRestartClick,
@@ -207,6 +217,8 @@ private fun ErrorScreenPortrait(
     shareLogs: Boolean,
     canUpload: Boolean,
     canRestart: Boolean,
+    canAnalyze: Boolean,
+    onAnalyzeClick: () -> Unit,
     onShareLogsClick: () -> Unit,
     onUploadClick: () -> Unit,
     onRestartClick: () -> Unit,
@@ -317,6 +329,12 @@ private fun ErrorScreenPortrait(
                 )
             )
 
+            if (canAnalyze) {
+                ScalingActionButton(modifier = Modifier.fillMaxWidth(), onClick = onAnalyzeClick) {
+                    MarqueeText(text = stringResource(R.string.crash_analyze_ai))
+                }
+            }
+
             if (crashType == CrashType.LAUNCHER_CRASH) {
                 //仅在启动器崩溃时，才显示这行略显严重的文本
                 Column(
@@ -366,6 +384,8 @@ private fun ActionLayout(
     shareLogs: Boolean,
     canUpload: Boolean,
     canRestart: Boolean,
+    canAnalyze: Boolean,
+    onAnalyzeClick: () -> Unit = {},
     onShareLogsClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
     onRestartClick: () -> Unit = {},
@@ -388,6 +408,11 @@ private fun ActionLayout(
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom)
         ) {
+            if (canAnalyze) {
+                ScalingActionButton(modifier = Modifier.fillMaxWidth(), onClick = onAnalyzeClick) {
+                    MarqueeText(text = stringResource(R.string.crash_analyze_ai))
+                }
+            }
             if (canUpload) {
                 ScalingActionButton(
                     modifier = Modifier.fillMaxWidth(),

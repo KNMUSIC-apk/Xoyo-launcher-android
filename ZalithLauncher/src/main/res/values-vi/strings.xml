@@ -1859,4 +1859,12 @@
     <string name="account_list_title">Tài khoản</string>
     <string name="account_list_count">%1$d tài khoản</string>
     <string name="account_ely_2fa_hint">Nếu bật xác thực hai bước, nhập mật khẩu:mã vào ô mật khẩu.</string>
+    <string name="crash_analyze_ai">Phân tích lỗi bằng AI</string>
+    <string name="ai_message_input">Tin nhắn gửi XOYO AI</string>
+    <string name="ai_message_hint">Hỏi XOYO AI…</string>
+    <string name="ai_add_version">+ Phiên bản</string>
+    <string name="ai_sodium_loading">Đang tìm…</string>
+    <string name="ai_sodium">Sodium</string>
+    <string name="ai_stop">Dừng yêu cầu</string>
+    <string name="ai_send">Gửi tin nhắn</string>
 </resources>

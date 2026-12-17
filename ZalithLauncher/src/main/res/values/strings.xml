@@ -3383,4 +3383,12 @@
     <string name="account_ely_2fa_hint">For two-factor authentication, enter password:code in the password field.</string>
     <string name="ai_title">XOYO AI</string>
     <string name="ai_settings">AI</string>
+    <string name="crash_analyze_ai">Analyze crash with AI</string>
+    <string name="ai_message_input">Message to XOYO AI</string>
+    <string name="ai_message_hint">Ask XOYO AI…</string>
+    <string name="ai_add_version">+ Version</string>
+    <string name="ai_sodium_loading">Looking up…</string>
+    <string name="ai_sodium">Sodium</string>
+    <string name="ai_stop">Stop request</string>
+    <string name="ai_send">Send message</string>
 </resources>

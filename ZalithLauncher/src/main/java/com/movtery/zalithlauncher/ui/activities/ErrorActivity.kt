@@ -147,37 +147,39 @@ class ErrorActivity : BaseAppCompatActivity() {
                     color = backgroundColor(),
                     contentColor = onBackgroundColor()
                 ) {
-                    ErrorScreen(
-                        crashType = errorMessage.crashType,
-                        shareLogs = logExists,
-                        canUpload = viewModel.canUpload,
-                        canRestart = canRestart,
-                        onShareLogsClick = {
-                            if (logExists) {
-                                shareFile(this@ErrorActivity, logFile)
-                            }
-                        },
-                        onUploadClick = {
-                            viewModel.operation = ShareLinkOperation.Tip
-                        },
-                        onRestartClick = {
-                            ProcessPhoenix.triggerRebirth(this@ErrorActivity)
-                        },
-                        onExitClick = { finish() },
-                        onOrientationChanged = {
-                            this@ErrorActivity.requestedOrientation = it
-                        },
-                    ) {
-                        Text(
-                            text = errorMessage.message,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = errorMessage.messageBody,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        if (logExists) {
-                            com.movtery.zalithlauncher.crashlogs.diagnostics.CrashDiagnosticsPanel(logFile)
+                    com.movtery.zalithlauncher.crashlogs.diagnostics.CrashAiPanel(logFile) { onAnalyze, busy, aiReport ->
+                        ErrorScreen(
+                            crashType = errorMessage.crashType,
+                            canAnalyze = logExists && !busy,
+                            onAnalyzeClick = onAnalyze,
+                            shareLogs = logExists,
+                            canUpload = viewModel.canUpload,
+                            canRestart = canRestart,
+                            onShareLogsClick = {
+                                if (logExists) {
+                                    shareFile(this@ErrorActivity, logFile)
+                                }
+                            },
+                            onUploadClick = {
+                                viewModel.operation = ShareLinkOperation.Tip
+                            },
+                            onRestartClick = {
+                                ProcessPhoenix.triggerRebirth(this@ErrorActivity)
+                            },
+                            onExitClick = { finish() },
+                            onOrientationChanged = {
+                                this@ErrorActivity.requestedOrientation = it
+                            },
+                        ) {
+                            Text(
+                                text = errorMessage.message,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = errorMessage.messageBody,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            aiReport?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
                         }
                     }
                 }
