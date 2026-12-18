@@ -28,4 +28,12 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
       - name: Compile Kotlin without packaging an APK
-        run: ./gradlew :ZalithLauncher:compileDebugKotlin -Darch=arm64 --stacktrace
+        id: compile
+        continue-on-error: true
+        run: ./gradlew :ZalithLauncher:compileDebugKotlin -Darch=arm64 --stacktrace 2>&1 | tee /tmp/compile.log
+      - name: Display compiler errors
+        if: steps.compile.outcome != 'success'
+        run: |
+          echo "=== COMPILER ERRORS ==="
+          grep -E -C 3 '(e: |error:|FAILURE:|FAILED)' /tmp/compile.log | head -100 || tail -50 /tmp/compile.log
+          exit 1
