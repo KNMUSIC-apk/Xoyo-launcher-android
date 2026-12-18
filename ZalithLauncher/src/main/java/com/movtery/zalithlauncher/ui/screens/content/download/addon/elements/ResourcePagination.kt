@@ -55,7 +55,6 @@ internal fun ResourcePagination(page: AddonPage, compact: Boolean, onNavigate: (
             if (current < total - 2) PageEllipsis { jump = true }
             PageButton(total, false) { onNavigate(total) }
         }
-        if (compact && total > 0) PageEllipsis { jump = true }
         IconButton(onClick = { onNavigate(current + 1) }, enabled = current < Int.MAX_VALUE && !page.isLastPage && (total <= 0 || current < total), modifier = Modifier.size(36.dp)) {
             Icon(painterResource(R.drawable.ic_arrow_right_rounded), stringResource(R.string.download_addon_result_next_page))
         }

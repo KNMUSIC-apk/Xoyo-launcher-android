@@ -165,25 +165,24 @@ fun SearchFilter(
         verticalArrangement = Arrangement.spacedBy(SearchFilterGap)
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val compact = maxWidth < 780.dp
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (enablePlatform) {
-                        PlatformSourceTabs(searchPlatform = searchPlatform, onPlatformChange = onPlatformChange)
-                    }
-                    SearchNameField(
-                        modifier = Modifier.weight(1f), value = searchName,
-                        onValueChange = onSearchNameChange, onSearch = onSearch, suggestions = searchedMcMods
+            val compact = maxWidth < 1000.dp
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (enablePlatform) {
+                    PlatformSourceTabs(
+                        searchPlatform = searchPlatform,
+                        onPlatformChange = onPlatformChange,
+                        compact = maxWidth < 650.dp
                     )
-                    if (!compact) pagination?.invoke(false)
                 }
-                if (compact && pagination != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { pagination(true) }
-                }
+                SearchNameField(
+                    modifier = Modifier.weight(1f), value = searchName,
+                    onValueChange = onSearchNameChange, onSearch = onSearch, suggestions = searchedMcMods
+                )
+                pagination?.invoke(compact)
             }
         }
 
@@ -309,7 +308,8 @@ fun SearchFilter(
 private fun PlatformSourceTabs(
     searchPlatform: Platform,
     onPlatformChange: (Platform) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -337,7 +337,7 @@ private fun PlatformSourceTabs(
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -346,7 +346,7 @@ private fun PlatformSourceTabs(
                             painter = painterResource(platform.getDrawable()),
                             contentDescription = platform.displayName
                         )
-                        Text(
+                        if (!compact) Text(
                             modifier = Modifier.alpha(if (selected) 1f else 0.7f),
                             text = platform.displayName,
                             style = MaterialTheme.typography.labelLarge,
@@ -376,13 +376,14 @@ private fun SearchNameField(
     val showSuggestions = isFocused && suggestions.isNotEmpty()
 
     ExposedDropdownMenuBox(
+        modifier = modifier,
         expanded = showSuggestions,
         onExpandedChange = {
             focusManager.clearFocus(false)
         }
     ) {
         OwnOutlinedTextField(
-            modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
             value = value,
             onValueChange = onValueChange,
             shape = CircleShape,
