@@ -33,11 +33,15 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.security.MessageDigest
 
 private const val TAG = "MinecraftDownloader"
 
 /** 单个安装流程的最大并发下载连接数 */
 const val DEFAULT_DOWNLOAD_THREADS = 64
+
+/** 完整性校验通过标记文件：存放在版本目录，内容为期望文件清单的指纹 */
+private const val VERIFY_STAMP_FILE = ".zl-verified"
 
 /**
  * Minecraft 安装器：装配版本 JSON、client jar、assets 与 libraries 的下载任务，
@@ -91,7 +95,18 @@ class MinecraftDownloader(
                     progressDownloadTasks(gameManifest, clientName)
                 }
 
-                if (allDownloadTasks.isNotEmpty()) {
+                // 校验模式时，若目录已在上次通过完整 SHA-1 校验（标记与期望文件清单一致，
+                // 且每个文件仍存在并保持原大小），就跳过逐个文件读内容算哈希，
+                // 避免每次启动都把全部游戏文件读一遍。
+                val verifyStamp = if (mode == DownloadMode.VERIFY_AND_REPAIR && allDownloadTasks.isNotEmpty()) {
+                    computeVerifyStamp()
+                } else null
+                val stampValid = verifyStamp != null && isVerifyStampValid(clientName, verifyStamp)
+                if (stampValid) {
+                    Logger.info(TAG, "$clientName: integrity stamp matched, skipping SHA-1 re-verification")
+                }
+
+                if (allDownloadTasks.isNotEmpty() && !stampValid) {
                     task.runBatchDownloads(
                         tasks = allDownloadTasks,
                         maxConnections = maxDownloadThreads,
@@ -105,6 +120,8 @@ class MinecraftDownloader(
                             ))
                         }
                     )
+                    // 完整校验通过后留标记，下次启动可直接跳过
+                    verifyStamp?.let { writeVerifyStamp(clientName, it) }
                 }
                 //清除任务信息
                 task.updateProgress(1f)
@@ -220,5 +237,44 @@ class MinecraftDownloader(
                 isDownloadable = isDownloadable
             )
         )
+    }
+
+    /** 版本目录中的完整性标记文件 */
+    private fun verifyStampFile(clientName: String): File =
+        File(File(downloader.versionsTarget, clientName), VERIFY_STAMP_FILE)
+
+    /** 期望文件清单的指纹：目标路径、大小与 SHA-1 逐行哈希 */
+    private fun computeVerifyStamp(): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        allDownloadTasks.sortedBy { it.targetFile.absolutePath }.forEach { downloadTask ->
+            val line = "${downloadTask.targetFile.absolutePath}|${downloadTask.size}|${downloadTask.sha1.orEmpty()}\n"
+            digest.update(line.toByteArray(Charsets.UTF_8))
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * 标记与当前清单一致，且每个期望文件仍存在并保持原大小。
+     * 这里只 stat 文件不读内容：文件被删改大小会落回下方逐文件的完整 SHA-1 校验。
+     */
+    private fun isVerifyStampValid(clientName: String, stamp: String): Boolean {
+        val file = verifyStampFile(clientName)
+        if (!file.isFile) return false
+        val saved = runCatching { file.readText().trim() }.getOrNull() ?: return false
+        if (saved != stamp) return false
+        return allDownloadTasks.all { downloadTask ->
+            val target = downloadTask.targetFile
+            target.isFile && (downloadTask.size < 0L || target.length() == downloadTask.size)
+        }
+    }
+
+    private fun writeVerifyStamp(clientName: String, stamp: String) {
+        val file = verifyStampFile(clientName)
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText(stamp)
+        }.onFailure { e ->
+            Logger.warning(TAG, "Failed to write integrity stamp: $clientName", e)
+        }
     }
 }

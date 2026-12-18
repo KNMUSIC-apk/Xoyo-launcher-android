@@ -610,6 +610,8 @@
     <string name="settings_renderer_max_refresh_rate_summary">Yêu cầu màn hình chuyển sang tần số quét cao nhất hỗ trợ ở độ phân giải hiện tại, giúp bỏ giới hạn khung hình trên một số thiết bị</string>
     <string name="settings_renderer_shader_dump_title">Xuất log shader</string>
     <string name="settings_renderer_shader_dump_summary">Ghi shader đã chuyển đổi ra log, dành cho debug đồ họa</string>
+    <string name="settings_renderer_pre_warm_title">Kiểm tra trước khi chọn phiên bản</string>
+    <string name="settings_renderer_pre_warm_summary">Sau khi bạn chọn phiên bản ở sảnh, launcher kiểm tra trước file game và quét mods ở nền để bấm Chơi vào game nhanh hơn. Mọi thay đổi đều được phát hiện và kiểm tra lại tự động.</string>
     <string name="settings_renderer_vulkan_driver_system_title">Dùng driver Vulkan hệ thống</string>
     <string name="settings_renderer_vulkan_driver_system_summary">Bật lên sẽ dùng driver Vulkan của hệ thống (dành cho Adreno), không dùng Turnip.</string>
     <string name="settings_renderer_zink_driver_adreno">Launcher thấy bạn dùng Adreno GPU, bật cái này có thể làm Zink chết, chắc chưa?</string>

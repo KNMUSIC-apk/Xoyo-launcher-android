@@ -311,7 +311,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         version: Version,
         onError: (ErrorViewModel.ThrowableMessage) -> Unit
     ): Task {
-        return MinecraftDownloader(
+        val inner = MinecraftDownloader(
             context = context,
             version = version.getVersionInfo()?.minecraftVersion ?: version.getVersionName(),
             customName = version.getVersionName(),
@@ -326,6 +326,20 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 )
             }
         ).getDownloadTask()
+
+        // 先等待大厅预热的同轮校验完成（若有），避免两轮文件校验同时进行；
+        // 预热写好校验标记后，本轮校验会几乎瞬间完成。
+        return Task.runTask(
+            id = inner.id,
+            dispatcher = inner.dispatcher,
+            task = { task ->
+                LaunchPrewarmer.awaitIntegrity(version)
+                inner.task(this, task)
+            },
+            onError = inner.onError,
+            onFinally = inner.onFinally,
+            onCancel = inner.onCancel
+        )
     }
 
     /**
@@ -334,7 +348,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
      */
     private suspend fun checkMods(version: Version): GameManifest? {
         val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
-        val mods = AllModReader(modsDir).readAllLocals()
+        // 优先用大厅预热扫好的模组列表（mods 目录有变化时自动失效并重扫）
+        val mods = LaunchPrewarmer.cachedMods(version) ?: AllModReader(modsDir).readAllLocals()
         version.fpeEmulatorModDetected = detectFpeEmulatorMods(mods)
 
         if (mods.any { it.id == "touchcontroller" && it.file.isEnabled() }) {

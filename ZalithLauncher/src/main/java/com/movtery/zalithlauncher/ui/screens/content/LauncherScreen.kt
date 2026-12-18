@@ -111,6 +111,7 @@ import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
 import com.movtery.zalithlauncher.game.account.wardrobe.toArmModel
+import com.movtery.zalithlauncher.game.launch.LaunchPrewarmer
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.base.BaseScreen
@@ -805,6 +806,12 @@ private fun VersionsFrame(
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
+
+    val preWarmContext = LocalContext.current
+    // 在大厅选中版本时后台预热，点开始即可跳过文件校验与模组扫描的等待
+    LaunchedEffect(currentVersion) {
+        currentVersion?.let { LaunchPrewarmer.warm(preWarmContext, it) }
+    }
 
     Column(
         modifier = modifier.guideNode(

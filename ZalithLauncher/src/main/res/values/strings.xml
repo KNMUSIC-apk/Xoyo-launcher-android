@@ -1907,6 +1907,10 @@
     <string name="settings_renderer_shader_dump_title">Shader Logging</string>
     <!-- Summary of the shader logging switch in the Renderer settings tab -->
     <string name="settings_renderer_shader_dump_summary">Output the converted shader code during game runtime to a log file for easier debugging and graphics rendering analysis</string>
+    <!-- Switch title in the Renderer settings tab to pre-warm game files after picking a version in the lobby -->
+    <string name="settings_renderer_pre_warm_title">Pre-warm on version select</string>
+    <!-- Summary of the pre-warm switch in the Renderer settings tab -->
+    <string name="settings_renderer_pre_warm_summary">After you pick a version in the lobby, verify game files and scan mods in the background so pressing Play enters the game faster. Any changes are detected and re-checked automatically.</string>
     <!-- Switch title in the Renderer settings tab to use the system Vulkan driver instead of Turnip -->
     <string name="settings_renderer_vulkan_driver_system_title">Use System Vulkan Driver</string>
     <!-- Summary of the system Vulkan driver switch in the Renderer settings tab -->
