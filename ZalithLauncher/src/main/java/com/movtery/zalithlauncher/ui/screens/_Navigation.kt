@@ -27,6 +27,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import com.movtery.zalithlauncher.ui.theme.MotionPrefs
@@ -156,11 +158,15 @@ fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>
                     fadeOut(animationSpec = snap(delayMillis = window.exitDelayMillis)),
                 )
             } else {
+                // Thêm zoom như Effects (scaleIn/scaleOut) cùng fade và trượt,
+                // giữ nguyên độ trễ SwapClock và thời lượng theo mức tốc độ hoạt ảnh.
                 ContentTransform(
                     fadeIn(animationSpec = motionTween(durationMillis = 220, delayMillis = window.enterDelayMillis)) +
-                        slideInHorizontally(animationSpec = motionTween(durationMillis = 280, delayMillis = window.enterDelayMillis)) { it / 24 },
+                        slideInHorizontally(animationSpec = motionTween(durationMillis = 280, delayMillis = window.enterDelayMillis)) { it / 24 } +
+                        scaleIn(animationSpec = motionTween(durationMillis = 280, delayMillis = window.enterDelayMillis), initialScale = 0.97f),
                     fadeOut(animationSpec = motionTween(durationMillis = 180)) +
-                        slideOutHorizontally(animationSpec = motionTween(durationMillis = 180)) { -it / 36 },
+                        slideOutHorizontally(animationSpec = motionTween(durationMillis = 180)) { -it / 36 } +
+                        scaleOut(animationSpec = motionTween(durationMillis = 180), targetScale = 0.98f),
                 )
             }
         }
