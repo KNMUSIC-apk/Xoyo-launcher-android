@@ -1,6 +1,7 @@
 /* XOYO Launcher, GPL-3.0-or-later; see NOTICE.md. */
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
-import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 
 /** Return a safe zero-based API offset, or null for invalid/overflowing input. */
@@ -64,60 +63,59 @@ internal fun visibleResourcePages(current: Int, total: Int): List<Int> {
 }
 
 /**
- * Điều hướng trang, luôn nằm trên cùng hàng với tab nguồn và ô tìm kiếm.
- * Toàn bộ nút được bọc trong một viên pill cao [SearchTopBarHeight] cùng màu
- * thẻ với hai khối còn lại, nên hàng trên cùng nhìn như một thanh công cụ thống nhất.
- * Ở chế độ gọn chỉ hiện trang hiện tại và tổng số trang ("1 / 50"); chạm vào
- * số trang hiện tại hoặc dấu "…" sẽ mở hộp thoại nhập số trang.
+ * Điều hướng trang theo mẫu Pagination (shadcn/ui + Animate UI):
+ * hàng nút cao 36.dp, cách nhau 2.dp; nút Trước/Sau dạng ghost có kèm chữ
+ * khi đủ rộng và chỉ còn icon khi gọn (tương ứng `hidden sm:block`);
+ * nút số trang hiện tại dùng kiểu outline (viền, nền trong suốt),
+ * các trang khác dạng ghost; dấu "…" là icon ba chấm trong vòng tròn.
+ * Cụm này vẫn nằm trên cùng hàng với tab nguồn và ô tìm kiếm; chạm vào
+ * trang hiện tại hoặc dấu "…" sẽ mở hộp thoại nhập số trang.
+ * Ở chế độ gọn chỉ hiện trang hiện tại và tổng số trang ("/50").
  */
 @Composable
 internal fun ResourcePagination(page: AddonPage, compact: Boolean, onNavigate: (Int) -> Unit) {
     var jump by remember { mutableStateOf(false) }
     val current = page.pageNumber.coerceAtLeast(1)
     val total = page.totalPage
-    Surface(
-        shape = CircleShape,
-        color = cardColor(true),
-        contentColor = onCardColor(),
-        modifier = Modifier.height(SearchTopBarHeight)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            PageArrow(
-                icon = R.drawable.ic_arrow_left_rounded,
-                description = stringResource(R.string.download_addon_result_previous_page),
-                enabled = current > 1
-            ) { onNavigate(current - 1) }
-            if (!compact && total > 0 && current > 2) {
-                PageButton(1, false) { onNavigate(1) }
-                if (current > 3) PageEllipsis { jump = true }
-            }
-            val pages = if (compact) listOf(current) else visibleResourcePages(current, total)
-            pages.forEach { number ->
-                PageButton(number, number == current) { if (number == current) jump = true else onNavigate(number) }
-            }
-            if (compact && total > 1) {
-                Text(
-                    text = "/$total",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = onCardColor().copy(alpha = 0.6f),
-                    maxLines = 1,
-                    modifier = Modifier.padding(end = 4.dp)
-                )
-            }
-            if (!compact && total > 0 && current < total - 1) {
-                if (current < total - 2) PageEllipsis { jump = true }
-                PageButton(total, false) { onNavigate(total) }
-            }
-            PageArrow(
-                icon = R.drawable.ic_arrow_right_rounded,
-                description = stringResource(R.string.download_addon_result_next_page),
-                enabled = current < Int.MAX_VALUE && !page.isLastPage && (total <= 0 || current < total)
-            ) { onNavigate(current + 1) }
+        PageEdgeButton(
+            icon = R.drawable.ic_arrow_left_rounded,
+            label = stringResource(R.string.download_addon_result_previous_page),
+            showLabel = !compact,
+            isPrevious = true,
+            enabled = current > 1
+        ) { onNavigate(current - 1) }
+        if (!compact && total > 0 && current > 2) {
+            PageButton(1, false) { onNavigate(1) }
+            if (current > 3) PageEllipsis { jump = true }
         }
+        val pages = if (compact) listOf(current) else visibleResourcePages(current, total)
+        pages.forEach { number ->
+            PageButton(number, number == current) { if (number == current) jump = true else onNavigate(number) }
+        }
+        if (compact && total > 1) {
+            Text(
+                text = "/$total",
+                style = MaterialTheme.typography.labelMedium,
+                color = onCardColor().copy(alpha = 0.6f),
+                maxLines = 1,
+                modifier = Modifier.padding(end = 4.dp)
+            )
+        }
+        if (!compact && total > 0 && current < total - 1) {
+            if (current < total - 2) PageEllipsis { jump = true }
+            PageButton(total, false) { onNavigate(total) }
+        }
+        PageEdgeButton(
+            icon = R.drawable.ic_arrow_right_rounded,
+            label = stringResource(R.string.download_addon_result_next_page),
+            showLabel = !compact,
+            isPrevious = false,
+            enabled = current < Int.MAX_VALUE && !page.isLastPage && (total <= 0 || current < total)
+        ) { onNavigate(current + 1) }
     }
     if (jump && total > 0) {
         JumpToPageDialog(
@@ -132,14 +130,69 @@ internal fun ResourcePagination(page: AddonPage, compact: Boolean, onNavigate: (
     }
 }
 
+/** Nút Trước/Sau: ghost trong suốt, icon ở mép ngoài, chữ ẩn khi hàng bị gọn. */
 @Composable
-private fun PageArrow(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            painter = painterResource(icon),
-            contentDescription = description
-        )
+private fun PageEdgeButton(
+    icon: Int,
+    label: String,
+    showLabel: Boolean,
+    isPrevious: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val foreground = if (enabled) onCardColor() else onCardColor().copy(alpha = 0.4f)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.height(36.dp).widthIn(min = 36.dp),
+        shape = CircleShape,
+        color = Color.Transparent,
+        contentColor = foreground
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(
+                    start = when {
+                        !showLabel -> 0.dp
+                        isPrevious -> 8.dp
+                        else -> 12.dp
+                    },
+                    end = when {
+                        !showLabel -> 0.dp
+                        isPrevious -> 12.dp
+                        else -> 8.dp
+                    }
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (showLabel) Arrangement.spacedBy(6.dp) else Arrangement.Center
+        ) {
+            if (isPrevious) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    painter = painterResource(icon),
+                    contentDescription = if (showLabel) null else label,
+                    tint = foreground
+                )
+            }
+            if (showLabel) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = foreground,
+                    maxLines = 1
+                )
+            }
+            if (!isPrevious) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    painter = painterResource(icon),
+                    contentDescription = if (showLabel) null else label,
+                    tint = foreground
+                )
+            }
+        }
     }
 }
 
@@ -149,16 +202,17 @@ private fun PageButton(number: Int, active: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier
-            .height(40.dp)
-            .widthIn(min = 40.dp)
+            .height(36.dp)
+            .widthIn(min = 36.dp)
             .semantics {
                 role = Role.Button
                 selected = active
                 if (active) contentDescription = jumpDescription
             },
         shape = CircleShape,
-        color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent,
-        contentColor = onCardColor()
+        color = Color.Transparent,
+        contentColor = onCardColor(),
+        border = if (active) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -178,25 +232,26 @@ private fun PageButton(number: Int, active: Boolean, onClick: () -> Unit) {
 @Composable
 private fun PageEllipsis(onClick: () -> Unit) {
     val description = stringResource(R.string.resource_pagination_jump)
+    val foreground = onCardColor().copy(alpha = 0.7f)
     Surface(
         onClick = onClick,
         modifier = Modifier
-            .height(40.dp)
-            .widthIn(min = 36.dp)
+            .height(36.dp)
+            .widthIn(min = 32.dp)
             .semantics {
                 role = Role.Button
                 contentDescription = description
             },
         shape = CircleShape,
         color = Color.Transparent,
-        contentColor = onCardColor()
+        contentColor = foreground
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight()) {
-            Text(
-                text = "…",
-                style = MaterialTheme.typography.labelLarge,
-                color = onCardColor().copy(alpha = 0.7f),
-                maxLines = 1
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painterResource(R.drawable.ic_more_horizontal_circle),
+                contentDescription = null,
+                tint = foreground
             )
         }
     }
