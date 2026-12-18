@@ -122,8 +122,10 @@ jobs:
       - name: Hiển thị lỗi build hoặc test
         if: steps.build_debug.outcome != 'success'
         run: |
-          echo "=== LỖI BUILD/TEST ==="
-          grep -E -C 3 '(e: |error:|FAILURE:|FAILED)' /tmp/build_debug.log | head -100 || tail -50 /tmp/build_debug.log
+          echo "### Lỗi Build/Test" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          tail -n 80 /tmp/build_debug.log >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
           exit 1
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
