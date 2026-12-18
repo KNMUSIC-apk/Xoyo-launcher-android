@@ -116,8 +116,10 @@ jobs:
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
         run: |
           mkdir -p /tmp/reports
-          ./gradlew assembleDebug -Darch=arm64 --stacktrace > /tmp/reports/build.log 2>&1 || true
-          tail -n 100 /tmp/reports/build.log
+          ./gradlew assembleDebug -Darch=arm64 --stacktrace > /tmp/reports/build.log 2>&1 || {
+            echo "::error title=BuildLogTail::$(tail -n 25 /tmp/reports/build.log | tr '\n' ' ')"
+            exit 1
+          }
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
