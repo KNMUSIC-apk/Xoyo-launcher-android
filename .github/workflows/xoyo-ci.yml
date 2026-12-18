@@ -115,14 +115,8 @@ jobs:
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
         run: |
-          ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace || {
-            echo "::error title=BuildFailed::Gradle exited with failure"
-            echo "### Gradle Output Logs:" >> $GITHUB_STEP_SUMMARY
-            find . -name "*.txt" -o -name "*.log" | grep -E "(test|build)" | head -30 >> $GITHUB_STEP_SUMMARY
-            for f in $(find . -name "*.xml" | grep test-results | head -10); do
-              echo "=== $f ==="
-              cat "$f"
-            done
+          ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee /tmp/gradle_full.log || {
+            echo "::error title=BuildFailed::$(grep -E -C 2 '(FAILED|FAILURE:|Caused by:)' /tmp/gradle_full.log | head -20 | tr '\n' ' ')"
             exit 1
           }
 
