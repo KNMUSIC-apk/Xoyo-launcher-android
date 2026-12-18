@@ -114,7 +114,7 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: ./gradlew :ZalithLauncher:assembleDebug -Darch=arm64 --stacktrace
+        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
