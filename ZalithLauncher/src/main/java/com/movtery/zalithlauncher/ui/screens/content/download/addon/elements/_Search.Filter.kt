@@ -167,7 +167,8 @@ fun SearchFilter(
         verticalArrangement = Arrangement.spacedBy(SearchFilterGap)
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val compact = maxWidth < 1000.dp
+            val isNarrow = this.maxWidth < 650.dp
+            val compact = this.maxWidth < 1000.dp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -177,7 +178,7 @@ fun SearchFilter(
                     PlatformSourceTabs(
                         searchPlatform = searchPlatform,
                         onPlatformChange = onPlatformChange,
-                        compact = maxWidth < 650.dp
+                        compact = isNarrow
                     )
                 }
                 SearchNameField(

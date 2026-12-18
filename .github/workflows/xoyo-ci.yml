@@ -114,12 +114,7 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: |
-          mkdir -p /tmp/reports
-          ./gradlew assembleDebug -Darch=arm64 --stacktrace > /tmp/reports/build.log 2>&1 || {
-            echo "::error title=BuildLogTail::$(grep -B 2 -A 8 "FAILURE: Build failed with an exception." /tmp/reports/build.log | head -20 | tr '\n' ' ')"
-            exit 1
-          }
+        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
@@ -144,12 +139,12 @@ jobs:
       - name: Thống kê APK
         if: always()
         run: |
-          echo "=== TÌM TẤT CẢ FILE .APK ==="
-          find . -name "*.apk" -ls
           shopt -s nullglob
-          for f in ZalithLauncher/build/outputs/apk/*/*/*.apk ZalithLauncher/build/outputs/apk/*/*.apk; do
+          for f in ZalithLauncher/build/outputs/apk/debug/*.apk; do
             echo "== $f"
             ls -lh "$f"
+            echo "-- 25 entry lớn nhất (dung lượng gốc, byte):"
+            unzip -lv "$f" | sort -k1,1 -n -r | head -25
           done
 
       # Kiểm tra APK có đọc và cài được không. Trình cài Android báo
@@ -160,7 +155,7 @@ jobs:
           shopt -s nullglob
           BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           echo "build-tools: $BT"
-          for f in $(find ZalithLauncher/build/outputs/apk -name "*.apk"); do
+          for f in ZalithLauncher/build/outputs/apk/debug/*.apk; do
             echo "== $f"
             echo "-- Entry trùng tên (phải không có dòng nào):"
             unzip -Z1 "$f" | sort | uniq -d
@@ -183,7 +178,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xoyo-launcher-debug
-          path: /tmp/reports/build.log
+          path: ZalithLauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
 
