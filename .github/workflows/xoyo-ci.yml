@@ -116,7 +116,9 @@ jobs:
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
         id: build_debug
         continue-on-error: true
-        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee /tmp/build_debug.log
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee /tmp/build_debug.log
       - name: Hiển thị lỗi build hoặc test
         if: steps.build_debug.outcome != 'success'
         run: |
