@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -376,14 +377,13 @@ private fun SearchNameField(
     val showSuggestions = isFocused && suggestions.isNotEmpty()
 
     ExposedDropdownMenuBox(
-        modifier = modifier,
         expanded = showSuggestions,
         onExpandedChange = {
             focusManager.clearFocus(false)
         }
     ) {
         OwnOutlinedTextField(
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
             value = value,
             onValueChange = onValueChange,
             shape = CircleShape,
@@ -475,23 +475,25 @@ private fun InstanceLabel(modifier: Modifier = Modifier) {
 
     Surface(
         modifier = modifier,
-        shape = CircleShape,
+        shape = RoundedCornerShape(10.dp),
         color = cardColor(true),
-        contentColor = onCardColor()
+        contentColor = onCardColor(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                modifier = Modifier.alpha(0.6f),
+                modifier = Modifier.alpha(0.65f),
                 text = stringResource(R.string.download_addon_filter_instance),
                 style = MaterialTheme.typography.labelMedium
             )
             Text(
                 text = instanceName ?: stringResource(R.string.download_addon_filter_none),
                 style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -523,28 +525,34 @@ private fun FilterPill(
                 cardColor(true)
             },
             contentColor = onCardColor(),
+            border = BorderStroke(
+                1.dp,
+                if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            ),
             onClick = { expanded = true }
         ) {
             Row(
-                modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    modifier = Modifier.alpha(0.6f),
+                    modifier = Modifier.alpha(0.65f),
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1
                 )
                 Text(
-                    modifier = Modifier.widthIn(max = 140.dp),
+                    modifier = Modifier.widthIn(max = 150.dp),
                     text = value,
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp).alpha(0.7f),
                     painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                     contentDescription = null
                 )
