@@ -115,9 +115,10 @@ jobs:
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
         run: |
-          ./gradlew assembleDebug -Darch=arm64 --stacktrace --no-daemon || {
-            echo "::error::Gradle assembleDebug failed!"
-            find . -name "*.log" -o -name "*.txt" | grep -E "(hs_err|build)" | head -20
+          ./gradlew assembleDebug -Darch=arm64 --stacktrace --no-daemon 2>&1 | tee /tmp/gradle_out.log || {
+            ERR=$(grep -E -A 10 "(Execution failed|FAILURE:|Caused by:)" /tmp/gradle_out.log | head -30 | tr '
+' ' ')
+            echo "::error title=GradleFail::$ERR"
             exit 1
           }
 
