@@ -20,10 +20,12 @@ package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -70,6 +72,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +83,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -98,8 +102,11 @@ import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.theme.MotionPrefs
+import com.movtery.zalithlauncher.ui.theme.XoyoMotion
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.pressScale
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import org.jackhuang.hmcl.addon.AddonProjectInfo
 
@@ -218,7 +225,7 @@ fun SearchFilter(
                 highlight = categories.isNotEmpty()
             ) { dismiss ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.download_addon_filter_all)) },
+                    text = { FilterMenuItemText(stringResource(R.string.download_addon_filter_all), categories.isEmpty()) },
                     onClick = {
                         onCategoryChanged(emptyList())
                         dismiss()
@@ -227,7 +234,7 @@ fun SearchFilter(
                 allCategories.forEach { category ->
                     val selected = categories.contains(category)
                     DropdownMenuItem(
-                        text = { Text(stringResource(category.getDisplayName())) },
+                        text = { FilterMenuItemText(stringResource(category.getDisplayName()), selected) },
                         leadingIcon = {
                             Checkbox(checked = selected, onCheckedChange = null)
                         },
@@ -246,7 +253,7 @@ fun SearchFilter(
                 highlight = gameVersion.isNotBlank()
             ) { dismiss ->
                 DropdownMenuItem(
-                    text = { Text(autoLabel) },
+                    text = { FilterMenuItemText(autoLabel, gameVersion.isBlank()) },
                     trailingIcon = { if (gameVersion.isBlank()) SelectedFilterCheck() },
                     onClick = {
                         onGameVersionChange("")
@@ -256,7 +263,7 @@ fun SearchFilter(
                 )
                 searchedVersions.forEach { version ->
                     DropdownMenuItem(
-                        text = { Text(version) },
+                        text = { FilterMenuItemText(version, version == gameVersion) },
                         trailingIcon = { if (version == gameVersion) SelectedFilterCheck() },
                         onClick = {
                             onGameVersionChange(version)
@@ -274,7 +281,7 @@ fun SearchFilter(
                     highlight = modloader != null
                 ) { dismiss ->
                     DropdownMenuItem(
-                        text = { Text(autoLabel) },
+                        text = { FilterMenuItemText(autoLabel, modloader == null) },
                         trailingIcon = { if (modloader == null) SelectedFilterCheck() },
                         onClick = {
                             onModLoaderChange(null)
@@ -283,7 +290,7 @@ fun SearchFilter(
                     )
                     modloaders.forEach { item ->
                         DropdownMenuItem(
-                            text = { Text(item.getDisplayName()) },
+                            text = { FilterMenuItemText(item.getDisplayName(), item == modloader) },
                             trailingIcon = { if (item == modloader) SelectedFilterCheck() },
                             onClick = {
                                 onModLoaderChange(item)
@@ -300,7 +307,7 @@ fun SearchFilter(
             ) { dismiss ->
                 PlatformSortField.entries.forEach { field ->
                     DropdownMenuItem(
-                        text = { Text(stringResource(field.getDisplayName())) },
+                        text = { FilterMenuItemText(stringResource(field.getDisplayName()), field == sortField) },
                         trailingIcon = { if (field == sortField) SelectedFilterCheck() },
                         onClick = {
                             if (field != sortField) onSortFieldChange(field)
@@ -545,10 +552,19 @@ private fun FilterPill(
     menuContent: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) -180f else 0f,
+        animationSpec = XoyoMotion.bouncy(),
+        label = "filterPillChevron"
+    )
 
     Box(modifier = modifier) {
+        // Theo mẫu Select: khung bo góc với viền rõ (border-input), nhấn bằng lò xo đàn hồi.
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.pressScale(interactionSource, enabled = MotionPrefs.spec.loops),
+            interactionSource = interactionSource,
+            shape = RoundedCornerShape(12.dp),
             color = if (highlight) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
             } else {
@@ -558,14 +574,14 @@ private fun FilterPill(
             border = BorderStroke(
                 1.dp,
                 if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             ),
             onClick = { expanded = true }
         ) {
             Row(
-                modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     modifier = Modifier.alpha(0.65f),
@@ -582,7 +598,7 @@ private fun FilterPill(
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(
-                    modifier = Modifier.size(18.dp).alpha(0.7f),
+                    modifier = Modifier.size(18.dp).alpha(0.7f).rotate(chevronRotation),
                     painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                     contentDescription = null
                 )
@@ -594,7 +610,8 @@ private fun FilterPill(
             onDismissRequest = { expanded = false },
             modifier = Modifier.widthIn(min = 160.dp, max = 280.dp).heightIn(max = 280.dp),
             shape = RoundedCornerShape(12.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 6.dp
         ) {
             menuContent { expanded = false }
         }
@@ -605,7 +622,36 @@ private fun FilterPill(
 
 @Composable
 private fun SelectedFilterCheck() {
-    Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
+    val scale = remember { Animatable(0.3f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(targetValue = 1f, animationSpec = XoyoMotion.bouncy())
+    }
+    Icon(
+        painter = painterResource(R.drawable.ic_check),
+        contentDescription = null,
+        modifier = Modifier.size(18.dp).graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+            alpha = scale.value.coerceIn(0f, 1f)
+        }
+    )
+}
+
+/** Chữ của mục chọn trong menu lọc: mục đang chọn có nền mờ như `focus:bg-foreground/10` của SelectItem. */
+@Composable
+private fun FilterMenuItemText(text: String, selected: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                else Color.Transparent
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(text = text, maxLines = 1)
+    }
 }
 
 enum class FilterSelectionMode {
