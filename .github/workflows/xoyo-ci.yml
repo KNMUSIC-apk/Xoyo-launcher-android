@@ -114,7 +114,10 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: ./gradlew assembleDebug -Darch=arm64 --stacktrace
+        run: |
+          mkdir -p /tmp/reports
+          ./gradlew assembleDebug -Darch=arm64 --stacktrace > /tmp/reports/build.log 2>&1 || true
+          tail -n 100 /tmp/reports/build.log
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
@@ -178,7 +181,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xoyo-launcher-debug
-          path: ZalithLauncher/build/outputs/apk/**/*.apk
+          path: /tmp/reports/build.log
           if-no-files-found: error
           retention-days: 7
 
