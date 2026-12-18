@@ -170,7 +170,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: ZalithLauncher/build/reports/tests/
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
