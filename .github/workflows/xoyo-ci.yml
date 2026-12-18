@@ -117,7 +117,7 @@ jobs:
         run: |
           mkdir -p /tmp/reports
           ./gradlew assembleDebug -Darch=arm64 --stacktrace > /tmp/reports/build.log 2>&1 || {
-            echo "::error title=BuildLogTail::$(tail -n 25 /tmp/reports/build.log | tr '\n' ' ')"
+            echo "::error title=BuildLogTail::$(grep -B 2 -A 8 "FAILURE: Build failed with an exception." /tmp/reports/build.log | head -20 | tr '\n' ' ')"
             exit 1
           }
 
