@@ -116,8 +116,7 @@ jobs:
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
         run: |
           ./gradlew assembleDebug -Darch=arm64 --stacktrace --no-daemon 2>&1 | tee /tmp/gradle_out.log || {
-            ERR=$(grep -E -A 10 "(Execution failed|FAILURE:|Caused by:)" /tmp/gradle_out.log | head -30 | tr '
-' ' ')
+            ERR=$(grep -E -A 10 "(Execution failed|FAILURE:|Caused by:)" /tmp/gradle_out.log | head -30 | tr '\n' ' ')
             echo "::error title=GradleFail::$ERR"
             exit 1
           }
