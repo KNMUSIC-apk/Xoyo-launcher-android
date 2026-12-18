@@ -35,8 +35,9 @@ import com.movtery.zalithlauncher.utils.logging.Logger
  */
 object PluginLoader {
     private var isInitialized: Boolean = false
-    private const val PACKAGE_FLAGS =
-        PackageManager.GET_META_DATA or PackageManager.GET_SHARED_LIBRARY_FILES
+    // Các parser chỉ đọc meta-data/packageName/nativeLibraryDir của ApplicationInfo,
+    // không cần sharedLibraryFiles nên bỏ cờ này để PackageManager đỡ việc khi quét
+    private const val PACKAGE_FLAGS = PackageManager.GET_META_DATA
 
     /**
      * 所有已加载的应用插件
@@ -57,11 +58,13 @@ object PluginLoader {
         RendererV2PluginManager.clearPlugin()
         NativePluginManager.clearPlugin()
 
+        // Một app có thể khai báo nhiều activity MAIN; meta-data nằm ở ApplicationInfo
+        // nên mỗi package chỉ cần phân tích một lần
         val queryIntentActivities =
             context.packageManager.queryIntentActivities(
                 Intent(Intent.ACTION_MAIN),
                 PACKAGE_FLAGS
-            )
+            ).distinctBy { it.activityInfo.applicationInfo.packageName }
         queryIntentActivities.forEach { resolve ->
             val applicationInfo = resolve.activityInfo.applicationInfo
             runCatching {

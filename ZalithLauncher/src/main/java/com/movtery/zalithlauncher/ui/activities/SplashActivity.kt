@@ -198,11 +198,13 @@ class SplashActivity : BaseAppCompatActivity() {
                     it.copy(progress = 0.08f, message = getString(R.string.splash_loading_preparing))
                 }
 
-                withContext(Dispatchers.IO) {
+                val agreement = withContext(Dispatchers.IO) {
                     coroutineScope {
                         // XOYO: nạp renderer và plugin song song với kiểm tra tài nguyên,
-                        // để MainActivity không phải quét plugin trên luồng chính
+                        // để MainActivity không phải quét plugin trên luồng chính;
+                        // thỏa thuận cũng đọc song song thay vì chờ sau rào này
                         val pluginJob = async { loadPluginsOffMain() }
+                        val agreementJob = async { loadAvailableAgreement() }
                         val checkJob = async {
                             checkAllTask { checked, total, itemName ->
                                 _loadingState.update {
@@ -214,14 +216,12 @@ class SplashActivity : BaseAppCompatActivity() {
                             }
                         }
                         awaitAll(pluginJob, checkJob)
+                        agreementJob.await()
                     }
                 }
 
                 _loadingState.update {
                     it.copy(progress = 0.78f, message = getString(R.string.splash_loading_agreement))
-                }
-                val agreement = withContext(Dispatchers.IO) {
-                    loadAvailableAgreement()
                 }
                 _availableAgreement.update { agreement }
 

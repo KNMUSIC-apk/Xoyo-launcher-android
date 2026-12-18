@@ -152,12 +152,31 @@ suspend fun verifyComponentDirectory(
     files: List<ComponentFile>,
     ignoredFiles: Set<String> = emptySet()
 ): Boolean {
+    if (!verifyComponentFileSizesAndSet(directory, files, ignoredFiles)) return false
+
+    files.forEach { expected ->
+        val file = File(directory, expected.outputPath)
+        if (calculateFileSha1(file) != expected.sha1) return false
+    }
+    return true
+}
+
+/**
+ * Đối chiếu nhanh thư mục với manifest: mọi file đều tồn tại đúng cỡ và
+ * tập hợp file trên đĩa khớp đúng danh sách (trừ file được bỏ qua).
+ * Không đọc nội dung file, dùng cho lần mở app khi thư mục đã được
+ * xác thực SHA-1 trọn vẹn ở lần kiểm tra trước đó.
+ */
+suspend fun verifyComponentFileSizesAndSet(
+    directory: File,
+    files: List<ComponentFile>,
+    ignoredFiles: Set<String> = emptySet()
+): Boolean {
     if (!directory.isDirectory) return false
 
     files.forEach { expected ->
         val file = File(directory, expected.outputPath)
         if (!file.isFile || file.length() != expected.size) return false
-        if (calculateFileSha1(file) != expected.sha1) return false
     }
 
     val expectedPaths = files.mapTo(HashSet(files.size)) { it.outputPath }
