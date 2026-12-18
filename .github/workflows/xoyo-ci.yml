@@ -114,7 +114,12 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: ./gradlew assembleDebug -Darch=arm64 --stacktrace --no-daemon
+        run: |
+          ./gradlew assembleDebug -Darch=arm64 --stacktrace --no-daemon || {
+            echo "::error::Gradle assembleDebug failed!"
+            find . -name "*.log" -o -name "*.txt" | grep -E "(hs_err|build)" | head -20
+            exit 1
+          }
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
