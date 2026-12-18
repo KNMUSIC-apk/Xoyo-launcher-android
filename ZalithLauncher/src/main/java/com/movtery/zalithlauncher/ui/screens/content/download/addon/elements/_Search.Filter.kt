@@ -46,7 +46,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -111,6 +113,13 @@ private val SearchFilterWideWidth: Dp = 300.dp
 private val SearchFilterGap: Dp = 10.dp
 
 /**
+ * Chiều cao chung của hàng trên cùng: tab nguồn, ô tìm kiếm và chuyển trang
+ * đều cao đúng mức này để ba khối thẳng hàng, không khối nào nổi cao/thấp hơn.
+ * Chiều cao 56.dp cũng là chiều cao tối thiểu mặc định của OutlinedTextField.
+ */
+internal val SearchTopBarHeight: Dp = 56.dp
+
+/**
  * 搜索资源过滤器UI
  *
  * XOYO: bố cục theo ảnh tham chiếu của người dùng.
@@ -169,9 +178,11 @@ fun SearchFilter(
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val isNarrow = this.maxWidth < 650.dp
             val compact = this.maxWidth < 1000.dp
+            // Hàng trên cùng: tab nguồn, ô tìm kiếm và chuyển trang nằm trên một hàng duy nhất.
+            // Ô tìm kiếm chiếm phần rộng còn lại, chuyển trang không xuống hàng dưới.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (enablePlatform) {
@@ -315,19 +326,20 @@ private fun PlatformSourceTabs(
     compact: Boolean = false
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.height(SearchTopBarHeight),
         shape = CircleShape,
         color = cardColor(true),
         contentColor = onCardColor()
     ) {
         Row(
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.fillMaxHeight().padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Platform.entries.forEach { platform ->
                 val selected = platform == searchPlatform
                 Surface(
+                    modifier = Modifier.fillMaxHeight(),
                     shape = CircleShape,
                     color = if (selected) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
@@ -340,7 +352,7 @@ private fun PlatformSourceTabs(
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxHeight().padding(horizontal = if (compact) 10.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -385,22 +397,38 @@ private fun SearchNameField(
         }
     ) {
         OwnOutlinedTextField(
-            modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            modifier = modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                .height(SearchTopBarHeight),
             value = value,
             onValueChange = onValueChange,
             shape = CircleShape,
             placeholder = {
                 Text(
                     text = stringResource(R.string.download_addon_filter_search_name),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelLarge,
+                    color = onCardColor().copy(alpha = 0.55f)
                 )
             },
             leadingIcon = {
                 Icon(
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).alpha(0.7f),
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = null
                 )
+            },
+            trailingIcon = {
+                if (value.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onValueChange("") }
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp).alpha(0.7f),
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.generic_clear)
+                        )
+                    }
+                }
             },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
