@@ -274,7 +274,9 @@ class MinecraftDownloader(
         val allPresent = body.all { line ->
             parseStampLine(line)?.let { (path, size) ->
                 val file = File(path)
-                file.isFile && (size < 0L || file.length() == size)
+                // size<=0 视为清单未声明大小（Java long 缺省值为 0），只验存在；
+                // 写入标记时已用实际文件大小回填，正常情况下这里都是真实大小。
+                file.isFile && (size <= 0L || file.length() == size)
             } ?: false
         }
         if (!allPresent) return miss("some files missing or size changed")
@@ -326,7 +328,9 @@ class MinecraftDownloader(
         val body = allDownloadTasks
             .sortedBy { it.targetFile.absolutePath }
             .map { downloadTask ->
-                "${downloadTask.targetFile.absolutePath}|${downloadTask.size}|${downloadTask.sha1.orEmpty()}"
+                // 清单里未声明大小的条目（size=0）补上实际文件大小，快速路径才能比对
+                val effectiveSize = if (downloadTask.size > 0L) downloadTask.size else downloadTask.targetFile.length()
+                "${downloadTask.targetFile.absolutePath}|$effectiveSize|${downloadTask.sha1.orEmpty()}"
             }
         val stampFile = verifyStampFile(clientName)
         runCatching {

@@ -142,7 +142,9 @@ class GameLibDownloader(
     private fun stampBody(tasks: List<DownloadTask>): List<String> =
         tasks.sortedBy { it.targetFile.absolutePath }
             .map { downloadTask ->
-                "${downloadTask.targetFile.absolutePath}|${downloadTask.size}|${downloadTask.sha1.orEmpty()}"
+                // 清单里未声明大小的条目（size=0）补上实际文件大小，快速路径才能比对
+                val effectiveSize = if (downloadTask.size > 0L) downloadTask.size else downloadTask.targetFile.length()
+                "${downloadTask.targetFile.absolutePath}|$effectiveSize|${downloadTask.sha1.orEmpty()}"
             }
 
     private fun libraryStampFile(bodyHash: String): File =
@@ -172,7 +174,8 @@ class GameLibDownloader(
         if (lines.subList(1, lines.size) != body) return miss("stamp body mismatch")
         if (!tasks.all { downloadTask ->
                 val target = downloadTask.targetFile
-                target.isFile && (downloadTask.size < 0L || target.length() == downloadTask.size)
+                // size<=0 视为清单未声明大小，只验存在（写入标记时已回填实际大小）
+                target.isFile && (downloadTask.size <= 0L || target.length() == downloadTask.size)
             }
         ) {
             return miss("some files missing or size changed")
