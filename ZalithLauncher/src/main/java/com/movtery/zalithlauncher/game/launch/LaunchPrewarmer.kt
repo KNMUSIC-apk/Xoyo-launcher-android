@@ -19,6 +19,11 @@
 package com.movtery.zalithlauncher.game.launch
 
 import android.content.Context
+import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.game.account.VersionAccountStore
+import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
+import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
+import com.movtery.zalithlauncher.game.account.microsoft.validateAccessToken
 import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -27,6 +32,7 @@ import com.movtery.zalithlauncher.game.version.mod.AllModReader
 import com.movtery.zalithlauncher.game.version.mod.LocalMod
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.utils.network.isNetworkAvailable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -112,6 +118,9 @@ object LaunchPrewarmer {
         }
         Logger.info(TAG, "Pre-warm mods scan done (${mods.size} mods): ${version.getVersionName()}")
 
+        // 顺带在后台把账号会话验证好，点开始时就不必再等这次网络往返。
+        warmAccountSession(context, version)
+
         if (version.skipGameIntegrityCheck()) {
             Logger.info(TAG, "Pre-warm integrity check skipped by version setting: ${version.getVersionName()}")
             return
@@ -134,6 +143,42 @@ object LaunchPrewarmer {
             }
         }
         Logger.info(TAG, "Pre-warm done in ${System.currentTimeMillis() - startAt}ms: ${version.getVersionName()}")
+    }
+
+    /**
+     * 在后台验证账号会话（只验证、不做刷新）：通过时标记为已验证，
+     * 点开始时 GameLaunchFlow 的账号检查会直接跳过，不必等网络往返。
+     * 凭据过期或被拒时这里什么都不做，由启动流程走原有刷新/重登录路径。
+     */
+    private suspend fun warmAccountSession(context: Context, version: Version) {
+        if (!isNetworkAvailable(context)) return
+        val account = VersionAccountStore.resolve(version) ?: return
+        if (!AccountsManager.isLaunchCheckNeeded(account)) return
+        try {
+            val validated = if (account.isMicrosoftAccount()) {
+                val expired = System.currentTimeMillis() > account.expiresAt - 5 * 60 * 1000
+                !expired && validateAccessToken(account)
+            } else {
+                val helper = AuthServerHelper(
+                    baseUrl = account.otherBaseUrl!!,
+                    serverName = account.accountType!!,
+                    email = account.otherAccount!!,
+                    password = account.otherPassword.orEmpty()
+                )
+                helper.validateOrRefresh(context, account)
+            }
+            if (validated) {
+                AccountsManager.markSessionValidated(account)
+                AccountsManager.suspendSaveAccount(account)
+                Logger.info(TAG, "Pre-warm account session validated: ${account.username}")
+            } else {
+                Logger.info(TAG, "Pre-warm account session needs refresh at launch: ${account.username}")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.warning(TAG, "Pre-warm account check failed, will retry at launch: ${account.username}", e)
+        }
     }
 
     /**

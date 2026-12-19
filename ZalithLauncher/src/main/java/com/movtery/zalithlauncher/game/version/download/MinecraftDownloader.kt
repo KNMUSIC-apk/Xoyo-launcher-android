@@ -92,10 +92,9 @@ class MinecraftDownloader(
                 // 快速路径（仅校验模式）：必须在排程解析之前判定。
                 // 上次完整校验通过且清单来源未变、列出文件未缺失时，直接跳过解析索引、
                 // 逐个排程与逐文件 SHA-1——这里只流式哈希清单源文件并 stat 列出的文件。
+                val stampStart = System.currentTimeMillis()
                 val stampFastPath = mode == DownloadMode.VERIFY_AND_REPAIR && isFastVerifyValid(clientName)
-                if (stampFastPath) {
-                    Logger.info(TAG, "$clientName: integrity stamp matched, skipping re-verification")
-                }
+                Logger.info(TAG, "$clientName: fast verify check hit=$stampFastPath, took=${System.currentTimeMillis() - stampStart}ms")
 
                 if (!stampFastPath) {
                     if (mode == DownloadMode.DOWNLOAD) {
@@ -255,22 +254,31 @@ class MinecraftDownloader(
      * 这里只流式哈希清单源文件并 stat 文件，不解析索引、不逐个读内容算哈希。
      */
     private fun isFastVerifyValid(clientName: String): Boolean {
+        fun miss(reason: String): Boolean {
+            Logger.debug(TAG, "$clientName: fast verify miss ($reason)")
+            return false
+        }
+
         val stampFile = verifyStampFile(clientName)
-        if (!stampFile.isFile) return false
-        val identity = computeExpectedIdentity() ?: return false
-        val lines = runCatching { stampFile.readLines() }.getOrNull() ?: return false
-        if (lines.size < 2) return false
+        if (!stampFile.isFile) return miss("no stamp file")
+        val identity = computeExpectedIdentity() ?: return miss("identity unavailable")
+        val lines = runCatching { stampFile.readLines() }.getOrNull() ?: return miss("stamp unreadable")
+        if (lines.size < 2) return miss("stamp truncated")
         val header = lines[0].split("|")
-        if (header.size != 3 || header[0] != VERIFY_STAMP_HEADER || header[1] != identity) return false
+        if (header.size != 3 || header[0] != VERIFY_STAMP_HEADER || header[1] != identity) {
+            return miss("identity mismatch")
+        }
         val body = lines.subList(1, lines.size)
-        if (sha1OfLines(body) != header[2]) return false
-        if (!downloader.getVersionJarPath(clientName).isFile) return false
-        return body.all { line ->
+        if (sha1OfLines(body) != header[2]) return miss("stamp body corrupted")
+        if (!downloader.getVersionJarPath(clientName).isFile) return miss("client jar missing")
+        val allPresent = body.all { line ->
             parseStampLine(line)?.let { (path, size) ->
                 val file = File(path)
                 file.isFile && (size < 0L || file.length() == size)
             } ?: false
         }
+        if (!allPresent) return miss("some files missing or size changed")
+        return true
     }
 
     /**
