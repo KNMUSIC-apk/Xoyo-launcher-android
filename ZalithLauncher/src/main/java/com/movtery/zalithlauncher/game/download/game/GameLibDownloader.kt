@@ -28,8 +28,16 @@ import com.movtery.zalithlauncher.game.version.download.runBatchDownloads
 import com.movtery.zalithlauncher.game.versioninfo.models.GameManifest
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.utils.file.formatFileSize
+import com.movtery.zalithlauncher.utils.logging.Logger
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentLinkedQueue
+
+private const val TAG = "GameLibDownloader"
+
+/** 支持库完整性详细标记：按清单内容哈希分文件存放于 libraries 目录 */
+private const val LIB_STAMP_PREFIX = ".zl-lib-"
+private const val LIB_STAMP_HEADER = "ZLLIB1"
 
 /**
  * 游戏支持库下载器
@@ -73,19 +81,27 @@ class GameLibDownloader(
         isDownloadStarted = true
         val tasks = allDownloadTasks.toList()
         if (tasks.isNotEmpty()) {
-            task.runBatchDownloads(
-                tasks = tasks,
-                maxConnections = maxDownloadThreads,
-                retryRounds = 1,
-                onSnapshot = { snapshot ->
-                    task.updateSpeed(snapshot.speedBytesPerSec)
-                    task.updateMessage(androidText(
-                        R.string.minecraft_download_downloading_game_files,
-                        snapshot.downloadedFiles, snapshot.totalFiles,
-                        formatFileSize(snapshot.downloadedBytes), formatFileSize(snapshot.totalBytes)
-                    ))
-                }
-            )
+            // 快速路径：清单与上次完整校验一致且文件齐全时跳过逐个 SHA-1，
+            // 避免补丁清单（如 lwjgl3ify）在每次启动时把全部支持库再哈希一遍。
+            val stampStart = System.currentTimeMillis()
+            val stampHit = isLibraryStampValid(tasks)
+            Logger.info(TAG, "Libraries fast verify hit=$stampHit, took=${System.currentTimeMillis() - stampStart}ms, files=${tasks.size}")
+            if (!stampHit) {
+                task.runBatchDownloads(
+                    tasks = tasks,
+                    maxConnections = maxDownloadThreads,
+                    retryRounds = 1,
+                    onSnapshot = { snapshot ->
+                        task.updateSpeed(snapshot.speedBytesPerSec)
+                        task.updateMessage(androidText(
+                            R.string.minecraft_download_downloading_game_files,
+                            snapshot.downloadedFiles, snapshot.totalFiles,
+                            formatFileSize(snapshot.downloadedBytes), formatFileSize(snapshot.totalBytes)
+                        ))
+                    }
+                )
+                writeLibraryStamp(tasks)
+            }
         }
 
         //清除任务信息
@@ -120,5 +136,78 @@ class GameLibDownloader(
     fun removeDownload(predicate: (DownloadTask) -> Boolean) {
         if (isDownloadStarted) throw IllegalStateException("The download has already started; removing download tasks is no longer meaningful.")
         allDownloadTasks.removeIf(predicate)
+    }
+
+    /** 清单行：目标路径、大小与 SHA-1（按路径排序保证确定性） */
+    private fun stampBody(tasks: List<DownloadTask>): List<String> =
+        tasks.sortedBy { it.targetFile.absolutePath }
+            .map { downloadTask ->
+                "${downloadTask.targetFile.absolutePath}|${downloadTask.size}|${downloadTask.sha1.orEmpty()}"
+            }
+
+    private fun libraryStampFile(bodyHash: String): File =
+        File(downloader.librariesTarget, "$LIB_STAMP_PREFIX${bodyHash.take(16)}")
+
+    /**
+     * 清单与上次完整校验记录一致，且每个文件仍存在并保持原大小时返回 true，
+     * 无需逐个读内容算 SHA-1。只 stat 不读内容：文件缺失或大小变化会回落完整校验。
+     */
+    private fun isLibraryStampValid(tasks: List<DownloadTask>): Boolean {
+        fun miss(reason: String): Boolean {
+            Logger.debug(TAG, "Libraries fast verify miss ($reason)")
+            return false
+        }
+
+        val body = stampBody(tasks)
+        if (body.isEmpty()) return false
+        val bodyHash = sha1OfLines(body)
+        val stampFile = libraryStampFile(bodyHash)
+        if (!stampFile.isFile) return miss("no stamp file")
+        val lines = runCatching { stampFile.readLines() }.getOrNull() ?: return miss("stamp unreadable")
+        if (lines.size < 2) return miss("stamp truncated")
+        val header = lines[0].split("|")
+        if (header.size != 2 || header[0] != LIB_STAMP_HEADER || header[1] != bodyHash) {
+            return miss("stamp identity mismatch")
+        }
+        if (lines.subList(1, lines.size) != body) return miss("stamp body mismatch")
+        if (!tasks.all { downloadTask ->
+                val target = downloadTask.targetFile
+                target.isFile && (downloadTask.size < 0L || target.length() == downloadTask.size)
+            }
+        ) {
+            return miss("some files missing or size changed")
+        }
+        return true
+    }
+
+    /** 完整校验通过后原子落盘详细标记：临时文件写完再重命名 */
+    private fun writeLibraryStamp(tasks: List<DownloadTask>) {
+        val body = stampBody(tasks)
+        if (body.isEmpty()) return
+        val bodyHash = sha1OfLines(body)
+        val stampFile = libraryStampFile(bodyHash)
+        runCatching {
+            val content = buildString {
+                append(LIB_STAMP_HEADER).append('|').append(bodyHash).append('\n')
+                body.forEach { append(it).append('\n') }
+            }
+            val tmpFile = File(stampFile.parentFile, "${stampFile.name}.tmp")
+            tmpFile.writeText(content)
+            if (!tmpFile.renameTo(stampFile)) {
+                stampFile.writeText(content)
+                tmpFile.delete()
+            }
+        }.onFailure { e ->
+            Logger.warning(TAG, "Failed to write libraries stamp", e)
+        }
+    }
+
+    private fun sha1OfLines(lines: List<String>): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        lines.forEach { line ->
+            digest.update(line.toByteArray(Charsets.UTF_8))
+            digest.update('\n'.code.toByte())
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }
