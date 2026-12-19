@@ -197,20 +197,27 @@ class GameLaunchFlow(scope: CoroutineScope) {
                     title = androidText(R.string.account_logging_in, account.username),
                     dispatcher = Dispatchers.IO
                 ) { task ->
+                    val startedAt = System.currentTimeMillis()
                     try {
-                        if (account.isMicrosoftAccount()) {
-                            checkMicrosoftAccount(task, account)
-                        } else {
-                            checkOtherAccount(task, context, account)
+                        // 预热可能已在后台验证通过，这里再确认一次，不必再等网络往返
+                        if (AccountsManager.isLaunchCheckNeeded(account)) {
+                            if (account.isMicrosoftAccount()) {
+                                checkMicrosoftAccount(task, account)
+                            } else {
+                                checkOtherAccount(task, context, account)
+                            }
+                            AccountsManager.markSessionValidated(account)
+                            AccountsManager.suspendSaveAccount(account)
                         }
-                        AccountsManager.markSessionValidated(account)
-                        AccountsManager.suspendSaveAccount(account)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
                         if (e.isReloginRequired()) throw LaunchReloginRequired(account)
                         throw LaunchCheckFailed(account, e)
                     }
+                    task.updateMessage(
+                        androidText(R.string.launch_task_duration, (System.currentTimeMillis() - startedAt) / 1000f)
+                    )
                 }
             }
 
@@ -221,6 +228,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 title = androidText(R.string.launch_check_environment),
                 dispatcher = Dispatchers.IO
             ) { task ->
+                val startedAt = System.currentTimeMillis()
                 val patchedManifest = checkMods(version)
                 checkRendererSupport(
                     version = version,
@@ -245,6 +253,10 @@ class GameLaunchFlow(scope: CoroutineScope) {
                     libDownloader.schedule(task)
                     libDownloader.download(task)
                 }
+
+                task.updateMessage(
+                    androidText(R.string.launch_task_duration, (System.currentTimeMillis() - startedAt) / 1000f)
+                )
             }
 
             if (!version.skipGameIntegrityCheck()) {
@@ -333,8 +345,12 @@ class GameLaunchFlow(scope: CoroutineScope) {
             id = inner.id,
             dispatcher = inner.dispatcher,
             task = { task ->
+                val startedAt = System.currentTimeMillis()
                 LaunchPrewarmer.awaitIntegrity(version)
                 inner.task(this, task)
+                task.updateMessage(
+                    androidText(R.string.launch_task_duration, (System.currentTimeMillis() - startedAt) / 1000f)
+                )
             },
             onError = inner.onError,
             onFinally = inner.onFinally,
