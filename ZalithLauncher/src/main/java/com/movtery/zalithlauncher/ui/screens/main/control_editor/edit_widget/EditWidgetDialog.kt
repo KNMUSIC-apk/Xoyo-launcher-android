@@ -74,7 +74,6 @@ import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.clearWith
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
-import com.movtery.zalithlauncher.ui.screens.main.control_editor.InfoLayoutTextItem
 import com.movtery.zalithlauncher.ui.screens.rememberSwapTween
 import com.movtery.zalithlauncher.ui.screens.rememberTitledNavBackStack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
@@ -186,21 +185,6 @@ fun EditWidgetDialog(
                                 backStack.clearWith(key)
                             }
                         )
-
-                        if (backStack.lastOrNull() == EditWidgetCategory.Info) {
-                            val text = when (val widget = data.data) {
-                                is ObservableNormalData -> widget.text
-                                is ObservableTextData -> widget.text
-                                else -> null
-                            }
-                            if (text != null) {
-                                InfoLayoutTextItem(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                    title = stringResource(R.string.control_editor_edit_text),
-                                    onClick = { onEditWidgetText(text) },
-                                )
-                            }
-                        }
 
                         EditWidgetNavigation(
                             modifier = Modifier

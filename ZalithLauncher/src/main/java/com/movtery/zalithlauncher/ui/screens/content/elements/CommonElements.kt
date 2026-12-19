@@ -502,7 +502,7 @@ private fun InstallingTaskItem(
                 text = title,
                 style = MaterialTheme.typography.labelLarge
             )
-            if (taskStage == TaskStage.RUNNING) {
+            if (taskStage == TaskStage.RUNNING || taskStage == TaskStage.COMPLETED) {
                 taskMessage?.let { message ->
                     AndroidStringText(
                         modifier = Modifier.padding(top = 4.dp),
@@ -510,6 +510,8 @@ private fun InstallingTaskItem(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+            }
+            if (taskStage == TaskStage.RUNNING) {
                 @Composable
                 fun RateBytesPerSecText() {
                     rateBytesPerSec?.let { bytes ->

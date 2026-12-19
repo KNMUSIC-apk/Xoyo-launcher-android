@@ -20,6 +20,8 @@ package com.movtery.zalithlauncher.ui.screens.content.elements
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -92,11 +95,14 @@ import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
 import com.movtery.zalithlauncher.ui.components.SimpleCheckEditDialog
 import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
 import com.movtery.zalithlauncher.ui.components.SimpleTaskDialog
+import com.movtery.zalithlauncher.ui.components.StarsBackground
 import com.movtery.zalithlauncher.ui.components.TextRailItem
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardDir
 import com.movtery.zalithlauncher.ui.screens.content.home.version.VersionCardManager
+import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
+import com.movtery.zalithlauncher.ui.theme.XoyoMotion
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -824,6 +830,20 @@ fun VersionItemLayout(
                             )
                         )
                 )
+
+                // XOYO: sao nền chỉ hiện trên thẻ phiên bản đang được chọn, như
+                // StarsBackground của Animate UI. Màu sao theo giao diện: tối sao trắng, sáng sao đen.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = selected,
+                    enter = fadeIn(animationSpec = XoyoMotion.soft()),
+                    exit = fadeOut(animationSpec = XoyoMotion.soft()),
+                    modifier = Modifier.matchParentSize()
+                ) {
+                    StarsBackground(
+                        modifier = Modifier.fillMaxSize(),
+                        starColor = if (isLauncherInDarkTheme()) Color.White else Color.Black
+                    )
+                }
 
                 versionInfo?.minecraftVersion?.let { mcVersion ->
                     Box(modifier = Modifier.align(Alignment.TopStart).padding(all = 10.dp)) {

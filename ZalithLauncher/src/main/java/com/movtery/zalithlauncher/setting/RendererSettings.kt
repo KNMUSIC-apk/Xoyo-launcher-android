@@ -96,4 +96,9 @@ object RendererSettings : SettingsRegistry() {
      * 启用着色器日志输出
      */
     val dumpShaders = boolSetting("dumpShaders", false)
+
+    /**
+     * 在大厅选中版本时预热：后台先校验游戏文件并扫描模组，点开始时更快进入游戏
+     */
+    val preWarmOnSelect = boolSetting("preWarmOnSelect", true)
 }

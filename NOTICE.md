@@ -114,7 +114,3 @@ Các thư viện và thành phần native đi kèm (thư mục `libs/`, `ZalithL
 ### Cryogenic Launcher liquid glass
 
 `RefractionGlass.kt` adapts the lens shader and backdrop approach from [Cryogenic Launcher](https://github.com/RussoViller/Cryogenic-Launcher), commit `c6f95e0ea689194e95ebbf14835f6b763630548a`, GPL-3.0. XOYO changes the capture lifecycle, limits the effect to static wallpapers in the same window, and supplies fallbacks. See the repository license.
-
-### Zalith Launcher (original) control editor reference
-
-The quick button panel adapts the interaction and layout concepts of `EditControlPopup` and `dialog_control_button_setting.xml` from [Zalith Launcher](https://github.com/ZalithLauncher/ZalithLauncher), commit `ed8a5c873b25f19d08aef5bdfc1084fd9aff836c` (GPL-3.0). XOYO uses its own Compose and ZalithLauncher2 widget model; the full editor remains available for additional operations. No legacy code or resources were copied.

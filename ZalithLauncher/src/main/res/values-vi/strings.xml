@@ -610,6 +610,8 @@
     <string name="settings_renderer_max_refresh_rate_summary">Yêu cầu màn hình chuyển sang tần số quét cao nhất hỗ trợ ở độ phân giải hiện tại, giúp bỏ giới hạn khung hình trên một số thiết bị</string>
     <string name="settings_renderer_shader_dump_title">Xuất log shader</string>
     <string name="settings_renderer_shader_dump_summary">Ghi shader đã chuyển đổi ra log, dành cho debug đồ họa</string>
+    <string name="settings_renderer_pre_warm_title">Kiểm tra trước khi chọn phiên bản</string>
+    <string name="settings_renderer_pre_warm_summary">Sau khi bạn chọn phiên bản ở sảnh, launcher kiểm tra trước file game và quét mods ở nền để bấm Chơi vào game nhanh hơn. Mọi thay đổi đều được phát hiện và kiểm tra lại tự động.</string>
     <string name="settings_renderer_vulkan_driver_system_title">Dùng driver Vulkan hệ thống</string>
     <string name="settings_renderer_vulkan_driver_system_summary">Bật lên sẽ dùng driver Vulkan của hệ thống (dành cho Adreno), không dùng Turnip.</string>
     <string name="settings_renderer_zink_driver_adreno">Launcher thấy bạn dùng Adreno GPU, bật cái này có thể làm Zink chết, chắc chưa?</string>
@@ -1595,6 +1597,7 @@
     <string name="notification_task_service_name">Dịch vụ giữ cho tiến trình sống sót</string>
     <string name="notification_task_service_running">Các nhiệm vụ đang chạy nền. Hãy giữ cho launcher chạy.</string>
     <string name="launch_check_environment">Đang kiểm tra môi trường trò chơi</string>
+    <string name="launch_task_duration">Xong trong %.1fs</string>
     <string name="download_category_favorites">Yêu thích</string>
     <string name="download_install_error_optifine_forge17_incompatible">Phiên bản Optifine (build %s) này không tương thích với Forge 1.17+. Yêu cầu Optifine H1 Pre2 (20210924–190833) hoặc mới hơn.</string>
     <string name="favorite_add">Yêu thích</string>
@@ -1885,15 +1888,6 @@
     <string name="version_account_next">Tài khoản tiếp theo</string>
     <string name="version_account_counter">%1$d / %2$d</string>
     <string name="version_account_use">Dùng tài khoản này</string>
-    <string name="control_editor_quick_name">Tên</string>
-    <string name="control_editor_quick_size">Kích thước</string>
-    <string name="control_editor_quick_width">Rộng</string>
-    <string name="control_editor_quick_height">Cao</string>
-    <string name="control_editor_quick_dp">Đơn vị: dp</string>
-    <string name="control_editor_quick_percent">Đơn vị: phần trăm theo kích thước tham chiếu</string>
-    <string name="control_editor_quick_wrap">Kích thước theo nội dung. Mở trình sửa đầy đủ để thay đổi.</string>
-    <string name="control_editor_quick_mapping">Gán phím</string>
-    <string name="control_editor_quick_full_editor">Mở trình sửa đầy đủ</string>
     <string name="resource_pagination_jump">Đến trang</string>
     <string name="resource_pagination_range">Trang từ 1 đến %1$d</string>
     <string name="resource_pagination_go">Đi đến</string>

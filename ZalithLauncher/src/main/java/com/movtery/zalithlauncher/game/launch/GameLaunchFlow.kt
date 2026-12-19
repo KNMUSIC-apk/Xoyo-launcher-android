@@ -64,6 +64,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.withLock
 
 /** 账号凭据已被服务端拒绝 */
 private class LaunchReloginRequired(
@@ -197,20 +198,30 @@ class GameLaunchFlow(scope: CoroutineScope) {
                     title = androidText(R.string.account_logging_in, account.username),
                     dispatcher = Dispatchers.IO
                 ) { task ->
+                    val startedAt = System.currentTimeMillis()
                     try {
-                        if (account.isMicrosoftAccount()) {
-                            checkMicrosoftAccount(task, account)
-                        } else {
-                            checkOtherAccount(task, context, account)
+                        // 与预热共用会话锁：若后台正在刷新 token，这里等它完成后复查，
+                        // 已处理完就整段跳过，绝不与预热同时打网络、互相覆盖 token
+                        LaunchPrewarmer.sessionMutex.withLock {
+                            if (AccountsManager.isLaunchCheckNeeded(account)) {
+                                if (account.isMicrosoftAccount()) {
+                                    checkMicrosoftAccount(task, account)
+                                } else {
+                                    checkOtherAccount(task, context, account)
+                                }
+                                AccountsManager.markSessionValidated(account)
+                                AccountsManager.suspendSaveAccount(account)
+                            }
                         }
-                        AccountsManager.markSessionValidated(account)
-                        AccountsManager.suspendSaveAccount(account)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
                         if (e.isReloginRequired()) throw LaunchReloginRequired(account)
                         throw LaunchCheckFailed(account, e)
                     }
+                    task.updateMessage(
+                        androidText(R.string.launch_task_duration, (System.currentTimeMillis() - startedAt) / 1000f)
+                    )
                 }
             }
 
@@ -221,6 +232,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 title = androidText(R.string.launch_check_environment),
                 dispatcher = Dispatchers.IO
             ) { task ->
+                val startedAt = System.currentTimeMillis()
                 val patchedManifest = checkMods(version)
                 checkRendererSupport(
                     version = version,
@@ -245,6 +257,10 @@ class GameLaunchFlow(scope: CoroutineScope) {
                     libDownloader.schedule(task)
                     libDownloader.download(task)
                 }
+
+                task.updateMessage(
+                    androidText(R.string.launch_task_duration, (System.currentTimeMillis() - startedAt) / 1000f)
+                )
             }
 
             if (!version.skipGameIntegrityCheck()) {
@@ -311,7 +327,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         version: Version,
         onError: (ErrorViewModel.ThrowableMessage) -> Unit
     ): Task {
-        return MinecraftDownloader(
+        val inner = MinecraftDownloader(
             context = context,
             version = version.getVersionInfo()?.minecraftVersion ?: version.getVersionName(),
             customName = version.getVersionName(),
@@ -326,6 +342,24 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 )
             }
         ).getDownloadTask()
+
+        // 先等待大厅预热的同轮校验完成（若有），避免两轮文件校验同时进行；
+        // 预热写好校验标记后，本轮校验会几乎瞬间完成。
+        return Task.runTask(
+            id = inner.id,
+            dispatcher = inner.dispatcher,
+            task = { task ->
+                val startedAt = System.currentTimeMillis()
+                LaunchPrewarmer.awaitIntegrity(version)
+                inner.task(this, task)
+                task.updateMessage(
+                    androidText(R.string.launch_task_duration, (System.currentTimeMillis() - startedAt) / 1000f)
+                )
+            },
+            onError = inner.onError,
+            onFinally = inner.onFinally,
+            onCancel = inner.onCancel
+        )
     }
 
     /**
@@ -334,7 +368,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
      */
     private suspend fun checkMods(version: Version): GameManifest? {
         val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
-        val mods = AllModReader(modsDir).readAllLocals()
+        // 优先用大厅预热扫好的模组列表（mods 目录有变化时自动失效并重扫）
+        val mods = LaunchPrewarmer.cachedMods(version) ?: AllModReader(modsDir).readAllLocals()
         version.fpeEmulatorModDetected = detectFpeEmulatorMods(mods)
 
         if (mods.any { it.id == "touchcontroller" && it.file.isEnabled() }) {

@@ -153,6 +153,10 @@ fun Modifier.animated(
         translationY = 0f
     }
     alpha = if (fade) ctx.alphaProgress.value else 1f
+    // Zoom như Effects: phần vào nhỏ ở 0.96 rồi phóng về 1, phần ra thu nhỏ dần.
+    val zoom = 0.96f + 0.04f * progress
+    scaleX = zoom
+    scaleY = zoom
 }
 
 @Composable

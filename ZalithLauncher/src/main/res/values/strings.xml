@@ -321,6 +321,7 @@
     <string name="main_launch_game">Launch</string>
     <!-- Title of the launch step that scans the installed mods -->
     <string name="launch_check_environment">Checking game environment</string>
+    <string name="launch_task_duration">Done in %.1fs</string>
     <!-- Title of the side panel listing running download and install tasks -->
     <string name="main_task_menu">Task Menu</string>
     <!-- Category on the download page that opens the game version downloads -->
@@ -1907,6 +1908,10 @@
     <string name="settings_renderer_shader_dump_title">Shader Logging</string>
     <!-- Summary of the shader logging switch in the Renderer settings tab -->
     <string name="settings_renderer_shader_dump_summary">Output the converted shader code during game runtime to a log file for easier debugging and graphics rendering analysis</string>
+    <!-- Switch title in the Renderer settings tab to pre-warm game files after picking a version in the lobby -->
+    <string name="settings_renderer_pre_warm_title">Pre-warm on version select</string>
+    <!-- Summary of the pre-warm switch in the Renderer settings tab -->
+    <string name="settings_renderer_pre_warm_summary">After you pick a version in the lobby, verify game files and scan mods in the background so pressing Play enters the game faster. Any changes are detected and re-checked automatically.</string>
     <!-- Switch title in the Renderer settings tab to use the system Vulkan driver instead of Turnip -->
     <string name="settings_renderer_vulkan_driver_system_title">Use System Vulkan Driver</string>
     <!-- Summary of the system Vulkan driver switch in the Renderer settings tab -->
@@ -3409,15 +3414,6 @@
     <string name="version_account_next">Next account</string>
     <string name="version_account_counter">%1$d / %2$d</string>
     <string name="version_account_use">Use this account</string>
-    <string name="control_editor_quick_name">Name</string>
-    <string name="control_editor_quick_size">Size</string>
-    <string name="control_editor_quick_width">Width</string>
-    <string name="control_editor_quick_height">Height</string>
-    <string name="control_editor_quick_dp">Units: dp</string>
-    <string name="control_editor_quick_percent">Units: percent of reference</string>
-    <string name="control_editor_quick_wrap">Size follows content. Use the full editor to change it.</string>
-    <string name="control_editor_quick_mapping">Key mapping</string>
-    <string name="control_editor_quick_full_editor">Open full editor</string>
     <string name="resource_pagination_jump">Go to page</string>
     <string name="resource_pagination_range">Page from 1 to %1$d</string>
     <string name="resource_pagination_go">Go</string>
