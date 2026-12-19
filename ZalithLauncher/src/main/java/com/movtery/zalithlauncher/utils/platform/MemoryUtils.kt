@@ -76,6 +76,18 @@ fun getMaxMemoryForSettings(context: Context): Int {
 }
 
 /**
+ * 未手动设置内存分配时的推荐值：设备总内存的四分之一，限制在 1024–4096MB 之间。
+ * 避免回落到最小值 256MB——模组环境在 256MB 堆下 GC 抖动会让游戏启动大幅变慢。
+ */
+@WorkerThread
+fun getRecommendedRamAllocation(context: Context): Int {
+    val totalMb = getTotalMemory(context) / BYTES_PER_MB
+    if (totalMb <= 0L) return 1024
+    val recommended = (totalMb / 4).toInt().coerceIn(1024, 4096)
+    return min(recommended, getMaxMemoryForSettings(context).coerceAtLeast(256))
+}
+
+/**
  * 转换为 MB 单位
  */
 fun Long.bytesToMB(decimals: Int = 2, roundDown: Boolean = false): Double {

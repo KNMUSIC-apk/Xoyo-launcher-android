@@ -19,11 +19,13 @@
 package com.movtery.zalithlauncher.game.launch
 
 import android.content.Context
+import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.VersionAccountStore
 import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.microsoft.validateAccessToken
+import com.movtery.zalithlauncher.game.account.refreshMicrosoft
 import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -39,7 +41,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -67,6 +72,13 @@ object LaunchPrewarmer {
     private var jobKey: String? = null
     private var warmedKey: String? = null
     private var cachedMods: CachedMods? = null
+
+    /**
+     * Khóa phiên tài khoản dùng chung với GameLaunchFlow: pre-warm và luồng bấm Chơi
+     * không bao giờ refresh token cùng lúc (tránh hai lượt ghi đè token của nhau);
+     * bên nào vào sau sẽ kiểm tra lại và bỏ qua nếu bên kia đã xử lý xong.
+     */
+    val sessionMutex = Mutex()
 
     private fun isEnabled(): Boolean = RendererSettings.preWarmOnSelect.getValue()
 
@@ -146,33 +158,51 @@ object LaunchPrewarmer {
     }
 
     /**
-     * 在后台验证账号会话（只验证、不做刷新）：通过时标记为已验证，
-     * 点开始时 GameLaunchFlow 的账号检查会直接跳过，不必等网络往返。
-     * 凭据过期或被拒时这里什么都不做，由启动流程走原有刷新/重登录路径。
+     * 在后台把账号会话处理好：校验通过直接标记；临近过期/被拒时就在这里静默刷新
+     * （微软账号 refresh token、外置账号密码重登录，与 GameLaunchFlow 完全相同的路径），
+     * 点开始时账号步骤整段跳过，不必再等这次网络往返。
+     * 刷新失败时什么都不做，由启动流程走原有错误处理（重试或提示重登录）。
      */
     private suspend fun warmAccountSession(context: Context, version: Version) {
         if (!isNetworkAvailable(context)) return
         val account = VersionAccountStore.resolve(version) ?: return
         if (!AccountsManager.isLaunchCheckNeeded(account)) return
         try {
-            val validated = if (account.isMicrosoftAccount()) {
-                val expired = System.currentTimeMillis() > account.expiresAt - 5 * 60 * 1000
-                !expired && validateAccessToken(account)
-            } else {
-                val helper = AuthServerHelper(
-                    baseUrl = account.otherBaseUrl!!,
-                    serverName = account.accountType!!,
-                    email = account.otherAccount!!,
-                    password = account.otherPassword.orEmpty()
-                )
-                helper.validateOrRefresh(context, account)
-            }
-            if (validated) {
-                AccountsManager.markSessionValidated(account)
-                AccountsManager.suspendSaveAccount(account)
-                Logger.info(TAG, "Pre-warm account session validated: ${account.username}")
-            } else {
-                Logger.info(TAG, "Pre-warm account session needs refresh at launch: ${account.username}")
+            sessionMutex.withLock {
+                // 拿到锁后再确认一次：等待期间启动流程可能已经校验/刷新完毕
+                if (!AccountsManager.isLaunchCheckNeeded(account)) return@withLock
+                val validated = if (account.isMicrosoftAccount()) {
+                    val expired = System.currentTimeMillis() > account.expiresAt - 5 * 60 * 1000
+                    if (!expired && validateAccessToken(account)) {
+                        true
+                    } else {
+                        // Task chỉ dùng để nhận callback tiến độ, không submit vào TaskSystem
+                        account.refreshMicrosoft(Task.runTask(task = { }), currentCoroutineContext())
+                        true
+                    }
+                } else {
+                    val helper = AuthServerHelper(
+                        baseUrl = account.otherBaseUrl!!,
+                        serverName = account.accountType!!,
+                        email = account.otherAccount!!,
+                        password = account.otherPassword.orEmpty()
+                    )
+                    helper.validateOrRefresh(context, account) || run {
+                        if (account.otherPassword.isNullOrEmpty()) {
+                            false
+                        } else {
+                            helper.passwordLogin(context, account)
+                            true
+                        }
+                    }
+                }
+                if (validated) {
+                    AccountsManager.markSessionValidated(account)
+                    AccountsManager.suspendSaveAccount(account)
+                    Logger.info(TAG, "Pre-warm account session validated: ${account.username}")
+                } else {
+                    Logger.info(TAG, "Pre-warm account session needs refresh at launch: ${account.username}")
+                }
             }
         } catch (e: CancellationException) {
             throw e

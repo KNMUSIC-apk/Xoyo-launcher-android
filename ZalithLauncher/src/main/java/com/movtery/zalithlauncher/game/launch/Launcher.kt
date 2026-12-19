@@ -43,7 +43,6 @@ import com.movtery.zalithlauncher.path.LibPath
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.GameSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
-import com.movtery.zalithlauncher.setting.unit.getOrMin
 import com.movtery.zalithlauncher.utils.device.Architecture
 import com.movtery.zalithlauncher.utils.device.Architecture.ARCH_X86
 import com.movtery.zalithlauncher.utils.device.Architecture.is64BitsDevice
@@ -324,7 +323,7 @@ abstract class Launcher(
      */
     protected open fun progressFinalUserArgs(
         args: MutableList<String>,
-        ramAllocation: Int = GameSettings.ramAllocation.getOrMin()
+        ramAllocation: Int = GameSettings.ramAllocationOrRecommended(GlobalContext)
     ) {
         args.purgeArg("-Xms")
         args.purgeArg("-Xmx")

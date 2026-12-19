@@ -64,6 +64,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.withLock
 
 /** 账号凭据已被服务端拒绝 */
 private class LaunchReloginRequired(
@@ -199,15 +200,18 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 ) { task ->
                     val startedAt = System.currentTimeMillis()
                     try {
-                        // 预热可能已在后台验证通过，这里再确认一次，不必再等网络往返
-                        if (AccountsManager.isLaunchCheckNeeded(account)) {
-                            if (account.isMicrosoftAccount()) {
-                                checkMicrosoftAccount(task, account)
-                            } else {
-                                checkOtherAccount(task, context, account)
+                        // 与预热共用会话锁：若后台正在刷新 token，这里等它完成后复查，
+                        // 已处理完就整段跳过，绝不与预热同时打网络、互相覆盖 token
+                        LaunchPrewarmer.sessionMutex.withLock {
+                            if (AccountsManager.isLaunchCheckNeeded(account)) {
+                                if (account.isMicrosoftAccount()) {
+                                    checkMicrosoftAccount(task, account)
+                                } else {
+                                    checkOtherAccount(task, context, account)
+                                }
+                                AccountsManager.markSessionValidated(account)
+                                AccountsManager.suspendSaveAccount(account)
                             }
-                            AccountsManager.markSessionValidated(account)
-                            AccountsManager.suspendSaveAccount(account)
                         }
                     } catch (e: CancellationException) {
                         throw e
