@@ -117,7 +117,7 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
 
       # [DEBUG] Đẩy các dòng lỗi của gradle lên annotation để xem qua API khi không tải được log thô.
-      - name: [DEBUG] Hiện lỗi build lên annotation
+      - name: "[DEBUG] Hiện lỗi build lên annotation"
         if: failure()
         run: |
           LOG="$RUNNER_TEMP/gradle-build.log"
