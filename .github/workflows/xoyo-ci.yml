@@ -118,7 +118,7 @@ jobs:
 
       # [DEBUG] Đẩy các dòng lỗi của gradle lên annotation để xem qua API khi không tải được log thô.
       - name: "[DEBUG] Hiện lỗi build lên annotation"
-        if: failure()
+        if: always()
         run: |
           LOG="$RUNNER_TEMP/gradle-build.log"
           if [ -f "$LOG" ]; then
