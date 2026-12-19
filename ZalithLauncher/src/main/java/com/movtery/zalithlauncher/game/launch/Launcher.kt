@@ -51,6 +51,7 @@ import com.movtery.zalithlauncher.utils.network.getSystemDnsServerAddresses
 import com.movtery.zalithlauncher.utils.string.splitPreservingQuotes
 import com.oracle.dalvik.VMLauncher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import java.io.File
@@ -98,17 +99,20 @@ abstract class Launcher(
         val task = UnpackComponentsTask(context, component)
 
         withContext(Dispatchers.IO) {
-            if (task.checkState() == InstallableItem.State.FINISHED) {
-                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification")
-                return@withContext
-            }
+            // 与后台预热共用同一把锁：避免预热解包进行中启动路径又同步解包一遍
+            LaunchPrewarmer.lwjglMutex.withLock {
+                if (task.checkState() == InstallableItem.State.FINISHED) {
+                    LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification")
+                    return@withLock
+                }
 
-            LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir failed verification, re-unpacking the component now")
-            task.run()
-            check(task.checkState() == InstallableItem.State.FINISHED) {
-                "LWJGL component failed SHA-1 verification after re-unpack: $versionDir"
+                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir failed verification, re-unpacking the component now")
+                task.run()
+                check(task.checkState() == InstallableItem.State.FINISHED) {
+                    "LWJGL component failed SHA-1 verification after re-unpack: $versionDir"
+                }
+                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification after re-unpack")
             }
-            LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification after re-unpack")
         }
     }
 

@@ -19,6 +19,9 @@
 package com.movtery.zalithlauncher.game.launch
 
 import android.content.Context
+import com.movtery.zalithlauncher.components.Components
+import com.movtery.zalithlauncher.components.InstallableItem
+import com.movtery.zalithlauncher.components.UnpackComponentsTask
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.VersionAccountStore
@@ -30,6 +33,7 @@ import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
+import com.movtery.zalithlauncher.game.version.installed.VersionInfoParser
 import com.movtery.zalithlauncher.game.version.mod.AllModReader
 import com.movtery.zalithlauncher.game.version.mod.LocalMod
 import com.movtery.zalithlauncher.setting.RendererSettings
@@ -133,6 +137,10 @@ object LaunchPrewarmer {
         // 顺带在后台把账号会话验证好，点开始时就不必再等这次网络往返。
         warmAccountSession(context, version)
 
+        // LWJGL 组件若尚未解包（首次启动/更新后），在这里提前解开，
+        // 免得点开始后才在启动路径上同步等待整个组件解包。
+        warmLwjglComponent(context, version)
+
         if (version.skipGameIntegrityCheck()) {
             Logger.info(TAG, "Pre-warm integrity check skipped by version setting: ${version.getVersionName()}")
             return
@@ -155,6 +163,41 @@ object LaunchPrewarmer {
             }
         }
         Logger.info(TAG, "Pre-warm done in ${System.currentTimeMillis() - startAt}ms: ${version.getVersionName()}")
+    }
+
+    /**
+     * 在后台把该版本需要的 LWJGL 组件准备好（与启动时 Launcher.verifyLwjglNatives
+     * 完全相同的判定）：已就绪且校验通过时只是快速 stat 检查；缺失或损坏时就在这里
+     * 解包。失败只记日志，由启动路径负责最终判定与报错，不中断预热其余步骤。
+     */
+    private suspend fun warmLwjglComponent(context: Context, version: Version) {
+        try {
+            val manifest = VersionInfoParser(version)
+                .setInheriting(skipIfNotExists = true)
+                .build()
+            val versionDir = lwjglVersionDir(detectLwjglVersion(manifest))
+            val component = Components.entries.firstOrNull {
+                it.component == "lwjgl/$versionDir"
+            } ?: return
+            val task = UnpackComponentsTask(context, component)
+            lwjglMutex.withLock {
+                if (task.checkState() == InstallableItem.State.FINISHED) {
+                    Logger.info(TAG, "Pre-warm LWJGL component already ready: $versionDir")
+                    return@withLock
+                }
+                Logger.info(TAG, "Pre-warm unpacking LWJGL component in background, may take a while: $versionDir")
+                task.run()
+                if (task.checkState() == InstallableItem.State.FINISHED) {
+                    Logger.info(TAG, "Pre-warm LWJGL component unpack done: $versionDir")
+                } else {
+                    Logger.warning(TAG, "Pre-warm LWJGL component still not ready, will retry at launch: $versionDir")
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.warning(TAG, "Pre-warm LWJGL component check failed, will retry at launch: ${version.getVersionName()}", e)
+        }
     }
 
     /**
