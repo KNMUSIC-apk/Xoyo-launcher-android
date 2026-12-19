@@ -40,8 +40,11 @@ private const val TAG = "MinecraftDownloader"
 /** 单个安装流程的最大并发下载连接数 */
 const val DEFAULT_DOWNLOAD_THREADS = 64
 
-/** 完整性校验通过标记文件：存放在版本目录，内容为期望文件清单的指纹 */
+/** 完整性校验标记文件：存放在版本目录，首行为清单来源指纹，其后为期望文件详细清单 */
 private const val VERIFY_STAMP_FILE = ".zl-verified"
+
+/** 详细标记文件的首行标识 */
+private const val VERIFY_STAMP_HEADER = "ZLVER1"
 
 /**
  * Minecraft 安装器：装配版本 JSON、client jar、assets 与 libraries 的下载任务，
@@ -86,42 +89,43 @@ class MinecraftDownloader(
                 task.updateMessage(
                     getTaskMessage(androidText(R.string.minecraft_download_stat_download_task), null)
                 )
-                if (mode == DownloadMode.DOWNLOAD) {
-                    progressNewDownloadTasks(clientName, clientVersionsDir)
-                } else {
-                    val jsonFile = downloader.getVersionJsonPath(customName).takeIf { it.canRead() } ?: throw IOException("Version $customName JSON file is unreadable.")
-                    val jsonText = jsonFile.readText()
-                    val gameManifest = jsonText.parseTo(GameManifest::class.java)
-                    progressDownloadTasks(gameManifest, clientName)
+                // 快速路径（仅校验模式）：必须在排程解析之前判定。
+                // 上次完整校验通过且清单来源未变、列出文件未缺失时，直接跳过解析索引、
+                // 逐个排程与逐文件 SHA-1——这里只流式哈希清单源文件并 stat 列出的文件。
+                val stampFastPath = mode == DownloadMode.VERIFY_AND_REPAIR && isFastVerifyValid(clientName)
+                if (stampFastPath) {
+                    Logger.info(TAG, "$clientName: integrity stamp matched, skipping re-verification")
                 }
 
-                // 校验模式时，若目录已在上次通过完整 SHA-1 校验（标记与期望文件清单一致，
-                // 且每个文件仍存在并保持原大小），就跳过逐个文件读内容算哈希，
-                // 避免每次启动都把全部游戏文件读一遍。
-                val verifyStamp = if (mode == DownloadMode.VERIFY_AND_REPAIR && allDownloadTasks.isNotEmpty()) {
-                    computeVerifyStamp()
-                } else null
-                val stampValid = verifyStamp != null && isVerifyStampValid(clientName, verifyStamp)
-                if (stampValid) {
-                    Logger.info(TAG, "$clientName: integrity stamp matched, skipping SHA-1 re-verification")
-                }
+                if (!stampFastPath) {
+                    if (mode == DownloadMode.DOWNLOAD) {
+                        progressNewDownloadTasks(clientName, clientVersionsDir)
+                    } else {
+                        val jsonFile = downloader.getVersionJsonPath(customName).takeIf { it.canRead() } ?: throw IOException("Version $customName JSON file is unreadable.")
+                        val jsonText = jsonFile.readText()
+                        val gameManifest = jsonText.parseTo(GameManifest::class.java)
+                        progressDownloadTasks(gameManifest, clientName)
+                    }
 
-                if (allDownloadTasks.isNotEmpty() && !stampValid) {
-                    task.runBatchDownloads(
-                        tasks = allDownloadTasks,
-                        maxConnections = maxDownloadThreads,
-                        retryRounds = 1,
-                        onSnapshot = { snapshot ->
-                            task.updateSpeed(snapshot.speedBytesPerSec)
-                            task.updateMessage(androidText(
-                                getTaskMessage(R.string.minecraft_download_downloading_game_files, R.string.minecraft_download_verifying_and_repairing_files),
-                                snapshot.downloadedFiles, snapshot.totalFiles,
-                                formatFileSize(snapshot.downloadedBytes), formatFileSize(snapshot.totalBytes)
-                            ))
+                    if (allDownloadTasks.isNotEmpty()) {
+                        task.runBatchDownloads(
+                            tasks = allDownloadTasks,
+                            maxConnections = maxDownloadThreads,
+                            retryRounds = 1,
+                            onSnapshot = { snapshot ->
+                                task.updateSpeed(snapshot.speedBytesPerSec)
+                                task.updateMessage(androidText(
+                                    getTaskMessage(R.string.minecraft_download_downloading_game_files, R.string.minecraft_download_verifying_and_repairing_files),
+                                    snapshot.downloadedFiles, snapshot.totalFiles,
+                                    formatFileSize(snapshot.downloadedBytes), formatFileSize(snapshot.totalBytes)
+                                ))
+                            }
+                        )
+                        // 完整校验通过后记录详细清单，下次启动直接走快速路径
+                        if (mode == DownloadMode.VERIFY_AND_REPAIR) {
+                            writeDetailedStamp(clientName)
                         }
-                    )
-                    // 完整校验通过后留标记，下次启动可直接跳过
-                    verifyStamp?.let { writeVerifyStamp(clientName, it) }
+                    }
                 }
                 //清除任务信息
                 task.updateProgress(1f)
@@ -243,38 +247,112 @@ class MinecraftDownloader(
     private fun verifyStampFile(clientName: String): File =
         File(File(downloader.versionsTarget, clientName), VERIFY_STAMP_FILE)
 
-    /** 期望文件清单的指纹：目标路径、大小与 SHA-1 逐行哈希 */
-    private fun computeVerifyStamp(): String {
+    /**
+     * 快速路径判定（在排程解析之前调用）：详细标记首行是清单来源指纹，
+     * 其后每行是期望文件的绝对路径、大小与 SHA-1。
+     * 指纹一致、清单自身的哈希无损、且每个列出文件仍存在并保持原大小
+     * （客户端 jar 另外单独确认存在——继承版本中它不在排程清单内）时返回 true。
+     * 这里只流式哈希清单源文件并 stat 文件，不解析索引、不逐个读内容算哈希。
+     */
+    private fun isFastVerifyValid(clientName: String): Boolean {
+        val stampFile = verifyStampFile(clientName)
+        if (!stampFile.isFile) return false
+        val identity = computeExpectedIdentity() ?: return false
+        val lines = runCatching { stampFile.readLines() }.getOrNull() ?: return false
+        if (lines.size < 2) return false
+        val header = lines[0].split("|")
+        if (header.size != 3 || header[0] != VERIFY_STAMP_HEADER || header[1] != identity) return false
+        val body = lines.subList(1, lines.size)
+        if (sha1OfLines(body) != header[2]) return false
+        if (!downloader.getVersionJarPath(clientName).isFile) return false
+        return body.all { line ->
+            parseStampLine(line)?.let { (path, size) ->
+                val file = File(path)
+                file.isFile && (size < 0L || file.length() == size)
+            } ?: false
+        }
+    }
+
+    /**
+     * 期望文件清单来源的指纹：版本 JSON 链全文 + 各引用到的 assets 索引文件全文。
+     * 任一文件缺失或不可读时返回 null，快速路径放弃、回落到完整校验流程。
+     */
+    private fun computeExpectedIdentity(): String? {
         val digest = MessageDigest.getInstance("SHA-1")
-        allDownloadTasks.sortedBy { it.targetFile.absolutePath }.forEach { downloadTask ->
-            val line = "${downloadTask.targetFile.absolutePath}|${downloadTask.size}|${downloadTask.sha1.orEmpty()}\n"
-            digest.update(line.toByteArray(Charsets.UTF_8))
+        val buffer = ByteArray(64 * 1024)
+        val seenManifests = HashSet<String>()
+        val seenIndexes = HashSet<String>()
+        var currentId: String? = customName
+        var depth = 0
+        while (currentId != null && depth < 8) {
+            if (!seenManifests.add(currentId)) break
+            val jsonFile = downloader.getVersionJsonPath(currentId)
+            if (!jsonFile.isFile) return null
+            val text = runCatching { jsonFile.readText() }.getOrNull() ?: return null
+            digest.update(text.toByteArray(Charsets.UTF_8))
+            val manifest = runCatching { text.parseTo(GameManifest::class.java) }.getOrNull() ?: return null
+            val assetsId = manifest.assets
+            if (!assetsId.isNullOrBlank() && seenIndexes.add(assetsId)) {
+                val indexFile = File(downloader.assetIndexTarget, "$assetsId.json")
+                if (!indexFile.isFile) return null
+                runCatching {
+                    indexFile.inputStream().use { input ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            digest.update(buffer, 0, read)
+                        }
+                    }
+                }.getOrNull() ?: return null
+            }
+            currentId = manifest.inheritsFrom
+            depth++
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /**
-     * 标记与当前清单一致，且每个期望文件仍存在并保持原大小。
-     * 这里只 stat 文件不读内容：文件被删改大小会落回下方逐文件的完整 SHA-1 校验。
-     */
-    private fun isVerifyStampValid(clientName: String, stamp: String): Boolean {
-        val file = verifyStampFile(clientName)
-        if (!file.isFile) return false
-        val saved = runCatching { file.readText().trim() }.getOrNull() ?: return false
-        if (saved != stamp) return false
-        return allDownloadTasks.all { downloadTask ->
-            val target = downloadTask.targetFile
-            target.isFile && (downloadTask.size < 0L || target.length() == downloadTask.size)
-        }
-    }
-
-    private fun writeVerifyStamp(clientName: String, stamp: String) {
-        val file = verifyStampFile(clientName)
+    /** 完整校验通过后原子落盘详细标记：临时文件写完再重命名 */
+    private fun writeDetailedStamp(clientName: String) {
+        if (allDownloadTasks.isEmpty()) return
+        val identity = computeExpectedIdentity() ?: return
+        val body = allDownloadTasks
+            .sortedBy { it.targetFile.absolutePath }
+            .map { downloadTask ->
+                "${downloadTask.targetFile.absolutePath}|${downloadTask.size}|${downloadTask.sha1.orEmpty()}"
+            }
+        val stampFile = verifyStampFile(clientName)
         runCatching {
-            file.parentFile?.mkdirs()
-            file.writeText(stamp)
+            val content = buildString {
+                append(VERIFY_STAMP_HEADER).append('|').append(identity).append('|').append(sha1OfLines(body)).append('\n')
+                body.forEach { append(it).append('\n') }
+            }
+            val tmpFile = File(stampFile.parentFile, "$VERIFY_STAMP_FILE.tmp")
+            tmpFile.writeText(content)
+            if (!tmpFile.renameTo(stampFile)) {
+                stampFile.writeText(content)
+                tmpFile.delete()
+            }
         }.onFailure { e ->
             Logger.warning(TAG, "Failed to write integrity stamp: $clientName", e)
         }
+    }
+
+    private fun sha1OfLines(lines: List<String>): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        lines.forEach { line ->
+            digest.update(line.toByteArray(Charsets.UTF_8))
+            digest.update('\n'.code.toByte())
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** 从末尾两个分隔符反向解析一行标记，路径本身含竖线也不会错 */
+    private fun parseStampLine(line: String): Pair<String, Long>? {
+        val shaIndex = line.lastIndexOf('|')
+        if (shaIndex < 0) return null
+        val sizeIndex = line.lastIndexOf('|', shaIndex - 1)
+        if (sizeIndex < 0) return null
+        val size = line.substring(sizeIndex + 1, shaIndex).toLongOrNull() ?: return null
+        return line.substring(0, sizeIndex) to size
     }
 }

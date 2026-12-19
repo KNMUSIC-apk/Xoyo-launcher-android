@@ -123,6 +123,8 @@ object LaunchPrewarmer {
             customName = version.getVersionName(),
             gameHome = version.getGameHome(),
             mode = DownloadMode.VERIFY_AND_REPAIR,
+            // 后台预热用低得多的并发，避免抢占大厅操作与开机时的 CPU/IO
+            maxDownloadThreads = 8,
             onError = { message -> Logger.warning(TAG, "Pre-warm verify error: $message") }
         ).getDownloadTask()
 
