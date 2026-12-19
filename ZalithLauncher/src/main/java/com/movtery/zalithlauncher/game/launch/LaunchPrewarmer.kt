@@ -84,6 +84,12 @@ object LaunchPrewarmer {
      */
     val sessionMutex = Mutex()
 
+    /**
+     * LWJGL 组件准备的互斥锁，与 Launcher.verifyLwjglNatives 共用：
+     * 预热与启动不会同时解包同一组件（安装走 staging+原子替换，并发解包会互相打架）。
+     */
+    val lwjglMutex = Mutex()
+
     private fun isEnabled(): Boolean = RendererSettings.preWarmOnSelect.getValue()
 
     private fun versionKey(version: Version): String = version.getVersionPath().absolutePath
