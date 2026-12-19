@@ -216,11 +216,11 @@ fun SplashLoadingScreen(
     val percent = (animatedProgress * 100).roundToInt()
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val density = LocalDensity.current
+        val localDensity = LocalDensity.current
         val minDimDp = minOf(maxWidth, maxHeight)
         val vminDp = minDimDp.value
         val bgBrush = remember(maxWidth, maxHeight) {
-            with(density) {
+            with(localDensity) {
                 Brush.radialGradient(
                     colors = listOf(VoidCore, VoidBg, VoidBg),
                     center = Offset(maxWidth.toPx() / 2f, maxHeight.toPx() / 2f),
@@ -246,7 +246,7 @@ fun SplashLoadingScreen(
                     val cx = w / 2f
                     val cy = h / 2f
                     val minDim = minOf(w, h)
-                    val pxPerDp = density.density
+                    val pxPerDp = this.density
                     val tSec = t / 1000f
 
                     // Bụi sao: nhấp nháy, trôi chậm lên trên và vòng lại từ dưới.
