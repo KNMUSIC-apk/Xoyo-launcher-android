@@ -18,10 +18,29 @@
   -->
 
 <!--
-  XOYO: icon của màn splash hệ thống được để trong suốt. Trước đây đây là logo cây cuốc 240dp,
-  hiện trước rồi mới tới màn loading. Giờ màn loading (SplashLoadingScreen) hiện ngay, không có logo chờ.
+  XOYO: icon màn splash hệ thống vẽ sẵn đúng khung hình đầu tiên của intro (một điểm
+  sáng kèm quầng mờ trên nền đen), thay vì để trong suốt. Trước đây để trong suốt
+  khiến màn hình chờ của hệ thống (trước khi SplashLoadingScreen kịp vẽ khung hình
+  đầu) chỉ hiện mỗi nền màu, không có gì khác - nếu tiến trình khởi động chậm
+  (lần mở đầu tiên, máy yếu) sẽ trông như bị đơ. Có điểm sáng sẵn ở đây thì dù
+  giai đoạn đó kéo dài bao lâu, người dùng luôn thấy thứ gì đó, và nó liền mạch
+  với khung hình intro kế tiếp thay vì một logo tĩnh rời rạc.
 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#00000000" />
-</shape>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <!-- Quầng sáng ngoài, mờ -->
+    <path
+        android:fillColor="#14A9B4EC"
+        android:pathData="M120,120m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0" />
+    <!-- Quầng sáng trong, rõ hơn -->
+    <path
+        android:fillColor="#26A9B4EC"
+        android:pathData="M120,120m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0" />
+    <!-- Lõi sáng -->
+    <path
+        android:fillColor="#FFF1F2FF"
+        android:pathData="M120,120m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0" />
+</vector>

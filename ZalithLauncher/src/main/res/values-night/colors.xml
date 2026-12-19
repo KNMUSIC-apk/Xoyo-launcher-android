@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#141020</color>
+    <!-- XOYO: khớp với nền đen (VoidBg #020206) của SplashLoadingScreen ở cả hai giao
+         diện, vì intro luôn tối bất kể theme sáng/tối của hệ thống. -->
+    <color name="splash_background">#020206</color>
 </resources>
