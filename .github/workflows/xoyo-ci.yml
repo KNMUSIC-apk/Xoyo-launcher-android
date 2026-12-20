@@ -114,18 +114,7 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
-
-      # [DEBUG] Đẩy các dòng lỗi của gradle lên annotation để xem qua API khi không tải được log thô.
-      - name: "[DEBUG] Hiện lỗi build lên annotation"
-        if: always()
-        run: |
-          LOG="$RUNNER_TEMP/gradle-build.log"
-          if [ -f "$LOG" ]; then
-            grep -E "^e: |error:|FAILURE|What went wrong|Execution failed|Unresolved|Compilation error|FAILED|daemon disappeared|java.lang|Exception" "$LOG" | tail -n 40 | while IFS= read -r line; do
-              echo "::error title=GradleBuild::${line:0:250}"
-            done
-          fi
+        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
