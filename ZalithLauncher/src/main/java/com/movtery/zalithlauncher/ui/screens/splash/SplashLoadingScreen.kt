@@ -5,6 +5,7 @@
 package com.movtery.zalithlauncher.ui.screens.splash
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -36,8 +37,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
@@ -95,24 +98,22 @@ private val ErrorBodyColor = Color(0xFFAEB6DE)
  * hạt bay quanh, quầng sáng thở) cho tới khi khởi tạo thật hoàn tất.
  */
 private object IntroClock {
-    const val RingsStart = 400f
-    const val RingsEnd = 1400f
-    const val ParticlesFadeEnd = 600f
-    const val XStart = 650f
-    const val XEnd = 1550f
-    const val NodeStart = 1050f
-    const val NodeEnd = 1850f
-    const val BrandStart = 1450f
-    const val BrandEnd = 2250f
-    const val SubStart = 1850f
-    const val SubEnd = 2550f
-    const val StatusStart = 700f
-    const val StatusEnd = 1500f
-    const val ReleaseStart = 2500f
-    const val ReleaseEnd = 3400f
+    const val RingsStart = 0f
+    const val RingsEnd = 800f
+    const val ParticlesFadeEnd = 350f
+    const val LogoStart = 80f
+    const val LogoEnd = 750f
+    const val BrandStart = 550f
+    const val BrandEnd = 1250f
+    const val SubStart = 850f
+    const val SubEnd = 1550f
+    const val StatusStart = 400f
+    const val StatusEnd = 1100f
+    const val ReleaseStart = 1400f
+    const val ReleaseEnd = 2200f
 
     /** Khung hình đã ổn định hoàn toàn, dùng khi giảm chuyển động. */
-    const val SettledMs = 4200L
+    const val SettledMs = 2600L
 }
 
 private fun seg(t: Float, a: Float, b: Float): Float = ((t - a) / (b - a)).coerceIn(0f, 1f)
@@ -124,10 +125,12 @@ private fun outCubic(t: Float): Float {
 
 /** Hệ số hội tụ của hạt thứ [index] tại thời điểm [t]: bay vào khung chữ X rồi thả về quỹ đạo. */
 private fun convergeFactor(t: Float, index: Int): Float {
-    val riseStart = 120f + (index % 12) * 45f
-    val rise = outCubic(seg(t, riseStart, riseStart + 1150f))
-    val releaseStart = IntroClock.ReleaseStart + (index % 8) * 60f
-    val release = outCubic(seg(t, releaseStart, releaseStart + 900f))
+    // Bắt đầu đã gần như hội tụ sẵn (riseStart âm) nên khung hình đầu tiên
+    // đã là vòng hạt ôm quanh logo, không còn cảnh nền đen chỉ có một chấm sáng.
+    val riseStart = -650f + (index % 12) * 35f
+    val rise = outCubic(seg(t, riseStart, riseStart + 850f))
+    val releaseStart = IntroClock.ReleaseStart + (index % 8) * 50f
+    val release = outCubic(seg(t, releaseStart, releaseStart + 800f))
     return rise * (1f - release)
 }
 
@@ -269,6 +272,7 @@ fun SplashLoadingScreen(
             (vminDp * 0.30f).coerceIn(120f, 168f)
         }
         val coreCenterYDp = maxHeight.value * coreCenterFracY
+        val logoSizeDp = outerRDp * 1.24f
         val wordmarkTopDp = coreCenterYDp + outerRDp + if (compact) 16f else 24f
 
         val bgBrush = remember(maxWidth, maxHeight) {
@@ -283,40 +287,6 @@ fun SplashLoadingScreen(
 
         val coreCxPx = with(localDensity) { maxWidth.toPx() / 2f }
         val coreCyPx = with(localDensity) { maxHeight.toPx() * coreCenterFracY }
-        val halfPx = with(localDensity) { (outerRDp * 0.36f).dp.toPx() }
-        val halfYPx = halfPx * 0.95f
-
-        // Bút vẽ cho hai nét chữ X (gradient + bóng sáng thật của Android) và vệt sáng quét.
-        val xPaintA = remember {
-            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                style = android.graphics.Paint.Style.STROKE
-                strokeCap = android.graphics.Paint.Cap.ROUND
-            }
-        }
-        val xPaintB = remember {
-            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                style = android.graphics.Paint.Style.STROKE
-                strokeCap = android.graphics.Paint.Cap.ROUND
-            }
-        }
-        val argbGlow = android.graphics.Color.argb(255, 241, 242, 255)
-        val argbRing = android.graphics.Color.argb(255, 169, 180, 236)
-        val gradA = remember(coreCxPx, coreCyPx, halfPx, halfYPx) {
-            android.graphics.LinearGradient(
-                coreCxPx - halfPx, coreCyPx - halfYPx,
-                coreCxPx + halfPx, coreCyPx + halfYPx,
-                intArrayOf(argbGlow, argbRing), null,
-                android.graphics.Shader.TileMode.CLAMP
-            )
-        }
-        val gradB = remember(coreCxPx, coreCyPx, halfPx, halfYPx) {
-            android.graphics.LinearGradient(
-                coreCxPx + halfPx, coreCyPx - halfYPx,
-                coreCxPx - halfPx, coreCyPx + halfYPx,
-                intArrayOf(argbRing, argbGlow), null,
-                android.graphics.Shader.TileMode.CLAMP
-            )
-        }
         val sweepShader = remember(coreCxPx, coreCyPx) {
             android.graphics.SweepGradient(
                 coreCxPx, coreCyPx,
@@ -335,6 +305,7 @@ fun SplashLoadingScreen(
             }
         }
         val sweepMatrix = remember { android.graphics.Matrix() }
+        val glyphPaths = remember { introGlyphs.mapValues { (_, glyph) -> buildGlyphPath(glyph) } }
 
         Box(
             modifier = Modifier
@@ -353,6 +324,7 @@ fun SplashLoadingScreen(
                 val ts = t / 1000f
                 val center = Offset(cx, cy)
                 val outerR = outerRDp * pxPerDp
+                val logoRingR = outerR * 0.64f
                 val ringsAlpha = outCubic(seg(t, IntroClock.RingsStart, IntroClock.RingsEnd))
 
                 // Nền: lưới chấm mờ tạo chiều sâu, tĩnh.
@@ -508,16 +480,11 @@ fun SplashLoadingScreen(
                         }
 
                         val c = convergeFactor(t, index)
-                        val along = p.targetT * 2f - 1f
-                        val tx = if (p.targetDiag == 0) along * halfPx else -along * halfPx
-                        val ty = along * halfYPx
-                        // Chếch vuông góc với nét chéo để hạt không xếp hàng thẳng tắp.
-                        val perpLen = hypot(halfPx, halfYPx).coerceAtLeast(1f)
-                        val perp = Offset(-ty / perpLen, tx / perpLen)
-                        val jitterPx = p.targetJitterDp * pxPerDp
+                        // Điểm đích khi hội tụ: vòng tròn ôm sát logo ở trung tâm.
+                        val targetR = logoRingR + p.targetJitterDp * 2f * pxPerDp
                         val target = Offset(
-                            cx + tx + perp.x * jitterPx,
-                            cy + ty + perp.y * jitterPx
+                            cx + cos(p.seedAngle) * targetR,
+                            cy + sin(p.seedAngle) * targetR
                         )
                         val pos = Offset(
                             ambient.x + (target.x - ambient.x) * c,
@@ -558,72 +525,56 @@ fun SplashLoadingScreen(
                     }
                 }
 
-                // Dấu X: quầng mờ phía dưới + hai nét gradient phát sáng phía trên.
-                val strokeAlpha = outCubic(seg(t, IntroClock.XStart, IntroClock.XEnd))
-                if (strokeAlpha > 0f) {
-                    val strokeW = (outerRDp * 0.085f).coerceAtLeast(7f) * pxPerDp
-                    val cap = StrokeCap.Round
-                    drawLine(
-                        color = RingColor,
-                        start = Offset(cx - halfPx, cy - halfYPx),
-                        end = Offset(cx + halfPx, cy + halfYPx),
-                        strokeWidth = strokeW * 2.1f,
-                        alpha = 0.14f * strokeAlpha,
-                        cap = cap
-                    )
-                    drawLine(
-                        color = RingColor,
-                        start = Offset(cx + halfPx, cy - halfYPx),
-                        end = Offset(cx - halfPx, cy + halfYPx),
-                        strokeWidth = strokeW * 2.1f,
-                        alpha = 0.14f * strokeAlpha,
-                        cap = cap
-                    )
-
-                    val shadowRgb = android.graphics.Color.argb(
-                        (150 * strokeAlpha).toInt(), 169, 180, 236
-                    )
-                    val shadowRadius = 16f * pxPerDp * (0.9f + 0.1f * sin(ts * 1.9f))
-                    xPaintA.shader = gradA
-                    xPaintA.strokeWidth = strokeW
-                    xPaintA.alpha = (255 * strokeAlpha).toInt()
-                    xPaintA.setShadowLayer(shadowRadius, 0f, 0f, shadowRgb)
-                    xPaintB.shader = gradB
-                    xPaintB.strokeWidth = strokeW
-                    xPaintB.alpha = (255 * strokeAlpha).toInt()
-                    xPaintB.setShadowLayer(shadowRadius, 0f, 0f, shadowRgb)
-                    val nc = drawContext.canvas.nativeCanvas
-                    nc.drawLine(cx - halfPx, cy - halfYPx, cx + halfPx, cy + halfYPx, xPaintA)
-                    nc.drawLine(cx + halfPx, cy - halfYPx, cx - halfPx, cy + halfYPx, xPaintB)
-
-                    // Điểm giao nhau: hạt nhân sáng thở nhẹ.
-                    val nodeAlpha = outCubic(seg(t, IntroClock.NodeStart, IntroClock.NodeEnd))
-                    if (nodeAlpha > 0f) {
-                        val breathe = 1f + 0.12f * sin(ts * 1.9f)
-                        val nodeR = strokeW * 0.34f * breathe
-                        drawCircle(
-                            color = RingColor.copy(alpha = 0.12f * nodeAlpha),
-                            radius = nodeR * 3.4f,
-                            center = center
-                        )
-                        drawCircle(
-                            color = GlowColor.copy(alpha = 0.18f * nodeAlpha),
-                            radius = nodeR * 1.9f,
-                            center = center
-                        )
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color.White, GlowColor, Color.Transparent),
-                                center = center,
-                                radius = nodeR * 1.5f
+                // Quầng sáng sau logo trung tâm, thở nhẹ theo nhịp.
+                val logoAlpha = outCubic(seg(t, IntroClock.LogoStart, IntroClock.LogoEnd))
+                if (logoAlpha > 0f) {
+                    val breathe = 1f + 0.08f * sin(ts * 1.6f)
+                    val haloR = logoRingR * 1.7f * breathe
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                RingColor.copy(alpha = 0.20f * logoAlpha),
+                                GlowColor.copy(alpha = 0.10f * logoAlpha),
+                                Color.Transparent
                             ),
-                            radius = nodeR * 1.5f,
                             center = center,
-                            alpha = nodeAlpha
-                        )
-                    }
+                            radius = haloR
+                        ),
+                        radius = haloR,
+                        center = center
+                    )
                 }
+
+                // Wordmark vẽ bằng nét vector của font đã chọn (xem IntroWordmarkGlyphs).
+                drawIntroWordmark(
+                    glyphPaths = glyphPaths,
+                    centerX = cx,
+                    wordmarkTopPx = wordmarkTopDp * pxPerDp,
+                    brandHeightPx = (if (compact) 24f else 30f) * pxPerDp,
+                    subHeightPx = (if (compact) 11f else 13f) * pxPerDp,
+                    t = t,
+                    pxPerDp = pxPerDp
+                )
             }
+
+            // Logo trung tâm: hiện ra cùng lúc các hạt hội tụ ôm vòng quanh nó.
+            Image(
+                painter = painterResource(R.drawable.img_launcher),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = (coreCenterYDp - logoSizeDp / 2f).dp)
+                    .size(logoSizeDp.dp)
+                    .graphicsLayer {
+                        val tt = animTimeMsState.longValue.toFloat()
+                        alpha = outCubic(seg(tt, IntroClock.LogoStart, IntroClock.LogoEnd))
+                        val sc = 0.86f + 0.14f * outCubic(
+                            seg(tt, IntroClock.LogoStart, IntroClock.LogoStart + 820f)
+                        )
+                        scaleX = sc
+                        scaleY = sc
+                    }
+            )
 
             if (state.error != null) {
                 Box(
@@ -637,10 +588,6 @@ fun SplashLoadingScreen(
                     }
                 }
             } else {
-                IntroWordmark(
-                    animTimeMsState = animTimeMsState,
-                    topPaddingDp = wordmarkTopDp
-                )
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -666,63 +613,73 @@ private fun unpackOffset(packed: Long): Offset =
     Offset(Float.fromBits((packed shr 32).toInt()), Float.fromBits(packed.toInt()))
 
 /**
- * Cụm chữ XOYO / LAUNCHER ngay dưới vòng sáng: lần lượt hiện ra (mờ + trượt nhẹ)
- * sau khi lõi bắt đầu hình thành. Khoảng chữ cộng thêm một khoảng ở cuối dòng
- * nên bù lại một nửa ở phía trước để chữ đứng đúng tâm.
+ * Vẽ wordmark "XOYO" / "LAUNCHER" bằng nét vector của font đã chọn:
+ * mỗi chữ là một [Path] đơn vị được phóng theo chiều cao của dòng rồi xếp
+ * cách đều, hai dòng lần lượt hiện ra (mờ + trượt nhẹ) sau khi logo hiện.
  */
-@Composable
-private fun IntroWordmark(
-    animTimeMsState: MutableLongState,
-    topPaddingDp: Float,
+private fun DrawScope.drawIntroWordmark(
+    glyphPaths: Map<Char, Path>,
+    centerX: Float,
+    wordmarkTopPx: Float,
+    brandHeightPx: Float,
+    subHeightPx: Float,
+    t: Float,
+    pxPerDp: Float,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(top = topPaddingDp.dp),
-        contentAlignment = Alignment.TopCenter
+    fun line(
+        text: String,
+        heightPx: Float,
+        trackingFrac: Float,
+        color: Color,
+        start: Float,
+        end: Float,
+        slideDp: Float,
+        topYPx: Float,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "XOYO",
-                modifier = Modifier
-                    .padding(start = 14.dp)
-                    .graphicsLayer {
-                        val t = animTimeMsState.longValue.toFloat()
-                        val p = outCubic(seg(t, IntroClock.BrandStart, IntroClock.BrandEnd))
-                        alpha = p
-                        translationY = (1f - p) * 10f * density
-                    },
-                style = TextStyle(
-                    color = GlowColor,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Light,
-                    fontSize = 30.sp,
-                    letterSpacing = 0.5.em,
-                    textAlign = TextAlign.Center
-                )
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "LAUNCHER",
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .graphicsLayer {
-                        val t = animTimeMsState.longValue.toFloat()
-                        val p = outCubic(seg(t, IntroClock.SubStart, IntroClock.SubEnd))
-                        alpha = p
-                        translationY = (1f - p) * 8f * density
-                    },
-                style = TextStyle(
-                    color = TextDimColor,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.4.em,
-                    textAlign = TextAlign.Center
-                )
-            )
+        val p = outCubic(seg(t, start, end))
+        if (p <= 0f) return
+        val trackingPx = heightPx * trackingFrac
+        var totalPx = 0f
+        for (ch in text) {
+            val glyph = introGlyphs[ch] ?: continue
+            totalPx += glyph.widthRatio * heightPx + trackingPx
+        }
+        totalPx -= trackingPx
+        var x = centerX - totalPx / 2f
+        val y = topYPx + (1f - p) * slideDp * pxPerDp
+        for (ch in text) {
+            val glyph = introGlyphs[ch] ?: continue
+            val path = glyphPaths[ch] ?: continue
+            withTransform({
+                translate(x, y)
+                scale(heightPx, heightPx)
+            }) {
+                drawPath(path, color = color.copy(alpha = p))
+            }
+            x += glyph.widthRatio * heightPx + trackingPx
         }
     }
+
+    line(
+        text = "XOYO",
+        heightPx = brandHeightPx,
+        trackingFrac = 0.22f,
+        color = GlowColor,
+        start = IntroClock.BrandStart,
+        end = IntroClock.BrandEnd,
+        slideDp = 8f,
+        topYPx = wordmarkTopPx
+    )
+    line(
+        text = "LAUNCHER",
+        heightPx = subHeightPx,
+        trackingFrac = 0.34f,
+        color = RingColor,
+        start = IntroClock.SubStart,
+        end = IntroClock.SubEnd,
+        slideDp = 6f,
+        topYPx = wordmarkTopPx + brandHeightPx + 12f * pxPerDp
+    )
 }
 
 /**
