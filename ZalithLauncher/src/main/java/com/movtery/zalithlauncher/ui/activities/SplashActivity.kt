@@ -451,6 +451,8 @@ class SplashActivity : BaseAppCompatActivity() {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         startActivity(forward)
+        // Chuyển cảnh tan mờ liền mạch: intro tan dần vào nền chung thay vì cắt đột ngột.
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()
     }
 
