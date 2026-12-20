@@ -4,8 +4,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.splash
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -36,9 +36,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.StrokeCap
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,6 +56,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -64,6 +69,7 @@ import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 import com.movtery.zalithlauncher.ui.theme.isLowRamDevice
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -99,21 +105,21 @@ private val ErrorBodyColor = Color(0xFFAEB6DE)
  */
 private object IntroClock {
     const val RingsStart = 0f
-    const val RingsEnd = 800f
-    const val ParticlesFadeEnd = 350f
-    const val LogoStart = 80f
-    const val LogoEnd = 750f
-    const val BrandStart = 550f
-    const val BrandEnd = 1250f
-    const val SubStart = 850f
-    const val SubEnd = 1550f
-    const val StatusStart = 400f
-    const val StatusEnd = 1100f
-    const val ReleaseStart = 1400f
-    const val ReleaseEnd = 2200f
+    const val RingsEnd = 700f
+    const val ParticlesFadeEnd = 300f
+    const val LogoStart = 60f
+    const val LogoEnd = 710f
+    const val BrandStart = 450f
+    const val BrandEnd = 1150f
+    const val SubStart = 750f
+    const val SubEnd = 1500f
+    const val StatusStart = 250f
+    const val StatusEnd = 800f
+    const val ReleaseStart = 1300f
+    const val ReleaseEnd = 2100f
 
     /** Khung hình đã ổn định hoàn toàn, dùng khi giảm chuyển động. */
-    const val SettledMs = 2600L
+    const val SettledMs = 2400L
 }
 
 private fun seg(t: Float, a: Float, b: Float): Float = ((t - a) / (b - a)).coerceIn(0f, 1f)
@@ -306,6 +312,10 @@ fun SplashLoadingScreen(
         }
         val sweepMatrix = remember { android.graphics.Matrix() }
         val glyphPaths = remember { introGlyphs.mapValues { (_, glyph) -> buildGlyphPath(glyph) } }
+        val logoBitmap = remember {
+            BitmapFactory.decodeResource(context.resources, R.drawable.img_launcher).asImageBitmap()
+        }
+        val wipePath = remember { Path() }
 
         Box(
             modifier = Modifier
@@ -525,24 +535,104 @@ fun SplashLoadingScreen(
                     }
                 }
 
-                // Quầng sáng sau logo trung tâm, thở nhẹ theo nhịp.
+                // Logo trung tâm: "vẽ" dần theo vệt sáng chéo, bloom một nhịp khi xong,
+                // rồi vệt sáng quét qua logo lặp lại như nhịp sống (kiểu CS Launcher).
+                val floatYPx = sin(ts * 0.9f) * 1.5f * pxPerDp
+                val logoCenter = Offset(cx, cy + floatYPx)
+                val logoSizePx = outerR * 1.24f
+                val logoLeftPx = cx - logoSizePx / 2f
+                val logoTopPx = cy + floatYPx - logoSizePx / 2f
                 val logoAlpha = outCubic(seg(t, IntroClock.LogoStart, IntroClock.LogoEnd))
                 if (logoAlpha > 0f) {
-                    val breathe = 1f + 0.08f * sin(ts * 1.6f)
+                    val bloom = if (t < IntroClock.LogoEnd) 0f
+                    else 1f - outCubic(seg(t, IntroClock.LogoEnd, IntroClock.LogoEnd + 420f))
+                    val breathe = 1f + 0.08f * sin(ts * 1.6f) + bloom * 0.18f
                     val haloR = logoRingR * 1.7f * breathe
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                RingColor.copy(alpha = 0.20f * logoAlpha),
+                                RingColor.copy(alpha = (0.20f + bloom * 0.25f) * logoAlpha),
                                 GlowColor.copy(alpha = 0.10f * logoAlpha),
                                 Color.Transparent
                             ),
-                            center = center,
+                            center = logoCenter,
                             radius = haloR
                         ),
                         radius = haloR,
-                        center = center
+                        center = logoCenter
                     )
+
+                    val wipeP = seg(t, IntroClock.LogoStart, IntroClock.LogoEnd)
+                    val slantPx = logoSizePx * 0.35f
+                    wipePath.reset()
+                    wipePath.moveTo(0f, 0f)
+                    wipePath.lineTo(logoSizePx * wipeP + slantPx, 0f)
+                    wipePath.lineTo(logoSizePx * wipeP, logoSizePx)
+                    wipePath.lineTo(0f, logoSizePx)
+                    wipePath.close()
+                    withTransform({ translate(logoLeftPx, logoTopPx) }) {
+                        clipPath(wipePath) {
+                            drawImage(
+                                image = logoBitmap,
+                                srcOffset = IntOffset.Zero,
+                                srcSize = IntSize(logoBitmap.width, logoBitmap.height),
+                                dstOffset = IntOffset.Zero,
+                                dstSize = IntSize(
+                                    logoSizePx.roundToInt(),
+                                    logoSizePx.roundToInt()
+                                ),
+                                alpha = logoAlpha
+                            )
+                        }
+                        // Vệt sáng quét qua logo khi đã vẽ xong, chu kỳ 3,2 giây.
+                        if (wipeP >= 1f && !reducedMotion) {
+                            val shineCycle = ((t - IntroClock.LogoEnd) % 3200f) / 3200f
+                            val edgeFade = sin(shineCycle * PI.toFloat())
+                            if (edgeFade > 0f) {
+                                val bandCx = logoSizePx * (-0.3f + shineCycle * 1.6f)
+                                val halfBand = logoSizePx * 0.16f
+                                val shear = logoSizePx * 0.30f
+                                fun band(halfW: Float, alpha: Float) {
+                                    val bandPath = Path()
+                                    bandPath.moveTo(bandCx - halfW, 0f)
+                                    bandPath.lineTo(bandCx + halfW, 0f)
+                                    bandPath.lineTo(bandCx + halfW + shear, logoSizePx)
+                                    bandPath.lineTo(bandCx - halfW + shear, logoSizePx)
+                                    bandPath.close()
+                                    drawPath(
+                                        bandPath,
+                                        color = GlowColor.copy(
+                                            alpha = alpha * edgeFade * logoAlpha
+                                        )
+                                    )
+                                }
+                                clipPath(wipePath) {
+                                    band(halfBand, 0.07f)
+                                    band(halfBand * 0.45f, 0.13f)
+                                }
+                            }
+                        }
+                        // Đầu bút phát sáng chạy theo mép đang vẽ.
+                        if (wipeP < 1f) {
+                            val tipX = logoSizePx * wipeP
+                            drawLine(
+                                color = GlowColor,
+                                start = Offset(tipX + slantPx, 0f),
+                                end = Offset(tipX, logoSizePx),
+                                strokeWidth = 7f * pxPerDp,
+                                alpha = (1f - wipeP) * 0.25f,
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = GlowColor,
+                                start = Offset(tipX + slantPx, 0f),
+                                end = Offset(tipX, logoSizePx),
+                                strokeWidth = 2f * pxPerDp,
+                                alpha = (1f - wipeP) * 0.9f,
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
                 }
 
                 // Wordmark vẽ bằng nét vector của font đã chọn (xem IntroWordmarkGlyphs).
@@ -556,25 +646,6 @@ fun SplashLoadingScreen(
                     pxPerDp = pxPerDp
                 )
             }
-
-            // Logo trung tâm: hiện ra cùng lúc các hạt hội tụ ôm vòng quanh nó.
-            Image(
-                painter = painterResource(R.drawable.img_launcher),
-                contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = (coreCenterYDp - logoSizeDp / 2f).dp)
-                    .size(logoSizeDp.dp)
-                    .graphicsLayer {
-                        val tt = animTimeMsState.longValue.toFloat()
-                        alpha = outCubic(seg(tt, IntroClock.LogoStart, IntroClock.LogoEnd))
-                        val sc = 0.86f + 0.14f * outCubic(
-                            seg(tt, IntroClock.LogoStart, IntroClock.LogoStart + 820f)
-                        )
-                        scaleX = sc
-                        scaleY = sc
-                    }
-            )
 
             if (state.error != null) {
                 Box(
@@ -615,7 +686,8 @@ private fun unpackOffset(packed: Long): Offset =
 /**
  * Vẽ wordmark "XOYO" / "LAUNCHER" bằng nét vector của font đã chọn:
  * mỗi chữ là một [Path] đơn vị được phóng theo chiều cao của dòng rồi xếp
- * cách đều, hai dòng lần lượt hiện ra (mờ + trượt nhẹ) sau khi logo hiện.
+ * cách đều; từng chữ lần lượt hiện ra (mờ + trượt nhẹ) so le nhau như nhịp
+ * vẽ logo của CS Launcher.
  */
 private fun DrawScope.drawIntroWordmark(
     glyphPaths: Map<Char, Path>,
@@ -632,12 +704,12 @@ private fun DrawScope.drawIntroWordmark(
         trackingFrac: Float,
         color: Color,
         start: Float,
-        end: Float,
+        staggerMs: Float,
+        letterDurationMs: Float,
         slideDp: Float,
         topYPx: Float,
     ) {
-        val p = outCubic(seg(t, start, end))
-        if (p <= 0f) return
+        if (t < start) return
         val trackingPx = heightPx * trackingFrac
         var totalPx = 0f
         for (ch in text) {
@@ -646,17 +718,23 @@ private fun DrawScope.drawIntroWordmark(
         }
         totalPx -= trackingPx
         var x = centerX - totalPx / 2f
-        val y = topYPx + (1f - p) * slideDp * pxPerDp
+        var letterIndex = 0
         for (ch in text) {
             val glyph = introGlyphs[ch] ?: continue
             val path = glyphPaths[ch] ?: continue
-            withTransform({
-                translate(x, y)
-                scale(heightPx, heightPx)
-            }) {
-                drawPath(path, color = color.copy(alpha = p))
+            val letterStart = start + letterIndex * staggerMs
+            val p = outCubic(seg(t, letterStart, letterStart + letterDurationMs))
+            if (p > 0f) {
+                val ly = topYPx + (1f - p) * slideDp * pxPerDp
+                withTransform({
+                    translate(x, ly)
+                    scale(heightPx, heightPx)
+                }) {
+                    drawPath(path, color = color.copy(alpha = p))
+                }
             }
             x += glyph.widthRatio * heightPx + trackingPx
+            letterIndex++
         }
     }
 
@@ -666,7 +744,8 @@ private fun DrawScope.drawIntroWordmark(
         trackingFrac = 0.22f,
         color = GlowColor,
         start = IntroClock.BrandStart,
-        end = IntroClock.BrandEnd,
+        staggerMs = 70f,
+        letterDurationMs = 360f,
         slideDp = 8f,
         topYPx = wordmarkTopPx
     )
@@ -676,7 +755,8 @@ private fun DrawScope.drawIntroWordmark(
         trackingFrac = 0.34f,
         color = RingColor,
         start = IntroClock.SubStart,
-        end = IntroClock.SubEnd,
+        staggerMs = 45f,
+        letterDurationMs = 320f,
         slideDp = 6f,
         topYPx = wordmarkTopPx + brandHeightPx + 12f * pxPerDp
     )
