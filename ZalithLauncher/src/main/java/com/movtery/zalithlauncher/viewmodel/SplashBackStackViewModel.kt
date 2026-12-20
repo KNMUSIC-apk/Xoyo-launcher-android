@@ -20,8 +20,13 @@ package com.movtery.zalithlauncher.viewmodel
 
 import androidx.lifecycle.ViewModel
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
+import com.movtery.zalithlauncher.ui.screens.splash.SplashOperation
 
 class SplashBackStackViewModel: ViewModel() {
     /** 启动屏幕 */
-    val splashScreen = NestedNavKey.Splash()
+    val splashScreen = NestedNavKey.Splash().also {
+        // XOYO: khởi tạo sẵn màn Loading để frame Compose đầu tiên vẽ ngay intro,
+        // thay vì khung trống màu surface chờ coroutine điều hướng tới Loading.
+        it.navigateOnce(SplashOperation.Loading)
+    }
 }

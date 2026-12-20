@@ -93,6 +93,10 @@ class SplashActivity : BaseAppCompatActivity() {
     private val finishedTaskCount = AtomicInteger(0)
     private var unpackJob: Job? = null
 
+    /** Đánh dấu danh sách unpackItems đã dựng xong ở luồng nền (xem startInitialization). */
+    @Volatile
+    private var unpackItemsReady = false
+
     private var pendingImportIntent: Intent? = null
 
     private val backStackViewModel: SplashBackStackViewModel by viewModels()
@@ -141,8 +145,6 @@ class SplashActivity : BaseAppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-
-        initUnpackItems()
 
         setContent {
             ZalithLauncherTheme {
@@ -196,6 +198,14 @@ class SplashActivity : BaseAppCompatActivity() {
                 finishedTaskCount.set(0)
                 _loadingState.update {
                     it.copy(progress = 0.08f, message = getString(R.string.splash_loading_preparing))
+                }
+
+                // XOYO: dựng danh sách mục giải nén ở luồng nền thay vì trên luồng chính
+                // trước setContent, để frame intro đầu tiên hiện ngay khi vào app
+                // (trước đây initUnpackItems() chặn luồng chính khiến splash hệ thống
+                // đứng hình một khoảng trước khi intro xuất hiện).
+                withContext(Dispatchers.IO) {
+                    if (unpackItems.isEmpty()) initUnpackItems()
                 }
 
                 val agreement = withContext(Dispatchers.IO) {
@@ -272,9 +282,10 @@ class SplashActivity : BaseAppCompatActivity() {
     }
 
     private fun initUnpackItems() {
+        val built = ArrayList<InstallableItem>()
         Components.entries.forEach { component ->
             val task = UnpackComponentsTask(this@SplashActivity, component)
-            unpackItems.add(
+            built.add(
                 InstallableItem(
                     component.displayName,
                     getString(component.summary),
@@ -285,7 +296,7 @@ class SplashActivity : BaseAppCompatActivity() {
         Jre.entries.forEach { jre ->
             val task = UnpackJreTask(this@SplashActivity, jre)
             if (!task.isCheckFailed()) {
-                unpackItems.add(
+                built.add(
                     InstallableItem(
                         jre.jreName,
                         getString(jre.summary),
@@ -294,14 +305,16 @@ class SplashActivity : BaseAppCompatActivity() {
                 )
             }
         }
-        unpackItems.add(
+        built.add(
             InstallableItem(
                 "JNA",
                 getString(R.string.unpack_screen_jna),
                 UnpackJnaTask(this@SplashActivity)
             )
         )
-        unpackItems.sort()
+        built.sort()
+        unpackItems.addAll(built)
+        unpackItemsReady = true
     }
 
     /**
@@ -516,6 +529,6 @@ class SplashActivity : BaseAppCompatActivity() {
     }
 
     private fun areAllTasksFinished(): Boolean {
-        return finishedTaskCount.get() >= unpackItems.size
+        return unpackItemsReady && finishedTaskCount.get() >= unpackItems.size
     }
 }
