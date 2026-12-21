@@ -114,9 +114,7 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: |
-          set -o pipefail
-          ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
@@ -137,11 +135,6 @@ jobs:
                           message = result.get('message', '').splitlines()[0][:400].replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
                           print(f'::error title=Kiểm thử thất bại::{name}: {message}')
           PYTEST
-
-      - name: "[DEBUG-TEMP] Hiện lỗi build lên annotation"
-        if: failure()
-        run: |
-          grep -v "JREAssetsCleanup" "$RUNNER_TEMP/build.log" 2>/dev/null | grep -E "^e: |: error:|FAILURE:|What went wrong|Execution failed for task|Caused by:" -A 4 | head -120 | while IFS= read -r line; do echo "::error title=BuildDebug::$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g')"; done || true
 
       - name: Thống kê APK
         if: always()
