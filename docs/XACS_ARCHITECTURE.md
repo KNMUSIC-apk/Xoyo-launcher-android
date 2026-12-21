@@ -68,14 +68,19 @@ For each presented frame N the monitor records:
 - `intervalNs` — time between successive present boundaries (frame pacing).
 - `workElapsedNs` — wall time from `afterSwap(N-1)` to `beforeSwap(N)`: the
   CPU-side work window, **excluding** the previous blocking present.
-- `workCpuNs` — render-thread CPU time over the same window (independent
-  signal, used for diagnostics).
+- `workCpuNs` — render-thread CPU busy time over the same window. This is
+  the value reported to ADPF: the wall-clock window can contain FPS-limiter
+  sleeps and mid-frame GPU stalls, which are not CPU work.
 - `swapBlockNs` — how long the previous present call blocked (GPU/VSync wait);
   reported separately and **never** merged into work duration.
 
-Only `workElapsedNs` (clamped to ≤250 ms, sanity-filtered) is reported to
-ADPF. Samples with unknown work (pure-Vulkan boundary path) contribute to
-interval statistics only.
+Only `workCpuNs` (positive, clamped to ≤250 ms, sanity-filtered) is reported
+to ADPF; `workElapsedNs` feeds statistics only. Samples with unknown work
+(pure-Vulkan boundary path) contribute to interval statistics only, and that
+path — having no work window and an unverified TID — never creates an ADPF
+session or applies affinity (`workWindowObserved` gate). An ADPF session is
+also dropped when its observe window shows no proven benefit over the
+pre-policy baseline (same evidence gate as the affinity trial).
 
 ## Present-path hook points (no behaviour change when XACS is off)
 

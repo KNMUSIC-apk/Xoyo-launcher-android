@@ -42,9 +42,10 @@ bool ThreadRegistry::observe(int32_t tid) {
     if (tid <= 0) return false;
     const ThreadIdentity& cur = current_;
     if (cur.tid == tid) {
-        // Same TID: only re-resolve the start time when it was unavailable, to
-        // detect the (rare) case of TID reuse while we held no start time.
-        if (cur.startTimeTicks != 0) return false;
+        // Same TID: re-resolve the start time on every call (observe() runs on
+        // the 1 Hz control thread, never on a frame hook) so TID reuse by a
+        // NEW thread is detected within one tick. A failed read (thread
+        // momentarily gone) keeps the previous identity.
         uint64_t ticks = readThreadStartTimeTicks(tid);
         if (ticks == 0 || ticks == cur.startTimeTicks) return false;
         current_.startTimeTicks = ticks;

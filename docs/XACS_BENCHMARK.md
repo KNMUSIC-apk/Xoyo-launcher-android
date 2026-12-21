@@ -25,7 +25,7 @@ g++ -std=c++17 -O1 -I ZalithLauncher/src/main/jni/xoyo_performance \
     -pthread -o /tmp/xacs_host_tests && /tmp/xacs_host_tests
 ```
 
-Recorded result (sandbox, g++ 12): **109 passed, 0 failed** — covering CPU-list
+Recorded result (sandbox, g++ 12): **116 passed, 0 failed** — covering CPU-list
 parsing (ranges, non-contiguous IDs, clamping), homogeneous/1+3+4/frequency-only/
 offline-CPU topology builds, `/proc` start-time parsing, thermal hysteresis,
 statistics (avg FPS, percentiles, 1% low, stutters), monitor work-window

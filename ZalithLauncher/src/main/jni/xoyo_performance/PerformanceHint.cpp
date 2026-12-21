@@ -95,7 +95,9 @@ void PerformanceHintManager::updateTarget(int64_t targetDurationNs) {
 }
 
 void PerformanceHintManager::reportWork(int64_t actualDurationNs) {
-    if (reportWork_ == nullptr || actualDurationNs < 0) return;
+    // The framework rejects non-positive durations with EINVAL (+ error log),
+    // so never forward them.
+    if (reportWork_ == nullptr || actualDurationNs <= 0) return;
     void* s = session_.load(std::memory_order_acquire);
     if (s == nullptr) return;
     reporters_.fetch_add(1, std::memory_order_acq_rel);

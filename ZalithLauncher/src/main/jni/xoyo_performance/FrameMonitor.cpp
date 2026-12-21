@@ -13,21 +13,22 @@ void FrameMonitor::observeTid(int32_t tid) {
     int32_t current = renderTid_.load(std::memory_order_relaxed);
     if (current != tid) {
         renderTid_.store(tid, std::memory_order_release);
-        // New render thread: previous window anchors belong to another thread.
+        // New render thread: previous window anchors belong to another thread,
+        // and any work-window evidence was gathered on the old thread.
         hasBefore_ = false;
         hasAfter_ = false;
         prevSwapBlockNs_ = kUnknown;
+        workWindowSeen_.store(false, std::memory_order_relaxed);
     }
 }
 
 void FrameMonitor::pushSample(const FrameSample& s) {
-    uint64_t idx = head_.fetch_add(1, std::memory_order_relaxed);
+    // Single producer: write the slot FIRST, then release-publish the new head.
+    // (The previous fetch_add-before-write let the consumer observe the new
+    // head while the slot was still being written -> torn samples.)
+    uint64_t idx = head_.load(std::memory_order_relaxed);
     ring_[idx % kRingSize] = s;
-    // Release-publish: sample writes above are visible before the head advance
-    // is observed by the consumer (head_ was already advanced by fetch_add, so
-    // pair it with a release fence via a second relaxed store of the same value
-    // would be redundant on ARM; instead rely on the consumer validating every
-    // sample with isSampleSane()).
+    head_.store(idx + 1, std::memory_order_release);
     totalFrames_.fetch_add(1, std::memory_order_relaxed);
 }
 
@@ -36,10 +37,11 @@ int64_t FrameMonitor::onSwapBefore(int64_t nowMonoNs, int64_t nowThreadCpuNs, in
         hasBefore_ = false;
         hasAfter_ = false;
         prevSwapBlockNs_ = kUnknown;
+        workWindowSeen_.store(false, std::memory_order_relaxed);
     }
     observeTid(tid);
 
-    int64_t workElapsed = kUnknown;
+    int64_t workCpu = kUnknown;
     if (hasBefore_ && hasAfter_ && nowMonoNs > lastBeforeMono_ && nowMonoNs > lastAfterMono_) {
         FrameSample s;
         s.intervalNs = nowMonoNs - lastBeforeMono_;
@@ -50,14 +52,17 @@ int64_t FrameMonitor::onSwapBefore(int64_t nowMonoNs, int64_t nowThreadCpuNs, in
         s.timestampNs = nowMonoNs;
         if (isSampleSane(s)) {
             pushSample(s);
-            workElapsed = s.workElapsedNs;
+            workWindowSeen_.store(true, std::memory_order_relaxed);
+            // ADPF gets CPU-busy time, never wall time: the elapsed window may
+            // contain limiter sleeps and GPU stalls that are not CPU work.
+            workCpu = s.workCpuNs;
         }
     }
 
     lastBeforeMono_ = nowMonoNs;
     lastBeforeCpu_ = nowThreadCpuNs;
     hasBefore_ = true;
-    return workElapsed;
+    return workCpu;
 }
 
 void FrameMonitor::onSwapAfter(int64_t nowMonoNs, int64_t nowThreadCpuNs, int32_t tid) {

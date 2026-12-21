@@ -20,6 +20,7 @@ bool thermalAllowsAdpf(ThermalLevel lvl) {
 
 bool affinityEligible(const SchedulerInputs& in) {
     return in.affinityExperimental &&
+           in.workWindowObserved &&
            in.topologyConfidence == TopologyConfidence::High &&
            !in.homogeneousTopology &&
            thermalAllowsAffinity(in.thermal) &&
@@ -113,7 +114,7 @@ SchedulerDecision decideScheduler(const SchedulerInputs& in, SchedulerState curr
 
         case SchedulerState::BaselineMonitoring:
             if (phaseElapsedNs >= kBaselineNs && samples >= kMinBaselineSamples) {
-                if (in.adpfAvailable && canAdpf) {
+                if (in.adpfAvailable && canAdpf && in.workWindowObserved) {
                     d.next = SchedulerState::AdpfActive;
                     d.createAdpf = !in.adpfSessionActive;
                 } else if (affinityEligible(in)) {
@@ -128,10 +129,19 @@ SchedulerDecision decideScheduler(const SchedulerInputs& in, SchedulerState curr
             break;
 
         case SchedulerState::AdpfActive:
-            if (phaseElapsedNs >= kAdpfObserveNs && samples >= kMinEvaluationSamples &&
-                affinityEligible(in)) {
-                d.next = SchedulerState::AffinityEvaluation;
-                d.applyAffinity = true;
+            if (phaseElapsedNs >= kAdpfObserveNs && samples >= kMinEvaluationSamples) {
+                if (affinityEligible(in)) {
+                    d.next = SchedulerState::AffinityEvaluation;
+                    d.applyAffinity = true;
+                } else if (in.baselineStats != nullptr && in.phaseStats != nullptr &&
+                           !evaluationImproved(*in.baselineStats, *in.phaseStats)) {
+                    // ADPF did not prove a benefit over the pre-policy baseline
+                    // (neutral or regressed, allowing for scene-change noise
+                    // only via the sample gates): drop the session and settle
+                    // into monitoring-only instead of boosting blindly forever.
+                    d.next = SchedulerState::Optimized;
+                    d.closeAdpf = true;
+                }
             }
             break;
 
@@ -163,7 +173,7 @@ SchedulerDecision decideScheduler(const SchedulerInputs& in, SchedulerState curr
         case SchedulerState::ThermalRecovery:
             if (in.thermal == ThermalLevel::None || in.thermal == ThermalLevel::Light ||
                 in.thermal == ThermalLevel::Moderate) {
-                if (in.adpfAvailable && canAdpf) {
+                if (in.adpfAvailable && canAdpf && in.workWindowObserved) {
                     d.next = SchedulerState::AdpfActive;
                     d.createAdpf = !in.adpfSessionActive;
                 } else if (in.adpfSessionActive) {
@@ -177,7 +187,7 @@ SchedulerDecision decideScheduler(const SchedulerInputs& in, SchedulerState curr
 
         case SchedulerState::RegressionRecovery:
             if (in.nowNs >= in.cooldownUntilNs) {
-                if (in.adpfAvailable && canAdpf) {
+                if (in.adpfAvailable && canAdpf && in.workWindowObserved) {
                     d.next = SchedulerState::AdpfActive;
                     d.createAdpf = !in.adpfSessionActive;
                 } else {

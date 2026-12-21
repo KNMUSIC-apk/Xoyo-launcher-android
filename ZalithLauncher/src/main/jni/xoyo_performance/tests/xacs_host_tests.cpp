@@ -248,10 +248,11 @@ static void testFrameMonitor() {
     CHECK(mon.onSwapBefore(0, 0, 4242) == -1, "first before: no work yet");
     mon.onSwapAfter(msNs(5), msNs(3), 4242);
     int64_t work = mon.onSwapBefore(21700000LL, 16000000LL, 4242);
-    CHECK(work == 16700000LL, "work window = before - prevAfter");
+    CHECK(work == 13000000LL, "onSwapBefore returns thread-CPU work (16-3ms) for ADPF");
+    CHECK(mon.workWindowObserved(), "work window observed after swap-path sample");
     mon.onSwapAfter(msNs(25), msNs(20), 4242);
     work = mon.onSwapBefore(msNs(40), msNs(33), 4242);
-    CHECK(work == 15000000LL, "second work window");
+    CHECK(work == 13000000LL, "second frame CPU work (33-20ms)");
     CHECK(mon.renderTid() == 4242, "render tid observed");
 
     FrameSample buf[8];
@@ -267,6 +268,7 @@ static void testFrameMonitor() {
     // Reset anchors: next before must not produce a sample spanning the pause.
     mon.resetAnchors();
     mon.onSwapBefore(msNs(5000), msNs(4000), 4242);
+    CHECK(!mon.workWindowObserved(), "reset clears work-window evidence until next sample");
     n = mon.copySince(0, buf, 8);
     CHECK(n == 2, "no sample spanning reset");
     // copySince filter by timestamp.
@@ -276,6 +278,7 @@ static void testFrameMonitor() {
     FrameMonitor mon2;
     mon2.onFrameBoundary(0, 0, 777);
     mon2.onFrameBoundary(msNs(17), msNs(10), 777);
+    CHECK(!mon2.workWindowObserved(), "boundary-only path never observes a work window");
     n = mon2.copySince(0, buf, 8);
     CHECK(n == 1 && buf[0].workElapsedNs == -1 && buf[0].intervalNs == msNs(17),
           "boundary sample has interval only");
@@ -287,6 +290,7 @@ static SchedulerInputs baseInputs() {
     in.nowNs = secNs(10000);
     in.stateEnteredNs = secNs(10000) - secNs(60);
     in.renderThreadReady = true;
+    in.workWindowObserved = true;
     in.adpfAvailable = true;
     in.adpfSessionActive = false;
     in.thermal = ThermalLevel::None;
@@ -346,6 +350,37 @@ static void testScheduler() {
         auto d = decideScheduler(in, SchedulerState::BaselineMonitoring);
         CHECK(d.next == SchedulerState::Optimized && !d.createAdpf && !d.applyAffinity,
               "baseline -> optimized monitoring-only");
+    }
+    {   // Boundary-only (pure Vulkan) path: no work window -> never ADPF/affinity.
+        auto in = baseInputs();
+        in.workWindowObserved = false;
+        auto st = statsWith(2000, 60, 17, 20, 55);
+        in.phaseStats = &st;
+        auto d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.createAdpf && !d.applyAffinity,
+              "boundary-only baseline settles monitoring-only");
+    }
+    {   // ADPF showed no proven benefit vs baseline -> session dropped (rollback).
+        auto in = baseInputs();
+        in.affinityExperimental = false;
+        in.adpfSessionActive = true;
+        auto base = statsWith(2000, 60, 17.0, 20.0, 55.0);
+        auto same = statsWith(2000, 60, 17.0, 20.0, 55.0);
+        in.baselineStats = &base;
+        in.phaseStats = &same;
+        auto d = decideScheduler(in, SchedulerState::AdpfActive);
+        CHECK(d.next == SchedulerState::Optimized && d.closeAdpf,
+              "neutral ADPF window closes session (no blind boosting)");
+        auto better = statsWith(2000, 63, 15.5, 18.0, 58.0);
+        in.phaseStats = &better;
+        d = decideScheduler(in, SchedulerState::AdpfActive);
+        CHECK(d.next == SchedulerState::AdpfActive && !d.closeAdpf,
+              "improved ADPF window keeps session");
+        auto worse = statsWith(2000, 58, 19.0, 24.0, 48.0);
+        in.phaseStats = &worse;
+        d = decideScheduler(in, SchedulerState::AdpfActive);
+        CHECK(d.next == SchedulerState::Optimized && d.closeAdpf,
+              "regressed ADPF window closes session (rollback)");
     }
     {   // ADPF observe window done + eligible -> affinity evaluation.
         auto in = baseInputs();

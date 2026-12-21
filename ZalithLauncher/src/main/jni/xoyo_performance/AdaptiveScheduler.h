@@ -38,6 +38,10 @@ struct SchedulerInputs {
     int64_t nowNs = 0;
     int64_t stateEnteredNs = 0;
     bool renderThreadReady = false;
+    // True only when real swap-path work windows were observed for the current
+    // render TID. False on the pure-Vulkan boundary path, where neither ADPF
+    // work reporting nor affinity may be based on the observed TID.
+    bool workWindowObserved = false;
     bool adpfAvailable = false;
     bool adpfSessionActive = false;
     ThermalLevel thermal = ThermalLevel::Unknown;

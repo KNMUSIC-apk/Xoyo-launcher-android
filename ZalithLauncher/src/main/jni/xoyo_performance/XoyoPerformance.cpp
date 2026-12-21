@@ -96,7 +96,9 @@ struct Xacs {
     std::atomic<bool> controlRunning{false};
 
     SchedulerState state = SchedulerState::Disabled;
-    int64_t stateEnteredNs = 0;
+    // Written under actionMutex_ (control thread / init), read lock-free by
+    // xoyo_perf_get_frame_stats(): atomic.
+    std::atomic<int64_t> stateEnteredNs{0};
     bool topologyReady = false;
     CpuTopology topology;
     bool adpfTried = false;
@@ -150,7 +152,7 @@ void setStateLocked(SchedulerState next, int64_t nowNs) {
     if (x.state == next) return;
     XACS_LOGI("state %s -> %s", stateName(x.state), stateName(next));
     x.state = next;
-    x.stateEnteredNs = nowNs;
+    x.stateEnteredNs.store(nowNs, std::memory_order_release);
     x.stateAtomic.store(static_cast<int32_t>(next), std::memory_order_release);
 }
 
@@ -187,13 +189,21 @@ void controlLoop() {
 
         // Render-thread identity tracking.
         int32_t tid = x.monitor.renderTid();
+        const ThreadIdentity previousId = x.registry.current();
         if (tid > 0 && x.registry.observe(tid)) {
             const ThreadIdentity& id = x.registry.current();
             XACS_LOGI("render thread registered: tid=%d startTicks=%llu generation=%llu",
                       id.tid, static_cast<unsigned long long>(id.startTimeTicks),
                       static_cast<unsigned long long>(id.generation));
-            if (x.affinity.isApplied()) {
-                x.affinity.restoreOriginal(id.tid);  // best effort on a replaced thread
+            // Restore the OLD thread's mask first. When the TID number changed,
+            // the old thread may still exist and must not keep our restriction.
+            // When the number is the SAME, the change is TID reuse: the old
+            // thread is gone and sched_setaffinity(that number) would hit the
+            // NEW thread, so skip the restore and re-capture below.
+            if (previousId.tid > 0 && previousId.tid != id.tid && x.affinity.isApplied()) {
+                bool ok = x.affinity.restoreOriginal(previousId.tid);
+                XACS_LOGI("affinity restore on replaced thread tid=%d: %s (errno=%d)",
+                          previousId.tid, ok ? "ok" : "failed", x.affinity.lastErrno());
             }
             x.affinity.reset();
             x.affinity.saveOriginal(id.tid);
@@ -206,12 +216,14 @@ void controlLoop() {
         }
         const bool renderReady = x.registry.current().tid != 0;
 
-        FrameStatistics phaseStats = x.monitor.snapshotSince(x.stateEnteredNs);
+        FrameStatistics phaseStats =
+            x.monitor.snapshotSince(x.stateEnteredNs.load(std::memory_order_acquire));
 
         SchedulerInputs in;
         in.nowNs = now;
-        in.stateEnteredNs = x.stateEnteredNs;
+        in.stateEnteredNs = x.stateEnteredNs.load(std::memory_order_acquire);
         in.renderThreadReady = renderReady;
+        in.workWindowObserved = x.monitor.workWindowObserved();
         in.adpfAvailable = x.adpfAvailable;
         in.adpfSessionActive = x.hint.hasSession();
         in.thermal = x.thermal.effectiveLevel(now);
@@ -223,6 +235,25 @@ void controlLoop() {
         in.cooldownUntilNs = x.cooldownUntilNs;
         in.phaseStats = &phaseStats;
         in.baselineStats = x.baseline.has_value() ? &x.baseline.value() : nullptr;
+
+        // Keep the ADPF target in sync with the display preferred rate
+        // (rotation/foldables can change it). Checked at most once per 30 s
+        // and only applied on a material (>10%) change, so a session is never
+        // churned by scene-dependent median drift alone... the preferred rate
+        // dominates computeTargetNs(); the median is only its fallback.
+        if (x.hint.hasSession() && x.currentTargetNs > 0 &&
+            now - x.lastTargetUpdateNs >= 30LL * 1000 * 1000 * 1000) {
+            x.lastTargetUpdateNs = now;
+            int64_t desired = computeTargetNs(&phaseStats);
+            int64_t delta = desired > x.currentTargetNs ? desired - x.currentTargetNs
+                                                        : x.currentTargetNs - desired;
+            if (delta * 10 > x.currentTargetNs) {
+                x.hint.updateTarget(desired);
+                x.currentTargetNs = desired;
+                XACS_LOGI("ADPF target updated: targetNs=%lld",
+                          static_cast<long long>(desired));
+            }
+        }
 
         SchedulerDecision decision = decideScheduler(in, x.state);
         if (decision.next == x.state && !decision.restoreAffinity && !decision.closeAdpf &&
@@ -251,6 +282,7 @@ void controlLoop() {
         }
         if (decision.closeAdpf) {
             x.hint.closeSession();
+            x.currentTargetNs = 0;
             XACS_LOGI("ADPF session closed by policy");
         }
         if (decision.createAdpf) {
@@ -300,6 +332,10 @@ void controlLoop() {
             XACS_LOGI("scheduling policy kept: %s",
                       x.affinity.isApplied() ? "ADPF_PLUS_PERFORMANCE_CLUSTER" : "ADPF_ONLY");
         }
+        if (previous == SchedulerState::AdpfActive &&
+            decision.next == SchedulerState::Optimized && decision.closeAdpf) {
+            XACS_LOGI("scheduling policy: MONITORING_ONLY (ADPF showed no proven benefit over baseline)");
+        }
 
         setStateLocked(decision.next, now);
     }
@@ -315,9 +351,12 @@ void xoyo_perf_on_swap_before() {
         x.paused.load(std::memory_order_relaxed)) {
         return;
     }
-    int64_t workElapsed = x.monitor.onSwapBefore(nowMonoNs(), nowThreadCpuNs(), currentTid());
-    if (workElapsed >= 0 && workElapsed <= kMaxReportableWorkNs) {
-        x.hint.reportWork(workElapsed);
+    // Report thread-CPU busy time over the work window, NOT wall elapsed:
+    // the window can contain FPS-limiter sleeps and GPU stalls, which are not
+    // CPU work (the framework itself rejects non-positive durations).
+    int64_t workCpu = x.monitor.onSwapBefore(nowMonoNs(), nowThreadCpuNs(), currentTid());
+    if (workCpu > 0 && workCpu <= kMaxReportableWorkNs) {
+        x.hint.reportWork(workCpu);
     }
 }
 
@@ -342,6 +381,12 @@ void xoyo_perf_on_frame_boundary() {
 int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
     Xacs& x = g();
     if (!enabled) {
+        // Re-init with XACS off while a previous session is running: stop it
+        // properly (join control thread, restore affinity, close ADPF session)
+        // instead of leaving the thread running over a Disabled state.
+        if (x.controlRunning.load(std::memory_order_acquire)) {
+            xoyo_perf_shutdown();
+        }
         x.state = SchedulerState::Disabled;
         x.stateAtomic.store(static_cast<int32_t>(SchedulerState::Disabled),
                             std::memory_order_release);
@@ -355,7 +400,7 @@ int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
         x.shutdownRequested.store(false, std::memory_order_release);
         x.paused.store(false, std::memory_order_release);
         x.state = SchedulerState::Initializing;
-        x.stateEnteredNs = nowMonoNs();
+        x.stateEnteredNs.store(nowMonoNs(), std::memory_order_release);
         x.stateAtomic.store(static_cast<int32_t>(SchedulerState::Initializing),
                             std::memory_order_release);
         x.topologyReady = false;
@@ -368,7 +413,18 @@ int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
         x.controlRunning.store(true, std::memory_order_release);
     }
     XACS_LOGI("initializing (affinityExperimental=%d)", affinityExperimental != 0 ? 1 : 0);
-    x.controlThread = std::thread(controlLoop);
+    try {
+        x.controlThread = std::thread(controlLoop);
+    } catch (...) {
+        // A C++ exception escaping into JNI would terminate the process. Fail
+        // safe to "XACS unavailable" instead.
+        XACS_LOGE("failed to start XACS control thread; XACS disabled");
+        x.controlRunning.store(false, std::memory_order_release);
+        x.state = SchedulerState::Disabled;
+        x.stateAtomic.store(static_cast<int32_t>(SchedulerState::Disabled),
+                            std::memory_order_release);
+        return -1;
+    }
     x.initialized.store(true, std::memory_order_release);
     XACS_LOGI("initialized in Minecraft process");
     return 0;
@@ -454,8 +510,9 @@ int xoyo_perf_get_frame_stats(float* out, int maxOut) {
     Xacs& x = g();
     if (out == nullptr || maxOut <= 0) return 0;
     int64_t now = nowMonoNs();
-    int64_t since = x.stateEnteredNs;
-    if (x.state == SchedulerState::Optimized) {
+    int64_t since = x.stateEnteredNs.load(std::memory_order_acquire);
+    if (x.stateAtomic.load(std::memory_order_acquire) ==
+        static_cast<int32_t>(SchedulerState::Optimized)) {
         since = std::max<int64_t>(since, now - int64_t(30) * 1000000000LL);
     }
     if (since <= 0) since = now - 30LL * 1000 * 1000 * 1000;

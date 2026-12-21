@@ -12,6 +12,7 @@
 //    (which is itself thermal-aware inside the framework) still is.
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 
 namespace xoyo_perf {
@@ -36,16 +37,21 @@ public:
     void setStatus(int32_t androidStatus, int64_t nowMonoNs);
 
     ThermalLevel effectiveLevel(int64_t nowMonoNs) const;
-    bool isKnown() const { return effective_ != static_cast<int32_t>(ThermalLevel::Unknown); }
-    int32_t rawStatus() const { return raw_; }
+    bool isKnown() const {
+        return effective_.load(std::memory_order_acquire) !=
+               static_cast<int32_t>(ThermalLevel::Unknown);
+    }
+    int32_t rawStatus() const { return raw_.load(std::memory_order_acquire); }
 
     bool allowsAffinity(int64_t nowMonoNs) const;
     bool allowsAdpf(int64_t nowMonoNs) const;
 
 private:
-    int32_t raw_ = -1;
-    int32_t effective_ = -1;
-    int64_t betterSinceNs_ = -1;  // first time a better-than-effective status was seen
+    // Written by setStatus() on the lifecycle/main thread, read by
+    // effectiveLevel() on the control thread: atomics only, never plain fields.
+    std::atomic<int32_t> raw_{-1};
+    std::atomic<int32_t> effective_{-1};
+    std::atomic<int64_t> betterSinceNs_{-1};  // first time a better-than-effective status was seen
 };
 
 }  // namespace xoyo_perf

@@ -72,13 +72,19 @@ bool CpuAffinityManager::applyMask(int32_t tid, uint64_t desiredMask) {
         lastErrno_ = errno;
         return false;
     }
+    // The mask HAS changed now. Record that before verification: if the
+    // read-back fails we must still be able to restore (all restore paths gate
+    // on isApplied()); returning false with applied_==false here previously
+    // left the thread restricted with no path back to its original mask.
+    applied_ = true;
+    appliedMask_ = target;
     uint64_t actual = 0;
     if (!readMask(tid, actual)) {
         lastErrno_ = errno;
+        restoreOriginal(tid);  // best effort; applied_ stays true if this fails
         return false;
     }
     appliedMask_ = actual;
-    applied_ = true;
     return true;
 }
 

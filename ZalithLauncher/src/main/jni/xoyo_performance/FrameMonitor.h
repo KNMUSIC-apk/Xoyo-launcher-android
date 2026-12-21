@@ -6,13 +6,15 @@
 // atomic increment; the control thread copies and analyzes snapshots. No heap
 // allocation, file I/O, logging or locking happens on the producer side.
 //
-// Work-window definition (honest ADPF semantics): the work of frame N is the
-// elapsed time between afterSwap(N-1) and beforeSwap(N). The blocking time
-// inside the previous present call (GPU wait / vsync / eglSwapBuffers blocking)
-// is therefore excluded from the work duration and reported separately as
-// swapBlockNs. The window may still contain intentional pacing sleeps of a
-// capped game loop; workCpuNs (thread CPU time over the same window) is kept
-// as an independent signal for the scheduler's own evaluation.
+// Work-window definition (honest ADPF semantics): the work window of frame N
+// spans afterSwap(N-1) -> beforeSwap(N). The blocking time inside the previous
+// present call (GPU wait / vsync / eglSwapBuffers blocking) is excluded from
+// the window and reported separately as swapBlockNs. The window can still
+// contain pacing sleeps of a capped game loop and mid-frame GPU stalls, so
+// the value reported to ADPF is workCpuNs (thread CPU time over the same
+// window), NOT the wall-clock elapsed time. The pure-Vulkan boundary path has
+// no work window at all: workWindowObserved() stays false there and the
+// scheduler must not create ADPF sessions or apply affinity from it.
 #pragma once
 
 #include <array>
@@ -31,9 +33,10 @@ public:
     FrameMonitor(const FrameMonitor&) = delete;
     FrameMonitor& operator=(const FrameMonitor&) = delete;
 
-    // Producer (render thread). Returns the completed work-elapsed duration of
-    // the previous frame in nanoseconds, or -1 when not measurable yet. The
-    // facade uses the returned value for ADPF reporting.
+    // Producer (render thread). Returns the completed frame's thread-CPU work
+    // duration in nanoseconds (the honest ADPF report value), or -1 when not
+    // measurable yet. The wall-clock elapsed window is kept in the sample for
+    // statistics only.
     int64_t onSwapBefore(int64_t nowMonoNs, int64_t nowThreadCpuNs, int32_t tid);
     void onSwapAfter(int64_t nowMonoNs, int64_t nowThreadCpuNs, int32_t tid);
     // Vulkan present path: frame boundary only (interval recorded, work unknown).
@@ -46,6 +49,9 @@ public:
 
     int32_t renderTid() const { return renderTid_.load(std::memory_order_acquire); }
     uint64_t totalFrames() const { return totalFrames_.load(std::memory_order_relaxed); }
+    // True once a real work-window sample (swap path) has been observed for the
+    // current render TID. False on the pure-Vulkan boundary path.
+    bool workWindowObserved() const { return workWindowSeen_.load(std::memory_order_relaxed); }
 
     // Consumer (control thread): copies samples with timestampNs >= sinceNs and
     // computes statistics off the render thread. The returned sample count can
@@ -78,6 +84,7 @@ private:
     std::atomic<int32_t> renderTid_{0};
     std::atomic<uint64_t> totalFrames_{0};
     std::atomic<bool> anchorsResetRequested_{false};
+    std::atomic<bool> workWindowSeen_{false};
 };
 
 }  // namespace xoyo_perf
