@@ -23,6 +23,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,6 +98,11 @@ class SplashActivity : BaseAppCompatActivity() {
     @Volatile
     private var unpackItemsReady = false
 
+    /** Chuỗi thoát vòng tròn về MainActivity: đã bắt đầu / đã bàn giao để chống gọi trùng. */
+    private var exitStarted = false
+    private var exitHandedOff = false
+    private val exitFallback = Runnable { doExitHandoff(false) }
+
     private var pendingImportIntent: Intent? = null
 
     private val backStackViewModel: SplashBackStackViewModel by viewModels()
@@ -165,7 +171,8 @@ class SplashActivity : BaseAppCompatActivity() {
                         unpackItems = unpackItems,
                         screenViewModel = backStackViewModel,
                         loadingState = loadingState,
-                        onRetryLoading = { startInitialization() }
+                        onRetryLoading = { startInitialization() },
+                        onExitHandoff = { animateReveal -> doExitHandoff(animateReveal) }
                     )
                 }
             }
@@ -426,7 +433,7 @@ class SplashActivity : BaseAppCompatActivity() {
         if (import != null && handleImportIntent(import)) {
             finish()
         } else {
-            swapToMain()
+            beginExitToMain()
         }
     }
 
@@ -444,10 +451,7 @@ class SplashActivity : BaseAppCompatActivity() {
                 }
             }
 
-            _loadingState.update {
-                it.copy(progress = 1f, message = getString(R.string.splash_loading_finishing))
-            }
-            swapToMain()
+            beginExitToMain()
             return true
         }
 
@@ -459,13 +463,38 @@ class SplashActivity : BaseAppCompatActivity() {
         switchScreen(screen)
     }
 
-    private fun swapToMain() {
+    /**
+     * Bắt đầu chuỗi thoát vòng tròn lan tỏa: SplashLoadingScreen phát vòng tròn từ logo
+     * rồi gọi bàn giao ở mốc SplashRevealSpec.HandoffMs; tới lúc đó MainActivity tiếp
+     * tục lan vòng tròn và để lộ sảnh bên trong nó. Chốt an toàn 2,5 giây chống kẹt.
+     */
+    private fun beginExitToMain() {
+        if (exitStarted) return
+        exitStarted = true
+        _loadingState.update {
+            it.copy(
+                progress = 1f,
+                message = getString(R.string.splash_loading_finishing),
+                finished = true
+            )
+        }
+        window.decorView.postDelayed(exitFallback, 2500)
+    }
+
+    private fun doExitHandoff(animateReveal: Boolean) {
+        if (exitHandedOff) return
+        exitHandedOff = true
+        window.decorView.removeCallbacks(exitFallback)
         val forward = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (animateReveal) {
+                putExtra(MainActivity.EXTRA_SPLASH_REVEAL_START_MS, SystemClock.uptimeMillis())
+            }
         }
         startActivity(forward)
-        // Chuyển cảnh tan mờ liền mạch: intro tan dần vào nền chung thay vì cắt đột ngột.
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        // Không crossfade: vòng tròn ở hai phía khớp nhau theo thời gian tuyệt đối
+        // nên cắt thẳng vẫn liền mạch, đồng thời tránh hiện tượng intro mờ chồng lên sảnh.
+        overridePendingTransition(0, 0)
         finish()
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,6 +86,8 @@ data class SplashLoadingState(
     val progress: Float? = null,
     val message: String? = null,
     val error: String? = null,
+    /** true khi khởi tạo xong: intro chuyển sang chuỗi thoát vòng tròn lan tỏa. */
+    val finished: Boolean = false,
 )
 
 /** Bảng màu của intro: nền đen lạnh, phát sáng lavender tối giản. */
@@ -197,6 +200,8 @@ fun SplashLoadingScreen(
     state: SplashLoadingState,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
+    /** Gọi khi vòng tròn thoát lan tới mốc bàn giao sang MainActivity; Boolean = có phát hiệu ứng vòng tròn ở sảnh hay không. */
+    onExitHandoff: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val motionSpec = MotionPrefs.spec
@@ -212,8 +217,12 @@ fun SplashLoadingScreen(
 
     // Đồng hồ animation tự chạy: chỉ tích lũy thời gian khi màn hình đang hiển thị.
     var animTimeMsState = remember {
-        mutableLongStateOf(if (reducedMotion) IntroClock.SettledMs else 0L)
+        // Vào thẳng trạng thái đã hình thành nếu màn này xuất hiện đúng lúc thoát
+        // (ví dụ quay lại Loading sau màn Welcome khi khởi tạo đã xong).
+        mutableLongStateOf(if (reducedMotion || state.finished) IntroClock.SettledMs else 0L)
     }
+    val exitStartMsState = remember { mutableLongStateOf(-1L) }
+    val exitFadeState = remember { mutableFloatStateOf(1f) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     LaunchedEffect(reducedMotion) {
@@ -231,6 +240,12 @@ fun SplashLoadingScreen(
                         animTimeMsState.longValue += dt
                     }
                     lastFrameMs = frameTimeMs
+                    val exitStart = exitStartMsState.longValue
+                    exitFadeState.floatValue = if (exitStart < 0L) 1f else 1f - 0.88f * seg(
+                        (animTimeMsState.longValue - exitStart).toFloat(),
+                        SplashRevealSpec.ExpandStartMs,
+                        SplashRevealSpec.HandoffMs
+                    )
                 }
             }
         }
@@ -250,6 +265,29 @@ fun SplashLoadingScreen(
 
     var rippleStartMs by remember { mutableLongStateOf(-1L) }
     var rippleCenter by remember { mutableLongStateOf(0L) } // đóng gói Offset trong Long, xem bên dưới
+
+    // Chuỗi thoát vòng tròn: khi khởi tạo xong, vòng lan ra từ logo rồi bàn giao
+    // sang MainActivity ở mốc HandoffMs để sảnh hiện bên trong vòng tròn đó.
+    LaunchedEffect(state.finished) {
+        if (!state.finished) return@LaunchedEffect
+        if (reducedMotion) {
+            onExitHandoff(false)
+            return@LaunchedEffect
+        }
+        if (exitStartMsState.longValue < 0L) {
+            exitStartMsState.longValue = animTimeMsState.longValue
+        }
+        var handedOff = false
+        while (!handedOff) {
+            withFrameMillis {
+                val elapsed = animTimeMsState.longValue - exitStartMsState.longValue
+                if (elapsed >= SplashRevealSpec.HandoffMs.toLong()) {
+                    handedOff = true
+                    onExitHandoff(true)
+                }
+            }
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -324,7 +362,7 @@ fun SplashLoadingScreen(
         ) {
             val speedScale = motionSpec.durationScale
 
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = exitFadeState.floatValue }) {
                 val w = size.width
                 val h = size.height
                 val cx = w / 2f
@@ -332,6 +370,11 @@ fun SplashLoadingScreen(
                 val pxPerDp = density
                 val t = animTimeMsState.longValue.toFloat()
                 val ts = t / 1000f
+                val exitT = if (exitStartMsState.longValue >= 0L) {
+                    (t - exitStartMsState.longValue.toFloat()).coerceAtLeast(0f)
+                } else {
+                    -1f
+                }
                 val center = Offset(cx, cy)
                 val outerR = outerRDp * pxPerDp
                 val logoRingR = outerR * 0.64f
@@ -546,12 +589,16 @@ fun SplashLoadingScreen(
                 if (logoAlpha > 0f) {
                     val bloom = if (t < IntroClock.LogoEnd) 0f
                     else 1f - outCubic(seg(t, IntroClock.LogoEnd, IntroClock.LogoEnd + 420f))
-                    val breathe = 1f + 0.08f * sin(ts * 1.6f) + bloom * 0.18f
+                    val exitFlare = if (exitT < 0f) 0f else 1f - outCubic(
+                        seg(exitT, SplashRevealSpec.ExpandStartMs, 460f)
+                    )
+                    val bloomAll = bloom + exitFlare
+                    val breathe = 1f + 0.08f * sin(ts * 1.6f) + bloomAll * 0.18f
                     val haloR = logoRingR * 1.7f * breathe
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                RingColor.copy(alpha = (0.20f + bloom * 0.25f) * logoAlpha),
+                                RingColor.copy(alpha = (0.20f + bloomAll * 0.25f) * logoAlpha),
                                 GlowColor.copy(alpha = 0.10f * logoAlpha),
                                 Color.Transparent
                             ),
@@ -643,8 +690,43 @@ fun SplashLoadingScreen(
                     brandHeightPx = (if (compact) 24f else 30f) * pxPerDp,
                     subHeightPx = (if (compact) 11f else 13f) * pxPerDp,
                     t = t,
-                    pxPerDp = pxPerDp
+                    pxPerDp = pxPerDp,
+                    exitT = exitT
                 )
+            }
+
+            // Vòng tròn thoát lan ra từ tâm logo; tới mốc bàn giao sẽ tiếp tục ở MainActivity.
+            if (exitStartMsState.longValue >= 0L) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val exitNow = (animTimeMsState.longValue - exitStartMsState.longValue)
+                        .toFloat().coerceAtLeast(0f)
+                    val wE = size.width
+                    val hE = size.height
+                    val cxE = wE / 2f
+                    val cyE = hE * coreCenterFracY
+                    val coverE = hypot(max(cxE, wE - cxE), max(cyE, hE - cyE))
+                    val ringRE = outerRDp * localDensity.density * 0.64f
+                    val rExit = ringRE + (coverE - ringRE) * SplashRevealSpec.radiusFrac(exitNow)
+                    val centerE = Offset(cxE, cyE)
+                    drawCircle(
+                        color = GlowColor.copy(alpha = 0.16f),
+                        radius = rExit,
+                        center = centerE,
+                        style = Stroke(width = 11f * density)
+                    )
+                    drawCircle(
+                        color = GlowColor.copy(alpha = 0.95f),
+                        radius = rExit,
+                        center = centerE,
+                        style = Stroke(width = 2.5f * density)
+                    )
+                    drawCircle(
+                        color = RingColor.copy(alpha = 0.35f),
+                        radius = rExit * 0.93f,
+                        center = centerE,
+                        style = Stroke(width = 1f * density)
+                    )
+                }
             }
 
             if (state.error != null) {
@@ -663,6 +745,7 @@ fun SplashLoadingScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .graphicsLayer { alpha = exitFadeState.floatValue }
                         .padding(bottom = if (compact) 20.dp else 44.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -697,6 +780,7 @@ private fun DrawScope.drawIntroWordmark(
     subHeightPx: Float,
     t: Float,
     pxPerDp: Float,
+    exitT: Float = -1f,
 ) {
     fun line(
         text: String,
@@ -735,6 +819,45 @@ private fun DrawScope.drawIntroWordmark(
             }
             x += glyph.widthRatio * heightPx + trackingPx
             letterIndex++
+        }
+
+        // Vệt sáng quét qua chữ trong chuỗi thoát: dải chéo sáng chạy trái sang phải.
+        if (exitT >= 0f) {
+            val sweepP = seg(exitT, 60f, 520f)
+            if (sweepP > 0f && sweepP < 1f) {
+                val bandHalf = heightPx * 0.85f
+                val bandCx = (centerX - totalPx / 2f) + totalPx * sweepP
+                val shear = heightPx * 0.7f
+                val bandAlpha = sin(sweepP * PI.toFloat())
+                val bandPath = Path().apply {
+                    moveTo(bandCx - bandHalf, topYPx - heightPx * 0.3f)
+                    lineTo(bandCx + bandHalf, topYPx - heightPx * 0.3f)
+                    lineTo(bandCx + bandHalf + shear, topYPx + heightPx * 1.3f)
+                    lineTo(bandCx - bandHalf + shear, topYPx + heightPx * 1.3f)
+                    close()
+                }
+                clipPath(bandPath) {
+                    var bx = centerX - totalPx / 2f
+                    var shineIndex = 0
+                    for (ch in text) {
+                        val glyph = introGlyphs[ch] ?: continue
+                        val path = glyphPaths[ch] ?: continue
+                        val letterStart = start + shineIndex * staggerMs
+                        val p = outCubic(seg(t, letterStart, letterStart + letterDurationMs))
+                        if (p > 0f) {
+                            val ly = topYPx + (1f - p) * slideDp * pxPerDp
+                            withTransform({
+                                translate(bx, ly)
+                                scale(heightPx, heightPx)
+                            }) {
+                                drawPath(path, color = GlowColor.copy(alpha = 0.85f * bandAlpha * p))
+                            }
+                        }
+                        bx += glyph.widthRatio * heightPx + trackingPx
+                        shineIndex++
+                    }
+                }
+            }
         }
     }
 

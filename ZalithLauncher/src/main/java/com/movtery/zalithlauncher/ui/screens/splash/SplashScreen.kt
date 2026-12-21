@@ -52,7 +52,8 @@ fun SplashScreen(
     unpackItems: List<InstallableItem>,
     screenViewModel: SplashBackStackViewModel,
     loadingState: StateFlow<SplashLoadingState>,
-    onRetryLoading: () -> Unit = {}
+    onRetryLoading: () -> Unit = {},
+    onExitHandoff: (Boolean) -> Unit = {}
 ) {
     NavStateHost(rootKey = screenViewModel.splashScreen) {
         NavigationUI(
@@ -64,7 +65,8 @@ fun SplashScreen(
             unpackItems = unpackItems,
             screenViewModel = screenViewModel,
             loadingState = loadingState,
-            onRetryLoading = onRetryLoading
+            onRetryLoading = onRetryLoading,
+            onExitHandoff = onExitHandoff
         )
     }
 }
@@ -79,7 +81,8 @@ private fun NavigationUI(
     unpackItems: List<InstallableItem>,
     screenViewModel: SplashBackStackViewModel,
     loadingState: StateFlow<SplashLoadingState>,
-    onRetryLoading: () -> Unit = {}
+    onRetryLoading: () -> Unit = {},
+    onExitHandoff: (Boolean) -> Unit = {}
 ) {
     val backStack = screenViewModel.splashScreen.backStack
 
@@ -100,7 +103,8 @@ private fun NavigationUI(
                 entry<SplashOperation.Loading> {
                     LoadingScreen(
                         loadingState = loadingState,
-                        onRetryLoading = onRetryLoading
+                        onRetryLoading = onRetryLoading,
+                        onExitHandoff = onExitHandoff
                     )
                 }
                 entry<SplashOperation.Welcome> {
@@ -138,13 +142,15 @@ private fun NavigationUI(
 @Composable
 private fun LoadingScreen(
     loadingState: StateFlow<SplashLoadingState>,
-    onRetryLoading: () -> Unit
+    onRetryLoading: () -> Unit,
+    onExitHandoff: (Boolean) -> Unit = {}
 ) {
     val state by loadingState.collectAsStateWithLifecycle()
 
     SplashLoadingScreen(
         modifier = Modifier.fillMaxSize(),
         state = state,
-        onRetry = onRetryLoading
+        onRetry = onRetryLoading,
+        onExitHandoff = onExitHandoff
     )
 }
