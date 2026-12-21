@@ -141,7 +141,7 @@ jobs:
       - name: "[DEBUG-TEMP] Hiện lỗi build lên annotation"
         if: failure()
         run: |
-          grep -E "e: |error:|FAILURE:|What went wrong|Caused by:|Execution failed" -A 4 "$RUNNER_TEMP/build.log" 2>/dev/null | head -80 | while IFS= read -r line; do echo "::error title=BuildDebug::$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g')"; done || true
+          grep -v "JREAssetsCleanup" "$RUNNER_TEMP/build.log" 2>/dev/null | grep -E "^e: |: error:|FAILURE:|What went wrong|Execution failed for task|Caused by:" -A 4 | head -120 | while IFS= read -r line; do echo "::error title=BuildDebug::$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g')"; done || true
 
       - name: Thống kê APK
         if: always()
