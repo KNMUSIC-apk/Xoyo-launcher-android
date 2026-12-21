@@ -5,7 +5,8 @@
 #include <condition_variable>
 #include <mutex>
 #include <optional>
-#include <thread>
+
+#include <pthread.h>
 
 #include <android/log.h>
 #include <sys/syscall.h>
@@ -92,7 +93,10 @@ struct Xacs {
     // Control-thread owned state (guarded by actionMutex_ for pause/shutdown).
     std::mutex actionMutex_;
     std::condition_variable wakeCv_;
-    std::thread controlThread;
+    // pthread_create/pthread_join (not std::thread): ndk-build compiles with
+    // -fno-exceptions, and pthread reports creation failure via return code.
+    pthread_t controlThread{};
+    bool controlThreadJoinable = false;
     std::atomic<bool> controlRunning{false};
 
     SchedulerState state = SchedulerState::Disabled;
@@ -341,6 +345,11 @@ void controlLoop() {
     }
 }
 
+void* controlLoopEntry(void* /*arg*/) {
+    controlLoop();
+    return nullptr;
+}
+
 }  // namespace
 
 extern "C" {
@@ -413,18 +422,17 @@ int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
         x.controlRunning.store(true, std::memory_order_release);
     }
     XACS_LOGI("initializing (affinityExperimental=%d)", affinityExperimental != 0 ? 1 : 0);
-    try {
-        x.controlThread = std::thread(controlLoop);
-    } catch (...) {
-        // A C++ exception escaping into JNI would terminate the process. Fail
-        // safe to "XACS unavailable" instead.
-        XACS_LOGE("failed to start XACS control thread; XACS disabled");
+    int pthreadRc = pthread_create(&x.controlThread, nullptr, controlLoopEntry, nullptr);
+    if (pthreadRc != 0) {
+        // Fail safe to "XACS unavailable" instead of crashing the game process.
+        XACS_LOGE("failed to start XACS control thread (rc=%d); XACS disabled", pthreadRc);
         x.controlRunning.store(false, std::memory_order_release);
         x.state = SchedulerState::Disabled;
         x.stateAtomic.store(static_cast<int32_t>(SchedulerState::Disabled),
                             std::memory_order_release);
         return -1;
     }
+    x.controlThreadJoinable = true;
     x.initialized.store(true, std::memory_order_release);
     XACS_LOGI("initialized in Minecraft process");
     return 0;
@@ -439,8 +447,9 @@ void xoyo_perf_shutdown() {
     x.initialized.store(false, std::memory_order_release);
     x.shutdownRequested.store(true, std::memory_order_release);
     x.wakeCv_.notify_all();
-    if (x.controlThread.joinable()) {
-        x.controlThread.join();
+    if (x.controlThreadJoinable) {
+        pthread_join(x.controlThread, nullptr);
+        x.controlThreadJoinable = false;
     }
     {
         std::lock_guard<std::mutex> lk(x.actionMutex_);

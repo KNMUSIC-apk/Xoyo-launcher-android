@@ -1,5 +1,7 @@
 #include "ThreadRegistry.h"
 
+#include <cerrno>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
@@ -17,11 +19,14 @@ uint64_t parseThreadStatStartTime(const std::string& statContent) {
     int idx = 0;
     while (iss >> token) {
         if (idx == 19) {
-            try {
-                return std::stoull(token);
-            } catch (...) {
-                return 0;
-            }
+            // C strtoull, not std::stoull: ndk-build uses -fno-exceptions, so
+            // exception-based parsing does not compile. Strict: whole token
+            // must be consumed.
+            errno = 0;
+            char* end = nullptr;
+            unsigned long long v = std::strtoull(token.c_str(), &end, 10);
+            if (end == token.c_str() || *end != '\0' || errno == ERANGE) return 0;
+            return static_cast<uint64_t>(v);
         }
         ++idx;
     }
