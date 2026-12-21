@@ -704,7 +704,7 @@ fun SplashLoadingScreen(
                     val hE = size.height
                     val cxE = wE / 2f
                     val cyE = hE * coreCenterFracY
-                    val coverE = hypot(max(cxE, wE - cxE), max(cyE, hE - cyE))
+                    val coverE = hypot(maxOf(cxE, wE - cxE), maxOf(cyE, hE - cyE))
                     val ringRE = outerRDp * localDensity.density * 0.64f
                     val rExit = ringRE + (coverE - ringRE) * SplashRevealSpec.radiusFrac(exitNow)
                     val centerE = Offset(cxE, cyE)
