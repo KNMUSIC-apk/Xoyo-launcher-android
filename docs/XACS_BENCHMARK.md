@@ -1,0 +1,111 @@
+# XACS Benchmark & Verification Guide
+
+Status convention: results are only claimed after being measured. Items not
+yet measured on a physical device are marked **NOT TESTED**.
+
+## 1. Host unit tests (pure logic)
+
+The platform-independent logic (topology parsing/building, frame statistics,
+frame monitor ring buffer, thermal hysteresis, scheduler state machine,
+improvement gate, affinity mask helpers, thread-registry parsing) is covered
+by `ZalithLauncher/src/main/jni/xoyo_performance/tests/xacs_host_tests.cpp`.
+
+Build and run from the repository root (needs only a C++17 compiler):
+
+```bash
+g++ -std=c++17 -O1 -I ZalithLauncher/src/main/jni/xoyo_performance \
+    ZalithLauncher/src/main/jni/xoyo_performance/FrameStatistics.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/FrameMonitor.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/ThreadRegistry.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/CpuTopology.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/CpuAffinity.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/ThermalMonitor.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/AdaptiveScheduler.cpp \
+    ZalithLauncher/src/main/jni/xoyo_performance/tests/xacs_host_tests.cpp \
+    -pthread -o /tmp/xacs_host_tests && /tmp/xacs_host_tests
+```
+
+Recorded result (sandbox, g++ 12): **109 passed, 0 failed** — covering CPU-list
+parsing (ranges, non-contiguous IDs, clamping), homogeneous/1+3+4/frequency-only/
+offline-CPU topology builds, `/proc` start-time parsing, thermal hysteresis,
+statistics (avg FPS, percentiles, 1% low, stutters), monitor work-window
+accounting, and every scheduler transition including rollback paths.
+
+The three Android-only translation units (`XoyoPerformance.cpp`,
+`PerformanceHint.cpp`, `PerformanceJNI.cpp`) additionally pass
+`g++ -fsyntax-only -Wall -Wextra` against minimal JNI/android-log stubs.
+Full NDK compilation happens in CI (ndk-build); see §4.
+
+## 2. On-device verification procedure (NOT TESTED yet)
+
+Use one fixed world/save, one graphics configuration, one device, plugged in
+or at a fixed battery level, screen brightness fixed, background apps closed.
+
+### A/B protocol
+
+1. **Baseline run (XACS off):** Settings → Xoyo Adaptive Performance **off**.
+   Launch the world, use the heaviest stable viewpoint/scene for ≥2 minutes
+   (include chunk loading/terrain generation and entity-heavy areas).
+2. **XACS run (ADPF mode):** Toggle **on** (affinity is experimental and
+   currently compiled default-off at the Kotlin layer, so this run exercises
+   monitoring + ADPF reporting). Repeat the identical scene/route twice;
+   discard the first 30 s of each run (warmup + baseline windows).
+3. **Affinity trial (only if enabled in a test build):** repeat with
+   `affinityExperimental = true`. XACS itself decides whether the trial is
+   kept (`evaluationImproved` gate) — record what it decided from logcat.
+
+### Metrics to record
+
+From the in-game FPS overlay history and/or logcat tag `XACS` (state
+transitions are logged at INFO; enable the debug flag for per-tick detail),
+plus the native stats array (`nativeGetFrameStats`):
+
+- avg FPS, median / p95 / p99 frame ms, 1% low FPS, stutter count (>50 ms),
+- average work-elapsed ms (ADPF-reported duration signal),
+- scheduler state reached (`Optimized` vs `RegressionRecovery` rollbacks),
+- device thermal status during the run (logcat / `dumpsys thermalservice`),
+- battery temperature before/after (sustained-load sanity).
+
+### Acceptance thresholds (same gates XACS uses internally)
+
+A configuration is only kept if, versus baseline: p95 not worse than +2%,
+p99 not worse than +5%, avg FPS not below −2%, 1% low not below −3%, **and**
+at least one metric clearly improves. Anything else ⇒ XACS rolls back by
+design; report it as “no benefit proven”, not as a gain.
+
+### Devices/backends to cover
+
+- One heterogeneous device (e.g. 1+3+4) and one homogeneous device.
+- Each present path: legacy GLFW + GL4ES, legacy GLFW + VK_ZINK, SDL+EGL,
+  pure Vulkan (statistics-only expectations), VirGL if available.
+- One API 26–28 device (ADPF unavailable ⇒ monitoring-only expected),
+  one API 29–30 (thermal listener, no ADPF), one API 31+ (full ADPF).
+
+## 3. Regression checks
+
+- Launch/exit the game 5× consecutively: no hang, no leftover CPU pinning
+  (next launch must start from `WaitingForRenderThread`).
+- Pause/resume (Home button) mid-game and after >1 min: state returns via
+  `Paused → WaitingForRenderThread → Warmup`, no stale affinity.
+- Force thermal stress (long session): affinity (if trial-enabled) must be
+  restored at SEVERE; ADPF session closed at CRITICAL+.
+- Rotate/recreate `VMActivity`: init/shutdown are idempotent; no duplicate
+  control threads (log check).
+
+## 4. Build verification
+
+- CI ndk-build of `libpojavexec.so` including all `xoyo_performance/*.cpp`
+  sources (Android.mk) — **required before any performance claim**.
+- Debug APK install + `adb shell pidof` / logcat smoke test per §2–3.
+- `strings.xml` resource compilation (EN + VI) via the normal Gradle build.
+
+## 5. Honest status
+
+| Item | Status |
+|---|---|
+| Pure-logic host tests | PASS (109/109, sandbox g++) |
+| Android-only TUs syntax check | PASS (host stubs) |
+| NDK build via CI | NOT TESTED in sandbox (no NDK); pending CI run |
+| On-device ADPF benefit | NOT TESTED — no FPS gain is claimed |
+| On-device affinity benefit | NOT TESTED — feature compiled default-off |
+| Pure-Vulkan work reporting | UNSUPPORTED by design (no work window at present) |

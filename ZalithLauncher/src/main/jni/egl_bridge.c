@@ -51,6 +51,13 @@ static int lastSwapInterval = -1;
 void* loadTurnipVulkan(const char* driver_path, const char* native_dir, const char* cache_dir);
 void calculateFPS();
 
+// XACS (Xoyo Adaptive CPU Scheduler) frame hooks. Implemented in
+// xoyo_performance/XoyoPerformance.cpp (same libpojavexec.so); these run on the
+// Minecraft render thread and are no-ops while XACS is disabled.
+extern void xoyo_perf_on_swap_before(void);
+extern void xoyo_perf_on_swap_after(void);
+extern void xoyo_perf_on_frame_boundary(void);
+
 extern void updateMonitorSize(int width, int height);
 extern jboolean ensureGlfwNativeBridgeInitialized(JNIEnv *env);
 
@@ -269,12 +276,16 @@ EXTERNAL_API void pojavSwapBuffers() {
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
      || pojav_environ->config_renderer == RENDERER_GL4ES)
     {
+        xoyo_perf_on_swap_before();
         br_swap_buffers();
+        xoyo_perf_on_swap_after();
     }
 
     if (pojav_environ->config_renderer == RENDERER_VIRGL)
     {
+        xoyo_perf_on_swap_before();
         virglSwapBuffers();
+        xoyo_perf_on_swap_after();
     }
 
 }
@@ -344,6 +355,9 @@ void calculateFPS() {
 
 EXTERNAL_API JNIEXPORT void JNICALL
 Java_org_lwjgl_vulkan_VK_updateFps(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass thiz) {
+    // Pure-Vulkan present happens inside the loader; record a frame boundary
+    // (interval monitoring only, no ADPF work reporting on this path).
+    xoyo_perf_on_frame_boundary();
     calculateFPS();
 }
 

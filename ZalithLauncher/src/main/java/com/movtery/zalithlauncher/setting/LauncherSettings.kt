@@ -100,6 +100,13 @@ object LauncherSettings : SettingsRegistry() {
     val launcherReducedMotion = boolSetting("launcherReducedMotion", false)
 
     /**
+     * XOYO: Xoyo Adaptive Performance (XACS) - tự động tối ưu phân bổ CPU cho
+     * Minecraft qua ADPF, theo dõi thời gian khung hình và bảo vệ nhiệt.
+     * Không thay đổi JVM args, RAM hay cài đặt đồ họa.
+     */
+    val xoyoAdaptivePerformance = boolSetting("xoyoAdaptivePerformance", true)
+
+    /**
      * XOYO: chất lượng chuyển động. AUTO chọn theo máy (máy RAM thấp dùng Cân bằng).
      */
     val launcherAnimationQuality = enumSetting(

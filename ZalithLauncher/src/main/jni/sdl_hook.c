@@ -38,6 +38,10 @@ void *SDL_EGL_GetProcAddress(const char *proc);
 // egl_bridge.c（libpojavexec.so），SDL 路径下经 EGL 交换代理计帧
 void calculateFPS(void);
 
+// XACS hooks (libpojavexec.so, xoyo_performance/XoyoPerformance.cpp)
+void xoyo_perf_on_swap_before(void);
+void xoyo_perf_on_swap_after(void);
+
 // input_bridge_v3.c（libpojavexec.so），SDL 主窗口创建/销毁时同步指针，供文本输入通道判定渲染路径
 void sdlBridgeSetPrimaryWindow(struct SDL_Window *window);
 
@@ -257,7 +261,12 @@ static EGLBoolean proxyEglSwapBuffers(EGLDisplay dpy, void *surface) {
         return 0;
     }
     calculateFPS();
-    return sOrigEglSwapBuffers(dpy, surface);
+    // XACS: measure the work window before presenting and stop the clock after
+    // the blocking present returns (render thread; no-op when XACS is off).
+    xoyo_perf_on_swap_before();
+    EGLBoolean result = sOrigEglSwapBuffers(dpy, surface);
+    xoyo_perf_on_swap_after();
+    return result;
 }
 
 // EGL 函数解析出口统一注入代理（bytehook 层与 dlsym 代理层共用）

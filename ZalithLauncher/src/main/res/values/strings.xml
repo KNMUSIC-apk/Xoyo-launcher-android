@@ -3282,6 +3282,8 @@
     <string name="diag_no_issues">No known problems in the latest log.</string>
     <string name="settings_launcher_reduced_motion_title">Reduce motion</string>
     <string name="settings_launcher_reduced_motion_summary">Turn off the sidebar width and colour animations. Helpful on slower devices.</string>
+    <string name="settings_xoyo_adaptive_performance_title">Xoyo Adaptive Performance</string>
+    <string name="settings_xoyo_adaptive_performance_summary">Automatically tunes CPU scheduling for Minecraft from real frame workload and device thermal state. Does not change graphics, JVM args or RAM.</string>
     <string name="settings_launcher_animation_quality_title">Animation quality</string>
     <string name="animation_quality_auto">Auto</string>
     <string name="animation_quality_high">High</string>

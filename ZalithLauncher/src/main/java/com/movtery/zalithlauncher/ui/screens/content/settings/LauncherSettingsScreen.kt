@@ -261,10 +261,18 @@ fun LauncherSettingsScreen(
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Middle,
                         unit = LauncherSettings.launcherReducedMotion,
                         title = stringResource(R.string.settings_launcher_reduced_motion_title),
                         summary = stringResource(R.string.settings_launcher_reduced_motion_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = LauncherSettings.xoyoAdaptivePerformance,
+                        title = stringResource(R.string.settings_xoyo_adaptive_performance_title),
+                        summary = stringResource(R.string.settings_xoyo_adaptive_performance_summary)
                     )
                 }
             }

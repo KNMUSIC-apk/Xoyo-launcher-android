@@ -1758,6 +1758,8 @@
     <string name="diag_no_issues">Không phát hiện vấn đề đã biết trong log gần nhất.</string>
     <string name="settings_launcher_reduced_motion_title">Giảm chuyển động</string>
     <string name="settings_launcher_reduced_motion_summary">Tắt hiệu ứng đổi kích thước và màu của sidebar. Hữu ích trên máy yếu.</string>
+    <string name="settings_xoyo_adaptive_performance_title">Xoyo Adaptive Performance</string>
+    <string name="settings_xoyo_adaptive_performance_summary">Tự động tối ưu phân bổ CPU cho Minecraft dựa trên tải khung hình thực tế và trạng thái nhiệt của máy. Không đổi đồ họa, đối số JVM hay RAM.</string>
     <string name="settings_launcher_animation_quality_title">Chất lượng chuyển động</string>
     <string name="animation_quality_auto">Tự động</string>
     <string name="animation_quality_high">Cao</string>

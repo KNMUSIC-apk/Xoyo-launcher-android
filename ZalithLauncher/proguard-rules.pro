@@ -59,3 +59,7 @@
 
 # SoraEditor language-textmate
 -keep class org.jcodings.** { *; }
+
+# XACS native bridge (named JNI exports implemented in libpojavexec)
+-keep class com.movtery.zalithlauncher.bridge.XoyoPerformanceNative { *; }
+-keep class com.movtery.zalithlauncher.bridge.XoyoPerformanceManager { *; }
