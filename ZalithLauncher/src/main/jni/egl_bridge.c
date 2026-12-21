@@ -346,6 +346,10 @@ void calculateFPS() {
         }
         if (dalvikEnv != NULL) {
             (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, pojav_environ->bridgeClazz, pojav_environ->method_onGraphicOutput);
+            if ((*dalvikEnv)->ExceptionCheck(dalvikEnv)) {
+                (*dalvikEnv)->ExceptionDescribe(dalvikEnv);
+                (*dalvikEnv)->ExceptionClear(dalvikEnv);
+            }
             if (detachedBefore) {
                 (*pojav_environ->dalvikJavaVMPtr)->DetachCurrentThread(pojav_environ->dalvikJavaVMPtr);
             }

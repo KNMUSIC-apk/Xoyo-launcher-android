@@ -25,7 +25,7 @@ g++ -std=c++17 -O1 -I ZalithLauncher/src/main/jni/xoyo_performance \
     -pthread -o /tmp/xacs_host_tests && /tmp/xacs_host_tests
 ```
 
-Recorded result (sandbox, g++ 12): **116 passed, 0 failed** — covering CPU-list
+Recorded result (sandbox, g++ 12): **121 passed, 0 failed** — covering CPU-list
 parsing (ranges, non-contiguous IDs, clamping), homogeneous/1+3+4/frequency-only/
 offline-CPU topology builds, `/proc` start-time parsing, thermal hysteresis,
 statistics (avg FPS, percentiles, 1% low, stutters), monitor work-window
@@ -43,12 +43,13 @@ or at a fixed battery level, screen brightness fixed, background apps closed.
 
 ### A/B protocol
 
-1. **Baseline run (XACS off):** Settings → Xoyo Adaptive Performance **off**.
+1. **Baseline run (XNPE off):** Settings → Xoyo Native Performance Engine **off**.
    Launch the world, use the heaviest stable viewpoint/scene for ≥2 minutes
    (include chunk loading/terrain generation and entity-heavy areas).
-2. **XACS run (ADPF mode):** Toggle **on** (affinity is experimental and
-   currently compiled default-off at the Kotlin layer, so this run exercises
-   monitoring + ADPF reporting). Repeat the identical scene/route twice;
+2. **XNPE run:** Toggle **on**. On API 31+ this exercises monitoring +
+   ADPF (affinity experimental-off); on API 29-30 (Android 10, LEGACY
+   backend) it exercises monitoring + gated affinity trials. Repeat the
+   identical scene/route twice;
    discard the first 30 s of each run (warmup + baseline windows).
 3. **Affinity trial (only if enabled in a test build):** repeat with
    `affinityExperimental = true`. XACS itself decides whether the trial is
@@ -107,5 +108,5 @@ design; report it as “no benefit proven”, not as a gain.
 | Android-only TUs syntax check | PASS (host stubs) |
 | NDK build via CI | NOT TESTED in sandbox (no NDK); pending CI run |
 | On-device ADPF benefit | NOT TESTED — no FPS gain is claimed |
-| On-device affinity benefit | NOT TESTED — feature compiled default-off |
+| On-device affinity benefit | NOT TESTED — legacy trials gated; modern experimental-off |
 | Pure-Vulkan work reporting | UNSUPPORTED by design (no work window at present) |

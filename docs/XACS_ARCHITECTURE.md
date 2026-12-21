@@ -13,10 +13,15 @@ back to the stock Android scheduler behaviour.
 1. **Stability first.** XACS never changes JVM arguments, RAM allocation,
    graphics settings, mods, or the Minecraft installation. It only observes
    frame timing and suggests CPU placement/work hints to the OS.
-2. **ADPF is the primary mechanism.** Android's scheduler (EAS) already knows
-   the hardware; XACS feeds it honest CPU work durations. Affinity is
-   supplementary and experimental, default **off** in Kotlin
-   (`affinityExperimental = false`) until on-device benchmarks justify it.
+2. **ADPF is the primary mechanism where available.** Android's scheduler
+   (EAS) already knows the hardware; XACS feeds it honest CPU work
+   durations. Affinity is supplementary: on the MODERN backend (ADPF
+   present) it stays experimental-off in Kotlin
+   (`affinityExperimental = false`); on the LEGACY backend (ADPF
+   unavailable, e.g. Android 10) gated affinity trials are the only
+   active scheduling mechanism and run under the same evidence gates
+   (work window, High-confidence heterogeneous topology, thermal,
+   baseline + regression rollback). See XNPE_ARCHITECTURE.md.
 3. **No fake measurements.** Swap-to-swap time is *never* reported to ADPF as
    work duration: it can include GPU wait, VSync, FPS-limiter sleeps and
    blocking presentation. On the pure-Vulkan path no trustworthy CPU work

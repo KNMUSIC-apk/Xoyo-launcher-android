@@ -19,7 +19,7 @@ bool thermalAllowsAdpf(ThermalLevel lvl) {
 }
 
 bool affinityEligible(const SchedulerInputs& in) {
-    return in.affinityExperimental &&
+    return (in.affinityExperimental || in.legacyBackend) &&
            in.workWindowObserved &&
            in.topologyConfidence == TopologyConfidence::High &&
            !in.homogeneousTopology &&
@@ -190,6 +190,13 @@ SchedulerDecision decideScheduler(const SchedulerInputs& in, SchedulerState curr
                 if (in.adpfAvailable && canAdpf && in.workWindowObserved) {
                     d.next = SchedulerState::AdpfActive;
                     d.createAdpf = !in.adpfSessionActive;
+                } else if (affinityEligible(in)) {
+                    // Legacy backend (no ADPF): retry the affinity trial once
+                    // cooldown expired, bounded by the failure budget inside
+                    // affinityEligible(). Modern backend with a live ADPF
+                    // session never reaches here (handled above).
+                    d.next = SchedulerState::AffinityEvaluation;
+                    d.applyAffinity = true;
                 } else {
                     d.next = SchedulerState::Optimized;
                 }

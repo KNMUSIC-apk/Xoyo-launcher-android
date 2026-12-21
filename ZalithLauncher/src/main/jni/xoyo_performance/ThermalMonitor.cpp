@@ -55,15 +55,5 @@ ThermalLevel ThermalMonitor::effectiveLevel(int64_t nowMonoNs) const {
     return static_cast<ThermalLevel>(effective);
 }
 
-bool ThermalMonitor::allowsAffinity(int64_t nowMonoNs) const {
-    ThermalLevel lvl = effectiveLevel(nowMonoNs);
-    return lvl == ThermalLevel::None || lvl == ThermalLevel::Light;
-}
-
-bool ThermalMonitor::allowsAdpf(int64_t nowMonoNs) const {
-    ThermalLevel lvl = effectiveLevel(nowMonoNs);
-    if (lvl == ThermalLevel::Unknown) return true;  // ADPF is framework-managed
-    return lvl <= ThermalLevel::Severe;
-}
 
 }  // namespace xoyo_perf

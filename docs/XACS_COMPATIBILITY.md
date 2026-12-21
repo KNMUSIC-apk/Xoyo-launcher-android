@@ -13,7 +13,7 @@ root, Shizuku, ADB, a custom kernel, or hidden APIs.
 | CPU topology detection | ✅ | ✅ | ✅ |
 | Thermal status feed (`PowerManager` listener) | ❌ → level stays `UNKNOWN` (conservative: affinity blocked, ADPF n/a) | ✅ | ✅ |
 | ADPF (`APerformanceHintManager`) | ❌ → monitoring-only / affinity path only | ❌ → monitoring-only / affinity path only | ✅ (runtime-resolved) |
-| Experimental affinity trial | ⚠️ requires High-confidence heterogeneous topology + thermal NONE/LIGHT; thermal feed usually UNKNOWN ⇒ effectively blocked | ⚠️ same gates with real thermal data | ⚠️ same gates (default off in shipping config) |
+| Affinity trial | ⚠️ requires High-confidence heterogeneous topology + thermal NONE/LIGHT; thermal feed usually UNKNOWN ⇒ effectively blocked | ✅ LEGACY backend: gated trials active (rollback on regression) | ⚠️ same gates but experimental flag off in shipping config (ADPF primary) |
 
 How ADPF is reached without breaking older devices: `PerformanceHint.cpp`
 uses `dlopen("libandroid.so")` + `dlsym` on the `APerformanceHint_*` symbol family
@@ -79,9 +79,11 @@ thread) are handled by re-identification + warmup, not assumed away.
 - Below API 29 there is no thermal feed, so the affinity trial is
   effectively unavailable (conservative `UNKNOWN` level). ADPF is
   unavailable below API 31. Monitoring and topology work everywhere.
-- Affinity benefit is **NOT TESTED** on hardware and is compiled
-  default-off; ADPF benefit is likewise pending on-device A/B data
-  (see `XACS_BENCHMARK.md`). No specific FPS gain is claimed anywhere.
+- Affinity benefit is **NOT TESTED** on hardware (legacy trials are
+  gated and self-rolling-back; modern-backend affinity is compiled
+  default-off); ADPF benefit is likewise pending on-device A/B data
+  (see `XACS_BENCHMARK.md` / `XNPE_BENCHMARK.md`). No specific FPS gain
+  is claimed anywhere.
 - Frame intervals are present-to-present times, which still include
   compositor/present pacing effects; they are used for relative A/B
   decisions inside one session, not as absolute “render time” claims.

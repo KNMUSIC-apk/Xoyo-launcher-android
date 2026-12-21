@@ -18,8 +18,10 @@ import com.movtery.zalithlauncher.utils.logging.Logger
  * - Gắn với vòng đời VMActivity: init ở onCreate, pause/resume theo onPause/
  *   onResume, shutdown ở onDestroy.
  *
- * Affinity thử nghiệm mặc định TẮT (chỉ ADPF + monitoring tự động chạy) cho tới
- * khi có dữ liệu benchmark trên máy thật chứng minh lợi ích.
+ * Affinity trên backend hiện đại (có ADPF) vẫn là thử nghiệm TẮT mặc định.
+ * Trên backend legacy (không có ADPF, điển hình là Android 10/API 29-30),
+ * affinity trial có cổng bằng chứng sẽ tự vận hành ở tầng native vì khi đó
+ * nó là cơ chế điều phối chủ động duy nhất (vẫn rollback khi tệ hơn baseline).
  */
 object XoyoPerformanceManager {
     private const val TAG = "XoyoPerf"

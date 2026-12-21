@@ -37,14 +37,10 @@ public:
     void setStatus(int32_t androidStatus, int64_t nowMonoNs);
 
     ThermalLevel effectiveLevel(int64_t nowMonoNs) const;
-    bool isKnown() const {
-        return effective_.load(std::memory_order_acquire) !=
-               static_cast<int32_t>(ThermalLevel::Unknown);
-    }
-    int32_t rawStatus() const { return raw_.load(std::memory_order_acquire); }
-
-    bool allowsAffinity(int64_t nowMonoNs) const;
-    bool allowsAdpf(int64_t nowMonoNs) const;
+    // NOTE: affinity/ADPF thermal gating lives in AdaptiveScheduler
+    // (thermalAllowsAffinity/Adpf) operating on effectiveLevel(); this class
+    // only tracks the hysteresis-filtered level. (Dead allows*/isKnown/
+    // rawStatus accessors were removed in the XNPE audit.)
 
 private:
     // Written by setStatus() on the lifecycle/main thread, read by

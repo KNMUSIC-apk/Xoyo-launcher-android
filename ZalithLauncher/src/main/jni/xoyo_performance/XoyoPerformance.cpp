@@ -25,6 +25,7 @@
 #define XACS_LOGI(...) __android_log_print(ANDROID_LOG_INFO, XACS_TAG, "[XACS] " __VA_ARGS__)
 #define XACS_LOGW(...) __android_log_print(ANDROID_LOG_WARN, XACS_TAG, "[XACS] " __VA_ARGS__)
 #define XACS_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, XACS_TAG, "[XACS] " __VA_ARGS__)
+#define XNPE_LOGI(...) __android_log_print(ANDROID_LOG_INFO, XACS_TAG, "[XNPE] " __VA_ARGS__)
 
 namespace {
 
@@ -44,7 +45,18 @@ int64_t nowThreadCpuNs() {
 
 int32_t currentTid() {
 #ifdef SYS_gettid
-    return static_cast<int32_t>(syscall(SYS_gettid));
+    // Per-thread cache: pthread_self() is a TLS read in bionic, far cheaper
+    // than a gettid syscall on every frame hook. TLS dies with its thread,
+    // so a replacement thread (even one reusing the pthread_t value) always
+    // re-resolves through the syscall.
+    thread_local pthread_t cachedSelf{};
+    thread_local int32_t cachedTid = 0;
+    const pthread_t self = pthread_self();
+    if (cachedTid != 0 && self == cachedSelf) return cachedTid;
+    const int32_t tid = static_cast<int32_t>(syscall(SYS_gettid));
+    cachedSelf = self;
+    cachedTid = tid;
+    return tid;
 #else
     return static_cast<int32_t>(getpid());
 #endif
@@ -107,6 +119,10 @@ struct Xacs {
     CpuTopology topology;
     bool adpfTried = false;
     bool adpfAvailable = false;
+    // Backend selection (once, capability-based - never by Android version):
+    // MODERN when ADPF is usable, LEGACY otherwise (the Android 10 path:
+    // gated affinity trials are the only active scheduling mechanism there).
+    bool legacyBackend = false;
     std::optional<FrameStatistics> baseline;
     int32_t affinityFailures = 0;
     int64_t cooldownUntilNs = 0;
@@ -188,7 +204,12 @@ void controlLoop() {
         if (!x.adpfTried) {
             x.adpfAvailable = x.hint.initialize();
             x.adpfTried = true;
+            x.legacyBackend = !x.adpfAvailable;
             XACS_LOGI("ADPF %s", x.adpfAvailable ? "supported" : "unavailable on this device/Android version");
+            XNPE_LOGI("Backend: %s (%s)", x.legacyBackend ? "LEGACY" : "MODERN",
+                      x.legacyBackend
+                          ? "ADPF unavailable; gated affinity trials are the active backend"
+                          : "ADPF available; affinity stays experimental-off");
         }
 
         // Render-thread identity tracking.
@@ -228,6 +249,7 @@ void controlLoop() {
         in.stateEnteredNs = x.stateEnteredNs.load(std::memory_order_acquire);
         in.renderThreadReady = renderReady;
         in.workWindowObserved = x.monitor.workWindowObserved();
+        in.legacyBackend = x.legacyBackend;
         in.adpfAvailable = x.adpfAvailable;
         in.adpfSessionActive = x.hint.hasSession();
         in.thermal = x.thermal.effectiveLevel(now);
@@ -434,7 +456,8 @@ int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
     }
     x.controlThreadJoinable = true;
     x.initialized.store(true, std::memory_order_release);
-    XACS_LOGI("initialized in Minecraft process");
+    XNPE_LOGI("Engine initialized in Minecraft process (affinityExperimental=%d)",
+              affinityExperimental != 0 ? 1 : 0);
     return 0;
 }
 
@@ -466,7 +489,7 @@ void xoyo_perf_shutdown() {
         x.stateAtomic.store(static_cast<int32_t>(SchedulerState::Shutdown),
                             std::memory_order_release);
     }
-    XACS_LOGI("shutdown completed");
+    XNPE_LOGI("Engine shutdown completed");
 }
 
 void xoyo_perf_set_paused(int paused) {

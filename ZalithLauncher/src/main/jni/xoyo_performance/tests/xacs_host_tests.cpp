@@ -175,21 +175,16 @@ static void testThermal() {
     ThermalMonitor tm;
     const int64_t t0 = secNs(1000);
     CHECK(tm.effectiveLevel(t0) == ThermalLevel::Unknown, "thermal initially unknown");
-    CHECK(!tm.allowsAffinity(t0), "unknown thermal blocks affinity");
-    CHECK(tm.allowsAdpf(t0), "unknown thermal still allows ADPF");
     tm.setStatus(0, t0);  // NONE
-    CHECK(tm.allowsAffinity(t0), "NONE allows affinity");
+    CHECK(tm.effectiveLevel(t0) == ThermalLevel::None, "NONE effective");
     tm.setStatus(3, t0 + secNs(1));  // SEVERE: immediate
     CHECK(tm.effectiveLevel(t0 + secNs(1)) == ThermalLevel::Severe, "worsening applies immediately");
-    CHECK(!tm.allowsAffinity(t0 + secNs(1)), "SEVERE blocks affinity");
-    CHECK(tm.allowsAdpf(t0 + secNs(1)), "SEVERE still allows ADPF");
     tm.setStatus(0, t0 + secNs(2));  // NONE again: improvement must hold 10 s
     CHECK(tm.effectiveLevel(t0 + secNs(2) + secNs(5)) == ThermalLevel::Severe,
           "improvement held back during hysteresis window");
     CHECK(tm.effectiveLevel(t0 + secNs(2) + secNs(11)) == ThermalLevel::None,
           "improvement effective after 10 s hold");
     tm.setStatus(6, t0 + secNs(20));  // SHUTDOWN
-    CHECK(!tm.allowsAdpf(t0 + secNs(20)), "SHUTDOWN blocks ADPF");
     tm.setStatus(99, t0 + secNs(21));  // clamped to SHUTDOWN
     CHECK(tm.effectiveLevel(t0 + secNs(21)) == ThermalLevel::Shutdown, "status clamped to SHUTDOWN");
 }
@@ -282,6 +277,24 @@ static void testFrameMonitor() {
     n = mon2.copySince(0, buf, 8);
     CHECK(n == 1 && buf[0].workElapsedNs == -1 && buf[0].intervalNs == msNs(17),
           "boundary sample has interval only");
+    // Ring wrap: more frames than capacity -> consumer sees exactly newest window.
+    {
+        FrameMonitor mon3;
+        mon3.onSwapBefore(0, 0, 999);
+        mon3.onSwapAfter(msNs(1), 0, 999);
+        for (int64_t k = 1; k <= 9000; ++k) {
+            mon3.onSwapBefore(msNs(k * 17), msNs(k * 8), 999);
+            mon3.onSwapAfter(msNs(k * 17 + 2), msNs(k * 8 + 1), 999);
+        }
+        CHECK(mon3.totalFrames() == 9000, "totalFrames counts all pushes");
+        std::vector<FrameSample> big(FrameMonitor::kRingSize);
+        size_t nw = mon3.copySince(0, big.data(), big.size());
+        CHECK(nw == FrameMonitor::kRingSize, "window capped at ring capacity after wrap");
+        if (nw == FrameMonitor::kRingSize) {
+            CHECK(big.front().timestampNs == msNs(809LL * 17), "oldest retained sample after wrap");
+            CHECK(big.back().timestampNs == msNs(9000LL * 17), "newest sample after wrap");
+        }
+    }
 }
 
 // ------------------------------------------------------------------ scheduler --
@@ -452,6 +465,46 @@ static void testScheduler() {
         CHECK(!evaluationImproved(base, p99Blowup), "p99 blowup rejected despite avg gain");
         auto few = statsWith(100, 90, 10, 12, 80);
         CHECK(!evaluationImproved(base, few), "insufficient samples rejected");
+    }
+    {   // Legacy backend (no ADPF, e.g. Android 10): gated affinity trials are
+        // the active scheduling mechanism, without the modern experimental flag.
+        auto in = baseInputs();
+        in.legacyBackend = true;
+        in.affinityExperimental = false;
+        in.adpfAvailable = false;
+        auto st = statsWith(2000, 60, 17, 20, 55);
+        in.phaseStats = &st;
+        auto d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::AffinityEvaluation && d.applyAffinity,
+              "legacy baseline -> affinity trial (no ADPF, no experimental flag)");
+        in.homogeneousTopology = true;
+        d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "legacy homogeneous stays monitoring-only");
+        in.homogeneousTopology = false;
+        in.legacyBackend = false;
+        d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "modern backend still requires experimental flag for affinity");
+        // Legacy retry after one failed trial, once cooldown has expired.
+        in.legacyBackend = true;
+        in.affinityFailures = 1;
+        in.affinityApplied = false;
+        in.cooldownUntilNs = in.nowNs - 1;
+        d = decideScheduler(in, SchedulerState::RegressionRecovery);
+        CHECK(d.next == SchedulerState::AffinityEvaluation && d.applyAffinity,
+              "legacy regression recovery retries trial after cooldown");
+        in.affinityFailures = 2;
+        d = decideScheduler(in, SchedulerState::RegressionRecovery);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "legacy trial abandoned after failure budget exhausted");
+        // Legacy still requires a trustworthy work window (boundary-only path).
+        in.affinityFailures = 0;
+        in.workWindowObserved = false;
+        in.cooldownUntilNs = 0;
+        d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "legacy boundary-only path never applies affinity");
     }
     {   // Paused/disabled are facade-managed pass-throughs.
         auto in = baseInputs();

@@ -47,7 +47,14 @@ struct SchedulerInputs {
     ThermalLevel thermal = ThermalLevel::Unknown;
     TopologyConfidence topologyConfidence = TopologyConfidence::Low;
     bool homogeneousTopology = true;
+    // Modern-backend affinity experiment (API 31+ with ADPF): trials require
+    // this explicit flag. The legacy backend (ADPF unavailable, typically
+    // Android 10/API 29-30) enables gated trials categorically instead - it
+    // is the only active scheduling mechanism there. All other evidence
+    // gates (work window, High-confidence heterogeneous topology, thermal,
+    // cooldown, failure budget) apply identically to both backends.
     bool affinityExperimental = false;
+    bool legacyBackend = false;
     bool affinityApplied = false;
     int32_t affinityFailures = 0;     // consecutive failed affinity trials
     int64_t cooldownUntilNs = 0;      // affinity may be retried at/after this time

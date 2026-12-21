@@ -26,7 +26,7 @@ void FrameMonitor::pushSample(const FrameSample& s) {
     // Single producer: write the slot FIRST, then release-publish the new head.
     // (The previous fetch_add-before-write let the consumer observe the new
     // head while the slot was still being written -> torn samples.)
-    uint64_t idx = head_.load(std::memory_order_relaxed);
+    uint32_t idx = head_.load(std::memory_order_relaxed);
     ring_[idx % kRingSize] = s;
     head_.store(idx + 1, std::memory_order_release);
     totalFrames_.fetch_add(1, std::memory_order_relaxed);
@@ -109,11 +109,17 @@ void FrameMonitor::resetAnchors() {
 
 size_t FrameMonitor::copySince(int64_t sinceNs, FrameSample* out, size_t maxCount) const {
     if (out == nullptr || maxCount == 0) return 0;
-    uint64_t head = head_.load(std::memory_order_acquire);
-    uint64_t visible = head < kRingSize ? head : kRingSize;
-    uint64_t begin = head - visible;
+    const uint32_t head = head_.load(std::memory_order_acquire);
+    // totalFrames_ is incremented AFTER the head store, so it can lag head by
+    // at most the in-flight sample: visible undercounts by <=1 transiently,
+    // never overcounts (which would make begin wrap to a huge index).
+    const uint32_t total = totalFrames_.load(std::memory_order_relaxed);
+    const uint32_t visible = total < static_cast<uint32_t>(kRingSize)
+                                 ? total
+                                 : static_cast<uint32_t>(kRingSize);
+    const uint32_t begin = head - visible;  // wraps consistently with head
     size_t copied = 0;
-    for (uint64_t i = begin; i < head && copied < maxCount; ++i) {
+    for (uint32_t i = begin; i != head && copied < maxCount; ++i) {
         const FrameSample& s = ring_[i % kRingSize];
         if (s.timestampNs >= sinceNs) out[copied++] = s;
     }

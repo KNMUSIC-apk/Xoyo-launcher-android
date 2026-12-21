@@ -18,6 +18,14 @@ LOCAL_MODULE := pojavexec
 LOCAL_SHARED_LIBRARIES := driver_helper
 LOCAL_CFLAGS += -rdynamic
 LOCAL_CPPFLAGS += -std=c++17
+# XLPE (P6): release-only dead-section elimination for the launcher-owned
+# pojavexec module. Debug builds keep -O0/-g untouched. Exported JNI/dynamic
+# symbols are retained by the linker (module already uses -rdynamic).
+ifneq ($(NDK_DEBUG),1)
+LOCAL_CFLAGS += -ffunction-sections -fdata-sections
+LOCAL_CPPFLAGS += -ffunction-sections -fdata-sections
+LOCAL_LDFLAGS += -Wl,--gc-sections
+endif
 LOCAL_SRC_FILES := \
     bigcoreaffinity.c \
     egl_bridge.c \

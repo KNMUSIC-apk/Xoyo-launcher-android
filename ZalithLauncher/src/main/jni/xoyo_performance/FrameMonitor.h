@@ -48,7 +48,7 @@ public:
     void resetAnchors();
 
     int32_t renderTid() const { return renderTid_.load(std::memory_order_acquire); }
-    uint64_t totalFrames() const { return totalFrames_.load(std::memory_order_relaxed); }
+    uint32_t totalFrames() const { return totalFrames_.load(std::memory_order_relaxed); }
     // True once a real work-window sample (swap path) has been observed for the
     // current render TID. False on the pure-Vulkan boundary path.
     bool workWindowObserved() const { return workWindowSeen_.load(std::memory_order_relaxed); }
@@ -68,7 +68,11 @@ private:
     void pushSample(const FrameSample& s);
 
     std::array<FrameSample, kRingSize> ring_{};
-    std::atomic<uint64_t> head_{0};  // monotonic write index (producer-owned)
+    // 32-bit counters by design: atomic<uint64_t> is lock-emulated (not
+    // lock-free) on ARM32, which would put a mutex in the per-frame hot path
+    // on armeabi-v7a. uint32_t wraps after 2^32 frames (~2.2 years at 60 fps)
+    // and 2^32 % kRingSize == 0, so ring indexing stays seamless across wrap.
+    std::atomic<uint32_t> head_{0};  // monotonic write index (producer-owned)
 
     // Producer-thread-only window anchors (render thread calls are serialized by
     // the game loop itself). resetAnchors() from another thread is only invoked
@@ -82,7 +86,7 @@ private:
     int64_t prevSwapBlockNs_ = -1;
 
     std::atomic<int32_t> renderTid_{0};
-    std::atomic<uint64_t> totalFrames_{0};
+    std::atomic<uint32_t> totalFrames_{0};
     std::atomic<bool> anchorsResetRequested_{false};
     std::atomic<bool> workWindowSeen_{false};
 };
