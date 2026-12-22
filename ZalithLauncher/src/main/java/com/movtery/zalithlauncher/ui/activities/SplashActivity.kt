@@ -36,6 +36,7 @@ import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.components.Components
 import com.movtery.zalithlauncher.components.InstallableItem
+import com.movtery.zalithlauncher.components.RuntimePack
 import com.movtery.zalithlauncher.components.UnpackComponentsTask
 import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.components.jre.UnpackJnaTask
@@ -301,6 +302,11 @@ class SplashActivity : BaseAppCompatActivity() {
             )
         }
         Jre.entries.forEach { jre ->
+            // XOYO lite: khởi động chỉ cài sẵn Java 25 cùng các component
+            // thiết yếu (đã gồm các mục ở trên + JNA); Java 8/17/21 sẽ cài
+            // kèm khi tải phiên bản tương ứng (xem GameInstaller). Bản full
+            // giữ nguyên như cũ: giải nén mọi JRE từ APK.
+            if (RuntimePack.isLiteBuild() && jre != Jre.JRE_25) return@forEach
             val task = UnpackJreTask(this@SplashActivity, jre)
             if (!task.isCheckFailed()) {
                 built.add(
@@ -416,10 +422,7 @@ class SplashActivity : BaseAppCompatActivity() {
                 }
             jobs.joinAll()
             if (areAllTasksFinished()) {
-                GameSettings.javaRuntime.apply {
-                    //检查并设置默认的Java环境
-                    if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
-                }
+                ensureDefaultJavaRuntime()
                 finishSplash()
             }
         }
@@ -451,6 +454,7 @@ class SplashActivity : BaseAppCompatActivity() {
                 }
             }
 
+            ensureDefaultJavaRuntime()
             beginExitToMain()
             return true
         }
@@ -555,6 +559,14 @@ class SplashActivity : BaseAppCompatActivity() {
         val comp = intent?.component ?: return false
         val info = packageManager.getActivityInfo(comp, PackageManager.GET_META_DATA)
         return info.metaData?.getString("import_type") != null
+    }
+
+    /** Đặt runtime Java mặc định nếu chưa có (cả khi gói runtime được hoãn tới lần tải phiên bản đầu ở bản lite). */
+    private fun ensureDefaultJavaRuntime() {
+        GameSettings.javaRuntime.apply {
+            //检查并设置默认的Java环境
+            if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
+        }
     }
 
     private fun areAllTasksFinished(): Boolean {

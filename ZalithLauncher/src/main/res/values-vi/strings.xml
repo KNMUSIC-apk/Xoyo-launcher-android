@@ -112,6 +112,8 @@
     <string name="unpack_screen_cacio">GUI ẩn cho OpenJDK</string>
     <string name="unpack_screen_lwjgl">Thư viện game Java nhẹ (Minecraft cần nó)</string>
     <string name="unpack_screen_runtime_pack_downloading">Đang tải gói runtime... %1$d MB (chỉ lần đầu)</string>
+    <string name="download_runtime_pack_title">Runtime (Java/LWJGL/JNA) — chỉ lần đầu</string>
+    <string name="unpack_screen_runtime_installing_component">Đang cài %1$s…</string>
     <string name="unpack_screen_launcher">Thành phần cần thiết cho launcher</string>
     <string name="main_launch_game">Khởi động</string>
     <string name="main_task_menu">Menu tác vụ</string>
