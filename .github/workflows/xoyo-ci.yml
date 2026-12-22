@@ -114,7 +114,19 @@ jobs:
           ORG_GRADLE_PROJECT_buildNumber: ${{ github.run_number }}
         # -Darch=arm64: chỉ đóng gói native lib và runtime Java cho arm64.
         # Bản "all" đóng gói cả 4 ABI và mọi runtime, nặng khoảng 400 MB.
-        run: ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
+        # Khi publish=true: đóng gói runtime thành zip riêng trước (lấy SHA-1),
+        # rồi build bản lite (APK không chứa runtime, app tự tải zip ở lần mở đầu
+        # từ đúng release này — URL suy từ run number + sha như bước publish).
+        run: |
+          if [ "${{ inputs.publish }}" = "true" ]; then
+            ./gradlew packageXoyoRuntimePack -Darch=arm64 --stacktrace
+            RUNTIME_SHA1=$(sha1sum ZalithLauncher/build/runtime-pack/xoyo-runtime-arm64.zip | awk '{print $1}')
+            TAG="debug-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+            RUNTIME_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/xoyo-runtime-arm64.zip"
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=1
+          else
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
+          fi
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
@@ -182,6 +194,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Lưu gói runtime bản lite
+        if: ${{ inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: xoyo-runtime
+          path: ZalithLauncher/build/runtime-pack/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
   log-benchmark:
     name: Thử nghiệm bộ quét log
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.benchmark_only }}
@@ -242,15 +263,21 @@ jobs:
           name: xoyo-launcher-debug
           path: apk
 
+      - name: Tải gói runtime bản lite
+        uses: actions/download-artifact@v4
+        with:
+          name: xoyo-runtime
+          path: runtime
+
       - name: Tạo pre-release với APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="debug-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
-          gh release create "$TAG" apk/*.apk \
+          gh release create "$TAG" apk/*.apk runtime/*.zip \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "XOYO Launcher debug $TAG" \
-            --notes "Bản debug tự động từ commit $GITHUB_SHA. Đây là bản chỉnh sửa không chính thức (Unofficial Modified Version), chỉ dùng để thử nghiệm."
+            --notes "Bản debug tự động từ commit $GITHUB_SHA. Đây là bản chỉnh sửa không chính thức (Unofficial Modified Version), chỉ dùng để thử nghiệm. Bản này là bản lite: Java/runtime không đóng trong APK mà tự tải ở lần mở đầu (file xoyo-runtime-arm64.zip đính kèm)."
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].browser_download_url'

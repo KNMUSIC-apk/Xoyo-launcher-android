@@ -111,6 +111,7 @@
     <string name="unpack_screen_authlib_injector">Sửa authlib ở môi trường chạy cho đăng nhập của bên thứ ba</string>
     <string name="unpack_screen_cacio">GUI ẩn cho OpenJDK</string>
     <string name="unpack_screen_lwjgl">Thư viện game Java nhẹ (Minecraft cần nó)</string>
+    <string name="unpack_screen_runtime_pack_downloading">Đang tải gói runtime... %1$d MB (chỉ lần đầu)</string>
     <string name="unpack_screen_launcher">Thành phần cần thiết cho launcher</string>
     <string name="main_launch_game">Khởi động</string>
     <string name="main_task_menu">Menu tác vụ</string>

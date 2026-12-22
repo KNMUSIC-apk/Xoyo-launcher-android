@@ -20,8 +20,10 @@ package com.movtery.zalithlauncher.components.jre
 
 import android.content.Context
 import android.content.res.AssetManager
+import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.ZLApplication
 import com.movtery.zalithlauncher.components.AbstractUnpackTask
+import com.movtery.zalithlauncher.components.RuntimePack
 import com.movtery.zalithlauncher.components.InstallableItem
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.utils.device.Architecture
@@ -46,7 +48,17 @@ class UnpackJreTask(
                 isCheckFailed = true
                 return@runCatching
             }
-            launcherRuntimeVersion = assetManager.open(jre.jrePath + "/version").readString()
+            launcherRuntimeVersion = try {
+                RuntimePack.openAsset(context, jre.jrePath + "/version").use { it.readString() }
+            } catch (e: Exception) {
+                // XOYO lite: gói runtime chưa tải về thì dùng phiên bản gói làm mốc
+                // so sánh cho tới khi tải xong và giải nén thật ở run().
+                if (RuntimePack.isLiteBuild()) {
+                    BuildConfig.XOYO_RUNTIME_PACK_VERSION
+                } else {
+                    throw e
+                }
+            }
         }.onFailure { e ->
             Logger.warning(TAG, "Failed to init jre version. assetsPath=${jre.jrePath}/version", e)
             isCheckFailed = true
@@ -75,8 +87,10 @@ class UnpackJreTask(
     }
 
     private fun isJreArchSupported(): Boolean {
+        // XOYO lite: gói runtime được đóng theo đúng arch của APK nên luôn hỗ trợ.
+        if (RuntimePack.isLiteBuild()) return true
         return runCatching {
-            val allPacks = assetManager.list(jre.jrePath) ?: return@runCatching false
+            val allPacks = RuntimePack.listAssets(context, jre.jrePath) ?: return@runCatching false
             //检查是否包含符合当前设备架构的环境
             val runtime = getRuntimeByArch()
             allPacks.contains(runtime).also {
@@ -92,9 +106,10 @@ class UnpackJreTask(
 
     override suspend fun run() {
         runCatching {
+            RuntimePack.ensureDownloaded(context) { updateMessage(it) }
             RuntimesManager.installRuntimeBinPack(
-                universalFileInputStream = assetManager.open(jre.jrePath + "/universal.tar.xz"),
-                platformBinsInputStream = assetManager.open(jre.jrePath + "/" + getRuntimeByArch()),
+                universalFileInputStream = RuntimePack.openAsset(context, jre.jrePath + "/universal.tar.xz"),
+                platformBinsInputStream = RuntimePack.openAsset(context, jre.jrePath + "/" + getRuntimeByArch()),
                 name = jre.jreName,
                 binPackVersion = launcherRuntimeVersion,
                 updateProgress = { textRes, textArgs ->

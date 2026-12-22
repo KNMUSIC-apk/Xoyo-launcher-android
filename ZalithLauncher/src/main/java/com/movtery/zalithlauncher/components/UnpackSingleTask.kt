@@ -48,7 +48,7 @@ abstract class UnpackSingleTask(
     }
 
     private fun loadComponentFiles(): List<ComponentFile> {
-        val manifest = context.assets.open("$assetsDirName/$ASSET_MANIFEST_FILE").use { input ->
+        val manifest = RuntimePack.openAsset(context, "$assetsDirName/$ASSET_MANIFEST_FILE").use { input ->
             val json = input.bufferedReader().use { it.readText() }
             parseAssetManifest(json, assetsDirName)
         }
@@ -60,6 +60,11 @@ abstract class UnpackSingleTask(
             loadComponentFiles()
         } catch (e: Exception) {
             Logger.error(TAG, "Failed to load asset manifest: $assetsDirName", e)
+            // XOYO lite: gói runtime chưa tải về thì coi là chưa bắt đầu cài,
+            // không phải lỗi — run() sẽ tải gói rồi cài tiếp.
+            if (RuntimePack.needsDownload(context)) {
+                return InstallableItem.State.NOT_STARTED
+            }
             updateMessage(e.getMessageOrToString())
             return InstallableItem.State.FAILED
         }
@@ -98,6 +103,7 @@ abstract class UnpackSingleTask(
 
     override suspend fun run() {
         updateMessage(null)
+        RuntimePack.ensureDownloaded(context) { updateMessage(it) }
         val files = loadComponentFiles()
         val target = File(rootDir, fileDirName)
         val parent = target.parentFile ?: throw IOException("Target has no parent: $target")
