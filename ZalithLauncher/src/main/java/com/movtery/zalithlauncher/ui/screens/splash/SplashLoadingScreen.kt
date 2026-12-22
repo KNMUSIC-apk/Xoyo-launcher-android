@@ -197,7 +197,9 @@ private fun seedParticles(count: Int): List<EnergyParticle> {
  */
 @Composable
 fun SplashLoadingScreen(
-    state: SplashLoadingState,
+    message: String?,
+    error: String?,
+    finished: Boolean,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
     /** Gọi khi vòng tròn thoát lan tới mốc bàn giao sang MainActivity; Boolean = có phát hiệu ứng vòng tròn ở sảnh hay không. */
@@ -219,7 +221,7 @@ fun SplashLoadingScreen(
     var animTimeMsState = remember {
         // Vào thẳng trạng thái đã hình thành nếu màn này xuất hiện đúng lúc thoát
         // (ví dụ quay lại Loading sau màn Welcome khi khởi tạo đã xong).
-        mutableLongStateOf(if (reducedMotion || state.finished) IntroClock.SettledMs else 0L)
+        mutableLongStateOf(if (reducedMotion || finished) IntroClock.SettledMs else 0L)
     }
     val exitStartMsState = remember { mutableLongStateOf(-1L) }
     val exitFadeState = remember { mutableFloatStateOf(1f) }
@@ -252,7 +254,7 @@ fun SplashLoadingScreen(
     }
 
     // Gợn sóng lan ra mỗi khi bước khởi tạo thật chuyển sang việc mới (có giãn lượt).
-    val effectiveMessage = state.message ?: stringResource(R.string.splash_loading_preparing)
+    val effectiveMessage = message ?: stringResource(R.string.splash_loading_preparing)
     var pulseStartMs by remember { mutableLongStateOf(-1L) }
     var lastPulseMs by remember { mutableLongStateOf(-1L) }
     LaunchedEffect(effectiveMessage) {
@@ -268,8 +270,8 @@ fun SplashLoadingScreen(
 
     // Chuỗi thoát vòng tròn: khi khởi tạo xong, vòng lan ra từ logo rồi bàn giao
     // sang MainActivity ở mốc HandoffMs để sảnh hiện bên trong vòng tròn đó.
-    LaunchedEffect(state.finished) {
-        if (!state.finished) return@LaunchedEffect
+    LaunchedEffect(finished) {
+        if (!finished) return@LaunchedEffect
         if (reducedMotion) {
             onExitHandoff(false)
             return@LaunchedEffect
@@ -294,7 +296,7 @@ fun SplashLoadingScreen(
             .fillMaxSize()
             .background(VoidBg)
             .then(
-                if (!reducedMotion && state.error == null) {
+                if (!reducedMotion && error == null) {
                     Modifier.pointerInput(Unit) {
                         detectTapGestures { offset ->
                             rippleCenter = packOffset(offset)
@@ -354,6 +356,58 @@ fun SplashLoadingScreen(
             BitmapFactory.decodeResource(context.resources, R.drawable.img_launcher).asImageBitmap()
         }
         val wipePath = remember { Path() }
+        val shineBandPath = remember { Path() }
+        // XOYO: bảng cos/sin tĩnh của 60 vạch; mỗi frame chỉ cộng một góc quay
+        // chung (64 phép nhân) thay vì 60 lần gọi lượng giác.
+        val tickCosSin = remember {
+            val cosArr = FloatArray(60)
+            val sinArr = FloatArray(60)
+            for (i in 0 until 60) {
+                val ang = Math.toRadians(i * 6.0).toFloat()
+                cosArr[i] = cos(ang)
+                sinArr[i] = sin(ang)
+            }
+            cosArr to sinArr
+        }
+        // XOYO: lưới chấm + hai vòng mờ ngoài là nền tĩnh — vẽ sẵn vào bitmap
+        // theo kích thước màn hình một lần, mỗi frame chỉ blit 1 lệnh thay vì
+        // phát lại hàng trăm drawCircle. Pixel giữ nguyên hệ số alpha cũ.
+        val staticGridBitmap = remember(maxWidth, maxHeight, localDensity.density) {
+            val gridPxPerDp = localDensity.density
+            val gridWPx = with(localDensity) { maxWidth.toPx() }.toInt().coerceAtLeast(1)
+            val gridHPx = with(localDensity) { maxHeight.toPx() }.toInt().coerceAtLeast(1)
+            val gridBmp = android.graphics.Bitmap.createBitmap(
+                gridWPx, gridHPx, android.graphics.Bitmap.Config.ARGB_8888
+            )
+            val gridCanvas = android.graphics.Canvas(gridBmp)
+            val dotPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(13, 199, 206, 255)
+            }
+            val gridStepPx = 34f * gridPxPerDp
+            var gridY = gridStepPx * 0.5f
+            while (gridY < gridHPx) {
+                var gridX = gridStepPx * 0.5f
+                while (gridX < gridWPx) {
+                    gridCanvas.drawCircle(gridX, gridY, 1f * gridPxPerDp, dotPaint)
+                    gridX += gridStepPx
+                }
+                gridY += gridStepPx
+            }
+            val faintRingPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 1f * gridPxPerDp
+            }
+            val gridOuterRPx = outerRDp * gridPxPerDp
+            faintRingPaint.color = android.graphics.Color.argb(11, 169, 180, 236)
+            gridCanvas.drawCircle(
+                gridWPx / 2f, gridHPx * coreCenterFracY, gridOuterRPx * 1.45f, faintRingPaint
+            )
+            faintRingPaint.color = android.graphics.Color.argb(18, 169, 180, 236)
+            gridCanvas.drawCircle(
+                gridWPx / 2f, gridHPx * coreCenterFracY, gridOuterRPx * 1.9f, faintRingPaint
+            )
+            gridBmp.asImageBitmap()
+        }
 
         Box(
             modifier = Modifier
@@ -380,33 +434,8 @@ fun SplashLoadingScreen(
                 val logoRingR = outerR * 0.64f
                 val ringsAlpha = outCubic(seg(t, IntroClock.RingsStart, IntroClock.RingsEnd))
 
-                // Nền: lưới chấm mờ tạo chiều sâu, tĩnh.
-                val gridStep = 34f * pxPerDp
-                var gy = gridStep * 0.5f
-                while (gy < h) {
-                    var gx = gridStep * 0.5f
-                    while (gx < w) {
-                        drawCircle(
-                            color = ParticleColor.copy(alpha = 0.05f),
-                            radius = 1f * pxPerDp,
-                            center = Offset(gx, gy)
-                        )
-                        gx += gridStep
-                    }
-                    gy += gridStep
-                }
-                drawCircle(
-                    color = RingColor.copy(alpha = 0.045f),
-                    radius = outerR * 1.45f,
-                    center = center,
-                    style = Stroke(width = 1f * pxPerDp)
-                )
-                drawCircle(
-                    color = RingColor.copy(alpha = 0.07f),
-                    radius = outerR * 1.9f,
-                    center = center,
-                    style = Stroke(width = 1f * pxPerDp)
-                )
+                // Nền: lưới chấm mờ + vòng mờ là lớp tĩnh, đã vẽ sẵn ở trên.
+                drawImage(staticGridBitmap)
 
                 // Vòng vệt sáng quét quanh lõi trong như luồng năng lượng chạy vòng.
                 if (ringsAlpha > 0f) {
@@ -425,12 +454,15 @@ fun SplashLoadingScreen(
                         center = center,
                         style = Stroke(width = 1f * pxPerDp)
                     )
-                    val tickRot = -(ts * 12f * speedScale) % 360f
+                    val tickRotRad = Math.toRadians(
+                        (-(ts * 12f * speedScale) % 360f).toDouble()
+                    ).toFloat()
+                    val tickCosR = cos(tickRotRad)
+                    val tickSinR = sin(tickRotRad)
                     val tickCount = 60
                     for (i in 0 until tickCount) {
-                        val ang = Math.toRadians((tickRot + i * (360f / tickCount)).toDouble())
-                        val cosA = cos(ang.toFloat())
-                        val sinA = sin(ang.toFloat())
+                        val cosA = tickCosSin.first[i] * tickCosR - tickCosSin.second[i] * tickSinR
+                        val sinA = tickCosSin.second[i] * tickCosR + tickCosSin.first[i] * tickSinR
                         val long = i % 5 == 0
                         val tickHalf = (if (long) 4.5f else 2.5f) * pxPerDp
                         val r1 = outerR - tickHalf
@@ -515,7 +547,8 @@ fun SplashLoadingScreen(
                 // Các hạt năng lượng: bay quanh/trôi, hội tụ thành khung chữ X rồi thả về.
                 val particleFade = outCubic(seg(t, 0f, IntroClock.ParticlesFadeEnd))
                 if (particleFade > 0f) {
-                    for ((index, p) in particles.withIndex()) {
+                    for (index in particles.indices) {
+                        val p = particles[index]
                         val ambient: Offset = if (p.isDust) {
                             var dy = p.dustY * h - p.fallDpPerSec * pxPerDp * ts * speedScale
                             dy = ((dy % h) + h) % h
@@ -640,7 +673,7 @@ fun SplashLoadingScreen(
                                 val halfBand = logoSizePx * 0.16f
                                 val shear = logoSizePx * 0.30f
                                 fun band(halfW: Float, alpha: Float) {
-                                    val bandPath = Path()
+                                    val bandPath = shineBandPath.apply { reset() }
                                     bandPath.moveTo(bandCx - halfW, 0f)
                                     bandPath.lineTo(bandCx + halfW, 0f)
                                     bandPath.lineTo(bandCx + halfW + shear, logoSizePx)
@@ -687,11 +720,19 @@ fun SplashLoadingScreen(
                     glyphPaths = glyphPaths,
                     centerX = cx,
                     wordmarkTopPx = wordmarkTopDp * pxPerDp,
-                    brandHeightPx = (if (compact) 24f else 30f) * pxPerDp,
-                    subHeightPx = (if (compact) 11f else 13f) * pxPerDp,
+                    brandHeightPx = (if (compact) 26f else 34f) * pxPerDp,
+                    subHeightPx = (if (compact) 12f else 15f) * pxPerDp,
                     t = t,
                     pxPerDp = pxPerDp,
-                    exitT = exitT
+                    exitT = exitT,
+                    // Đúng công thức + mốc của vệt sáng trên logo phía trên nên
+                    // chữ quét sáng cùng nhịp với logo (kể cả khi đang chờ tải).
+                    shineCycle = if (!reducedMotion && exitT < 0f && t >= IntroClock.LogoEnd) {
+                        ((t - IntroClock.LogoEnd) % 3200f) / 3200f
+                    } else {
+                        -1f
+                    },
+                    bandScratch = shineBandPath
                 )
             }
 
@@ -729,7 +770,7 @@ fun SplashLoadingScreen(
                 }
             }
 
-            if (state.error != null) {
+            if (error != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -737,7 +778,7 @@ fun SplashLoadingScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Box(modifier = Modifier.padding(horizontal = 32.dp)) {
-                        LoadingError(error = state.error, onRetry = onRetry)
+                        LoadingError(error = error, onRetry = onRetry)
                     }
                 }
             } else {
@@ -770,7 +811,8 @@ private fun unpackOffset(packed: Long): Offset =
  * Vẽ wordmark "XOYO" / "LAUNCHER" bằng nét vector của font đã chọn:
  * mỗi chữ là một [Path] đơn vị được phóng theo chiều cao của dòng rồi xếp
  * cách đều; từng chữ lần lượt hiện ra (mờ + trượt nhẹ) so le nhau như nhịp
- * vẽ logo của CS Launcher.
+ * vẽ logo của CS Launcher. Vệt sáng quét qua chữ dùng chung chu kỳ/pha với
+ * vệt sáng trên logo ([shineCycle]) và mạnh hơn trong chuỗi thoát ([exitT]).
  */
 private fun DrawScope.drawIntroWordmark(
     glyphPaths: Map<Char, Path>,
@@ -781,6 +823,8 @@ private fun DrawScope.drawIntroWordmark(
     t: Float,
     pxPerDp: Float,
     exitT: Float = -1f,
+    shineCycle: Float = -1f,
+    bandScratch: Path? = null,
 ) {
     fun line(
         text: String,
@@ -821,21 +865,35 @@ private fun DrawScope.drawIntroWordmark(
             letterIndex++
         }
 
-        // Vệt sáng quét qua chữ trong chuỗi thoát: dải chéo sáng chạy trái sang phải.
+        // Vệt sáng quét qua chữ: trong chuỗi thoát chạy mạnh trái->phải;
+        // lúc sống động chạy cùng chu kỳ 3,2 giây và cùng pha với vệt sáng
+        // trên logo nên chữ và logo thở cùng một nhịp.
+        val sweepP: Float
+        val sweepStrength: Float
         if (exitT >= 0f) {
-            val sweepP = seg(exitT, 60f, 520f)
-            if (sweepP > 0f && sweepP < 1f) {
-                val bandHalf = heightPx * 0.85f
-                val bandCx = (centerX - totalPx / 2f) + totalPx * sweepP
-                val shear = heightPx * 0.7f
-                val bandAlpha = sin(sweepP * PI.toFloat())
-                val bandPath = Path().apply {
-                    moveTo(bandCx - bandHalf, topYPx - heightPx * 0.3f)
-                    lineTo(bandCx + bandHalf, topYPx - heightPx * 0.3f)
-                    lineTo(bandCx + bandHalf + shear, topYPx + heightPx * 1.3f)
-                    lineTo(bandCx - bandHalf + shear, topYPx + heightPx * 1.3f)
-                    close()
-                }
+            sweepP = seg(exitT, 60f, 520f)
+            sweepStrength = 0.85f
+        } else if (shineCycle >= 0f) {
+            sweepP = shineCycle
+            sweepStrength = 0.35f
+        } else {
+            sweepP = -1f
+            sweepStrength = 0f
+        }
+        if (sweepP > 0f && sweepP < 1f) {
+            val bandHalf = heightPx * 0.85f
+            val bandCx = (centerX - totalPx / 2f) + totalPx *
+                    (if (exitT >= 0f) sweepP else -0.3f + sweepP * 1.6f)
+            val shear = heightPx * 0.7f
+            val bandAlpha = sin(sweepP * PI.toFloat())
+            val bandPath = (bandScratch ?: Path()).apply {
+                reset()
+                moveTo(bandCx - bandHalf, topYPx - heightPx * 0.3f)
+                lineTo(bandCx + bandHalf, topYPx - heightPx * 0.3f)
+                lineTo(bandCx + bandHalf + shear, topYPx + heightPx * 1.3f)
+                lineTo(bandCx - bandHalf + shear, topYPx + heightPx * 1.3f)
+                close()
+            }
                 clipPath(bandPath) {
                     var bx = centerX - totalPx / 2f
                     var shineIndex = 0
@@ -850,7 +908,7 @@ private fun DrawScope.drawIntroWordmark(
                                 translate(bx, ly)
                                 scale(heightPx, heightPx)
                             }) {
-                                drawPath(path, color = GlowColor.copy(alpha = 0.85f * bandAlpha * p))
+                                drawPath(path, color = GlowColor.copy(alpha = sweepStrength * bandAlpha * p))
                             }
                         }
                         bx += glyph.widthRatio * heightPx + trackingPx
@@ -858,7 +916,6 @@ private fun DrawScope.drawIntroWordmark(
                     }
                 }
             }
-        }
     }
 
     line(

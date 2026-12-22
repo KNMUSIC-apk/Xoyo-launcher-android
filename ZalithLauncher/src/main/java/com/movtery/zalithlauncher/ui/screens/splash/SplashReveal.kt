@@ -107,26 +107,30 @@ fun SplashRevealOverlay(startUptimeMs: Long) {
         }
         val ringR = outerRDp * 0.64f * pxPerDp
 
-        val t = elapsedMs.toFloat()
-        val r = ringR + (cover - ringR) * SplashRevealSpec.radiusFrac(t)
-        val edgeFade = 1f - SplashRevealSpec.seg(t, 780f, SplashRevealSpec.FullCoverMs)
+        // XOYO: cache brush/path theo kích thước thay vì tạo mới mỗi frame, và
+        // chỉ đọc thời gian trong pha vẽ (bên dưới) để overlay không recompose
+        // mỗi frame đúng lúc MainActivity đang vẽ frame đầu tiên.
+        val revealBrush = remember(w, h) {
+            Brush.radialGradient(
+                colors = listOf(RevealCore, RevealBg),
+                center = Offset(cx, cy),
+                radius = cover * 0.85f
+            )
+        }
+        val holePath = remember { Path() }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val holePath = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(Rect(0f, 0f, size.width, size.height))
-                if (r > 0f) {
-                    addOval(Rect(cx - r, cy - r, cx + r, cy + r))
-                }
+            val t = elapsedMs.toFloat()
+            val r = ringR + (cover - ringR) * SplashRevealSpec.radiusFrac(t)
+            val edgeFade = 1f - SplashRevealSpec.seg(t, 780f, SplashRevealSpec.FullCoverMs)
+
+            holePath.reset()
+            holePath.fillType = PathFillType.EvenOdd
+            holePath.addRect(Rect(0f, 0f, size.width, size.height))
+            if (r > 0f) {
+                holePath.addOval(Rect(cx - r, cy - r, cx + r, cy + r))
             }
-            drawPath(
-                path = holePath,
-                brush = Brush.radialGradient(
-                    colors = listOf(RevealCore, RevealBg),
-                    center = Offset(cx, cy),
-                    radius = cover * 0.85f
-                )
-            )
+            drawPath(path = holePath, brush = revealBrush)
             if (r > 0f && edgeFade > 0f) {
                 val center = Offset(cx, cy)
                 drawCircle(

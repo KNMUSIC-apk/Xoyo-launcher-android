@@ -32,5 +32,10 @@ enum class HideLayerWhen {
     /**
      * 触摸操作时不隐藏
      */
-    None
+    None,
+
+    /**
+     * XOYO: 完全隐藏所有控制层（如旋屏完成后），直到下一次触摸重新显示
+     */
+    Hidden
 }

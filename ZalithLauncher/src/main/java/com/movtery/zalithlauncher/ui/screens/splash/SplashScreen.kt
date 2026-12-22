@@ -147,9 +147,14 @@ private fun LoadingScreen(
 ) {
     val state by loadingState.collectAsStateWithLifecycle()
 
+    // XOYO: chỉ truyền các trường thật sự dùng để vẽ (message/error/finished)
+    // thay vì cả SplashLoadingState — tiến độ thay đổi liên tục sẽ không còn
+    // kéo theo recompose toàn bộ intro mỗi lần SplashActivity cập nhật.
     SplashLoadingScreen(
         modifier = Modifier.fillMaxSize(),
-        state = state,
+        message = state.message,
+        error = state.error,
+        finished = state.finished,
         onRetry = onRetryLoading,
         onExitHandoff = onExitHandoff
     )
