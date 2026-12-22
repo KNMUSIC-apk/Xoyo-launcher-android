@@ -196,9 +196,16 @@ val prepareXoyoRuntimePack by tasks.registering(org.gradle.api.tasks.Copy::class
     }
     into(xoyoRuntimePackStaging)
     doLast {
-        // Sinh manifest.json cho LWJGL/JNA ngay trong gói (bản lite không còn
-        // manifest trong APK để đọc lúc chạy).
-        writeComponentAssetManifests(xoyoRuntimePackStaging.get().asFile)
+        // Sinh manifest.json cho JNA/LWJGL ngay trong gói (bản lite không còn
+        // manifest trong APK để đọc lúc chạy). Chỉ các component nằm trong gói;
+        // components/* vẫn đóng trong APK lite nên không có ở đây.
+        val stagingRoot = xoyoRuntimePackStaging.get().asFile
+        val packPaths = mutableListOf("runtimes/jna")
+        File(stagingRoot, "app_runtime/lwjgl").listFiles()
+            ?.filter { it.isDirectory }
+            ?.sortedBy { it.name }
+            ?.forEach { packPaths += "app_runtime/lwjgl/${it.name}" }
+        packPaths.forEach { writeAssetManifest(stagingRoot, it) }
     }
 }
 
