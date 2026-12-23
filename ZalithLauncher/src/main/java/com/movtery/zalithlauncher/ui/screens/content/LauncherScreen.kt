@@ -118,7 +118,13 @@ import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.IconButton
+import com.movtery.zalithlauncher.ui.components.AuroraBackground
+import com.movtery.zalithlauncher.ui.components.EmberBackground
+import com.movtery.zalithlauncher.ui.components.GradientSheen
 import com.movtery.zalithlauncher.ui.components.MarqueeText
+import com.movtery.zalithlauncher.ui.components.PixelRippleBackground
+import com.movtery.zalithlauncher.ui.components.RainbowBackground
+import com.movtery.zalithlauncher.ui.components.StarsBackground
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.enums.VersionCardTheme
 import com.movtery.zalithlauncher.ui.components.PetModelView
@@ -827,6 +833,30 @@ private fun CurrentVersionCard(
             bgStartTarget = Color(0xFF12507A)
             bgEndTarget = Color(0xFF04182B)
         }
+        VersionCardTheme.PIXEL_RIPPLE -> {
+            bgStartTarget = Color(0xFF0D2B57)
+            bgEndTarget = Color(0xFF050F22)
+        }
+        VersionCardTheme.AURORA -> {
+            bgStartTarget = Color(0xFF1B1040)
+            bgEndTarget = Color(0xFF070418)
+        }
+        VersionCardTheme.STARFIELD -> {
+            bgStartTarget = Color(0xFF0A1030)
+            bgEndTarget = Color(0xFF03040C)
+        }
+        VersionCardTheme.SUNSET -> {
+            bgStartTarget = Color(0xFF3A1C5E)
+            bgEndTarget = Color(0xFF9C4A1A)
+        }
+        VersionCardTheme.EMBER -> {
+            bgStartTarget = Color(0xFF241005)
+            bgEndTarget = Color(0xFF0B0402)
+        }
+        VersionCardTheme.RAINBOW -> {
+            bgStartTarget = Color(0xFF2A0A3D)
+            bgEndTarget = Color(0xFF0D0318)
+        }
     }
     val bgStart by animateColorAsState(bgStartTarget, label = "versionCardBgStart")
     val bgEnd by animateColorAsState(bgEndTarget, label = "versionCardBgEnd")
@@ -845,109 +875,135 @@ private fun CurrentVersionCard(
                 .joinToString(" · ")
         }
     }
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.linearGradient(listOf(bgStart, bgEnd)))
             .border(
                 width = 1.5.dp,
                 color = MaterialTheme.colorScheme.primary,
                 shape = shape,
-            )
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            ),
     ) {
-        // Ô logo phiên bản: bấm vào để mở danh sách phiên bản chọn phiên bản khác.
+        // XOYO: lớp nền thẻ — gradient chuyển màu mượt bên dưới, lớp hiệu ứng
+        // động (nếu chủ đề có) phủ lên trên, nội dung thẻ nằm trên cùng.
         Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .background(if (themed) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                .clickable(onClick = onOpenVersionList),
-            contentAlignment = Alignment.Center,
-        ) {
-            VersionIconImage(version = version, modifier = Modifier.size(40.dp))
+            Modifier
+                .matchParentSize()
+                .background(Brush.linearGradient(listOf(bgStart, bgEnd))),
+        )
+        when (cardTheme) {
+            VersionCardTheme.PIXEL_RIPPLE -> PixelRippleBackground(Modifier.fillMaxSize())
+            VersionCardTheme.AURORA -> AuroraBackground(Modifier.fillMaxSize())
+            VersionCardTheme.STARFIELD -> StarsBackground(
+                Modifier.fillMaxSize(),
+                starColor = Color.White,
+                starCount = 56,
+            )
+            VersionCardTheme.EMBER -> EmberBackground(Modifier.fillMaxSize())
+            VersionCardTheme.RAINBOW -> RainbowBackground(Modifier.fillMaxSize())
+            VersionCardTheme.VIOLET,
+            VersionCardTheme.GOLD,
+            VersionCardTheme.VERDANT,
+            VersionCardTheme.OCEAN,
+            VersionCardTheme.SUNSET -> GradientSheen(Modifier.fillMaxSize())
+            VersionCardTheme.DEFAULT -> Unit
         }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onOpenVersionList),
+        Row(
+            modifier = Modifier.padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            MarqueeText(text = name, color = if (themed) Color.White else Color.Unspecified, style = MaterialTheme.typography.titleMedium)
-            val subtitle = summary ?: stringResource(R.string.versions_manage_invalid)
-            if (subtitle.isNotEmpty()) {
-                MarqueeText(
-                    text = subtitle,
-                    color = when {
-                        themed && summary == null -> Color(0xFFFFB4A8)
-                        themed -> Color.White.copy(alpha = 0.72f)
-                        summary == null -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.widthIn(min = 140.dp, max = 176.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val launchText = stringResource(R.string.main_launch_game)
-            Button(
+            // Ô logo phiên bản: bấm vào để mở danh sách phiên bản chọn phiên bản khác.
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(MaterialTheme.shapes.extraLarge)
-                    .launchShimmer(isVisible),
-                onClick = onLaunch,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    .size(56.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(if (themed) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    .clickable(onClick = onOpenVersionList),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    painter = painterResource(R.drawable.ic_play_arrow_filled),
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = launchText, maxLines = 1)
+                VersionIconImage(version = version, modifier = Modifier.size(40.dp))
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onOpenVersionList),
             ) {
-                FilledTonalButton(
-                    onClick = onSettings,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                ) {
-                    Icon(
-                        modifier = Modifier.size(18.dp),
-                        painter = painterResource(R.drawable.ic_settings_filled),
-                        contentDescription = stringResource(R.string.versions_manage_settings),
+                MarqueeText(text = name, color = if (themed) Color.White else Color.Unspecified, style = MaterialTheme.typography.titleMedium)
+                val subtitle = summary ?: stringResource(R.string.versions_manage_invalid)
+                if (subtitle.isNotEmpty()) {
+                    MarqueeText(
+                        text = subtitle,
+                        color = when {
+                            themed && summary == null -> Color(0xFFFFB4A8)
+                            themed -> Color.White.copy(alpha = 0.72f)
+                            summary == null -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 }
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    VersionAccountSelector(version, forceLightContent = themed)
-                }
-                // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
-                FilledTonalButton(
-                    onClick = {
-                        val themes = VersionCardTheme.entries
-                        LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
-                        sparkleSpins++
-                    },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            }
+            Column(
+                modifier = Modifier.widthIn(min = 140.dp, max = 176.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val launchText = stringResource(R.string.main_launch_game)
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .launchShimmer(isVisible),
+                    onClick = onLaunch,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 ) {
                     Icon(
-                        modifier = Modifier.size(18.dp).rotate(sparkleRotation),
-                        painter = painterResource(R.drawable.ic_sparkles),
-                        contentDescription = stringResource(R.string.version_card_background),
+                        modifier = Modifier.size(20.dp),
+                        painter = painterResource(R.drawable.ic_play_arrow_filled),
+                        contentDescription = null,
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = launchText, maxLines = 1)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = onSettings,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_settings_filled),
+                            contentDescription = stringResource(R.string.versions_manage_settings),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        VersionAccountSelector(version, forceLightContent = themed)
+                    }
+                    // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
+                    FilledTonalButton(
+                        onClick = {
+                            val themes = VersionCardTheme.entries
+                            LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
+                            sparkleSpins++
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp).rotate(sparkleRotation),
+                            painter = painterResource(R.drawable.ic_sparkles),
+                            contentDescription = stringResource(R.string.version_card_background),
+                        )
+                    }
                 }
             }
         }

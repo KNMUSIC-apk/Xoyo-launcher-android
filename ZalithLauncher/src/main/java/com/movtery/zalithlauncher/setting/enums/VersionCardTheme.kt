@@ -18,13 +18,21 @@
 package com.movtery.zalithlauncher.setting.enums
 
 /**
- * XOYO: nền thẻ phiên bản hiện tại ở sảnh. DEFAULT dùng màu bề mặt mặc định,
- * các giá trị còn lại là gradient đổi vòng bằng nút Sparkles trên thẻ.
+ * XOYO: nền thẻ phiên bản hiện tại ở sảnh, đổi vòng bằng nút Sparkles.
+ * DEFAULT dùng màu bề mặt mặc định; VIOLET..SUNSET là gradient (kèm vệt
+ * sáng quét ngang cho nhóm gradient); các mục còn lại là lớp hiệu ứng
+ * động riêng (sóng pixel, cực quang, sao đêm, than hồng, cầu vồng xoay).
  */
 enum class VersionCardTheme {
     DEFAULT,
     VIOLET,
     GOLD,
     VERDANT,
-    OCEAN
+    OCEAN,
+    PIXEL_RIPPLE,
+    AURORA,
+    STARFIELD,
+    SUNSET,
+    EMBER,
+    RAINBOW
 }

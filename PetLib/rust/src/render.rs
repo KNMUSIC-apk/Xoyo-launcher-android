@@ -193,21 +193,21 @@ pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPa
             whole_uv: false,
         });
     }
-    // 翅膀：成对薄盒挂在背部上沿 (0,11,-3)，绕 Y 向后外张、绕 X 微抬，
-    // 并跟随披风摆动量做轻微扇动；整幅纹理映射，左右半图各属一侧。
+    // 翅膀：成对薄盒挂在肩背 (0,12,-2.5)；盒宽高比贴合半图（约 502:883）
+    // 避免纵向压扁；先绕 Z 抬起外梢（按侧取正使外侧上扬），再绕 X 让翼面
+    // 后倾、绕 Y 将外梢向后张开，并跟随披风摆动量轻微扇动；整幅纹理映射，
+    // 左右半图各属一侧。
     if scene.wing.is_some() {
         for side in [-1f32, 1f32] {
             v.push(BoxPart {
-                size: Vec3::new(19., 12., 0.7),
+                size: Vec3::new(11.5, 20., 0.7),
                 uv: Vec2::ZERO,
                 transform: body_chain
-                    * Mat4::from_translation(Vec3::new(0., 11., -3.))
-                    * Mat4::from_quat(pose::rotation(
-                        -0.18 + pose.cape.x * 0.35,
-                        side * 0.52,
-                        side * -0.16,
-                    ))
-                    * Mat4::from_translation(Vec3::new(side * 9.5, -4., -0.5)),
+                    * Mat4::from_translation(Vec3::new(0., 12., -2.5))
+                    * Mat4::from_quat(pose::rotation(0., side * 0.35, 0.))
+                    * Mat4::from_quat(pose::rotation(-0.25 + pose.cape.x * 0.3, 0., 0.))
+                    * Mat4::from_quat(pose::rotation(0., 0., side * 0.32))
+                    * Mat4::from_translation(Vec3::new(side * 9., 4., -1.)),
                 inflate: 0.,
                 mirror: false,
                 whole_uv: true,
@@ -518,7 +518,9 @@ fn draw_box(band: &mut Band, b: &BoxPart, tex: &Texture, light: &Lighting) {
             // 高按纹理宽高比折算，正/背两面各占全图。
             let full_h = 64. * tex.height as f32 / tex.width as f32;
             regions[4] = (0., 0., 64., full_h);
-            regions[5] = (0., 0., 64., full_h);
+            // 背面按 local +X 采样纹理左端，负宽让根部回到内侧、尖端朝外，
+            // 与正面一致地读图（否则根尖互换、画面镜像）。
+            regions[5] = (64., 0., -64., full_h);
         }
         let sz = b.size + Vec3::splat(b.inflate);
         let planes = [
