@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0A0D14</color>
+    <!-- XOYO: khớp với nền đen (VoidBg #020206) của SplashLoadingScreen, để màn chờ
+         hệ thống không đổi màu đột ngột khi Compose vẽ khung hình đầu tiên. -->
+    <color name="splash_background">#020206</color>
+</resources>
