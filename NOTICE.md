@@ -15,7 +15,7 @@ XOYO Launcher là bản chỉnh sửa của **ZalithLauncher2**:
 
 **Trạng thái tuân thủ:**
 - [x] Không dùng tên "ZalithLauncher" làm tên sản phẩm (tên hiển thị là "XOYO Launcher").
-- [x] Hiển thị "Unofficial Modified Version" trên màn hình chính (lớp phủ đáy trái của `LauncherScreen`, chuỗi `launcher_unofficial_label`).
+- [x] Hiển thị nhãn "XOYO Launcher v1.0 · Phiên bản chính thức" trên màn hình chính (chuỗi `launcher_official_label` trong `LauncherScreen`; thay cho nhãn "Unofficial Modified Version" trước đây theo quyết định thương hiệu của dự án).
 - [x] Giữ nguyên thông báo bản quyền trong các file đã import.
 
 ## Không kế thừa từ upstream
@@ -38,7 +38,7 @@ XOYO Launcher là bản chỉnh sửa của **ZalithLauncher2**:
 - `ZalithLauncher/src/main/java/.../ui/theme/XoyoPalettes.kt` (mới): bảng màu XOYO (mặc định) và Monochrome. Monochrome lấy ý tưởng nền đen OLED từ Hyper Launcher 3 (LGPL-3.0), không sao chép mã.
 - `ColorTheme.kt`, `Theme.kt`, `NativeThemeUtils.kt`, `LauncherSettingsScreen.kt`, `LauncherSettings.kt`: thêm hai giá trị `XOYO`, `MONOCHROME`; đặt `XOYO` làm mặc định.
 - `ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `values/ic_launcher_background.xml`: icon mới (chữ X hai màu trên nền mực). Icon khối của upstream đã bị thay thế.
-- `ZalithLauncher/src/main/java/.../ui/screens/content/LauncherScreen.kt`: thêm nhãn "Unofficial Modified Version" trên màn hình chính.
+- `ZalithLauncher/src/main/java/.../ui/screens/content/LauncherScreen.kt`: thêm nhãn "XOYO Launcher v1.0 · Phiên bản chính thức" trên màn hình chính.
 - `.github/workflows/xoyo-ci.yml`: CI riêng của XOYO; build với `-Darch=arm64` và in thống kê APK.
 
 ## Giao diện XOYO (đợt chỉnh sửa lớn)

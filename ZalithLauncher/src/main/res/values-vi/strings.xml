@@ -65,7 +65,7 @@
     <string name="theme_color_verdant_dawn">Xám xanh</string>
     <string name="theme_color_xoyo">XOYO</string>
     <string name="theme_color_monochrome">Đơn sắc (OLED)</string>
-    <string name="launcher_unofficial_label">%1$s · Phiên bản chỉnh sửa không chính thức</string>
+    <string name="launcher_official_label">%1$s v1.0 · Phiên bản chính thức</string>
     <string name="theme_color_picker_title">Tùy chọn màu</string>
     <string name="crash_launcher_title">%s đã gặp một lỗi nghiêm trọng</string>
     <string name="crash_launcher_message">Ứng dụng đã bị đóng một cách bất ngờ. Những dòng nhật kí trò chơi phía dưới sẽ giúp các dev cải thiện app.</string>

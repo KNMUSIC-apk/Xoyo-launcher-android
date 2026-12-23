@@ -1064,13 +1064,13 @@ private fun ActionMenu(
                 }
             }
         }
-        // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
+        // Nhãn thương hiệu XOYO Launcher v1.0 chính thức trên màn hình chính
         Text(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
                 .alpha(0.6f),
-            text = stringResource(R.string.launcher_unofficial_label, BuildKeys.LAUNCHER_NAME),
+            text = stringResource(R.string.launcher_official_label, BuildKeys.LAUNCHER_NAME),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,

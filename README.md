@@ -2,14 +2,14 @@
 
 Launcher Android cho Minecraft: Java Edition, phát triển từ [ZalithLauncher2](https://github.com/ZalithLauncher/ZalithLauncher2).
 
-> Đây là bản chỉnh sửa không chính thức. Xem [LICENSE](LICENSE) và [NOTICE.md](NOTICE.md) để biết điều kiện sử dụng và danh sách thay đổi.
+> Đây là **XOYO Launcher v1.0** chính thức, phát triển từ [ZalithLauncher2](https://github.com/ZalithLauncher/ZalithLauncher2). Xem [LICENSE](LICENSE) và [NOTICE.md](NOTICE.md) để biết điều kiện sử dụng và danh sách thay đổi.
 
 ## Trạng thái
 
 Nhánh `zalith-base` đang được chuyển đổi từ mã của ZalithLauncher2:
 - Đã bỏ keystore, mật khẩu ký và legal docs của upstream.
 - Đã đổi application ID thành `com.xoyo.launcher`.
-- Đã có bảng màu XOYO (mặc định) và Monochrome, icon mới, nhãn "Unofficial Modified Version" trên màn hình chính.
+- Đã có bảng màu XOYO (mặc định) và Monochrome, icon mới, nhãn "XOYO Launcher v1.0 · Phiên bản chính thức" trên màn hình chính.
 - Khi tạo bố cục điều khiển mới có thể chọn mẫu cảm ứng (dựa trên Cubiq Launcher, GPL-3.0; xem [NOTICE.md](NOTICE.md)).
 - Giao diện mới: sidebar trên màn hình rộng, thanh dưới và trang "Thêm" trên màn hình hẹp.
 - Tổng quan trên trang chủ mở đầu bằng thẻ "Phiên bản Minecraft": chọn Java Edition, danh sách phiên bản đã cài và nút Khởi chạy. Khối thao tác nhanh và nút PLAY lớn ở thẻ bên cạnh đã được bỏ; các lối vào cũ vẫn còn trong sidebar.
