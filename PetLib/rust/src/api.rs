@@ -31,8 +31,8 @@ impl Default for LightingParams {
 pub struct PetModel {
     skin: Skin,
     cape: Option<Texture>,
-    /// 翅膀纹理对（左、右），由成对 PNG 左右等分得到
-    wing: Option<(Texture, Texture)>,
+    /// 翅膀纹理（三维网格共用几何，仅纹理随样式变化）
+    wing: Option<Texture>,
     lighting: Lighting,
     lighting_params: LightingParams,
     skeleton: Skeleton,
@@ -73,9 +73,9 @@ impl PetModel {
         Ok(())
     }
 
-    /// 替换翅膀（成对 PNG，左右等分），None 移除。
+    /// 替换翅膀纹理（64 基 PNG，三维网格共用），None 移除。
     pub fn set_wing(&mut self, bytes: Option<&[u8]>) -> Result<(), String> {
-        self.wing = bytes.map(skin::load_wings).transpose()?;
+        self.wing = bytes.map(skin::load_wing).transpose()?;
         Ok(())
     }
 
@@ -184,7 +184,7 @@ impl PetModel {
             &render::SceneParams {
                 skin: &self.skin,
                 cape: self.cape.as_ref(),
-                wing: self.wing.as_ref().map(|wing| (&wing.0, &wing.1)),
+                wing: self.wing.as_ref(),
                 outer_layer: self.outer_layer,
             },
             &self.lighting,
@@ -210,7 +210,7 @@ impl PetModel {
             &render::SceneParams {
                 skin: &self.skin,
                 cape: self.cape.as_ref(),
-                wing: self.wing.as_ref().map(|wing| (&wing.0, &wing.1)),
+                wing: self.wing.as_ref(),
                 outer_layer: self.outer_layer,
             },
         );
@@ -220,8 +220,6 @@ impl PetModel {
                 kind: match p.tex {
                     render::Tex::Skin => "skin",
                     render::Tex::Cape => "cape",
-                    render::Tex::WingL => "wing_l",
-                    render::Tex::WingR => "wing_r",
                 }
                 .to_string(),
                 size: p.size.to_array(),
@@ -327,14 +325,10 @@ mod tests {
     #[test]
     fn wings_add_pixels_behind_body() {
         let mut model = test_model();
-        // 左半红、右半绿的成对纹理；背面视角下双翼应完整可见。
-        let mut img = image::RgbaImage::new(200, 200);
-        for (x, _, p) in img.enumerate_pixels_mut() {
-            *p = if x < 100 {
-                image::Rgba([220, 40, 40, 255])
-            } else {
-                image::Rgba([40, 200, 40, 255])
-            };
+        // 测试皮肤为纯红，翅膀用纯蓝 64×64 纹理以便区分；背面视角下三维翅膀应整体可见。
+        let mut img = image::RgbaImage::new(64, 64);
+        for p in img.pixels_mut() {
+            *p = image::Rgba([30, 60, 230, 255]);
         }
         let mut png = Vec::new();
         img.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
@@ -348,16 +342,48 @@ mod tests {
                 .render(w, h, i as f32 / 60., 1. / 60., &mut out)
                 .unwrap();
         }
-        let reddish = out
+        let bluish = out
             .chunks_exact(4)
-            .filter(|p| p[3] > 200 && p[0] as i32 - p[1] as i32 > 80)
+            .filter(|p| p[3] > 200 && p[2] as i32 - p[0] as i32 > 80)
             .count();
-        let greenish = out
+        assert!(bluish > 500, "wing pixels insufficient: {bluish}");
+    }
+
+    #[test]
+    fn wings_are_removed_when_unset() {
+        let mut model = test_model();
+        let mut img = image::RgbaImage::new(64, 64);
+        for p in img.pixels_mut() {
+            *p = image::Rgba([30, 60, 230, 255]);
+        }
+        let mut png = Vec::new();
+        img.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        model.set_wing(Some(&png)).unwrap();
+        model.set_wing(None).unwrap();
+        let (w, h) = (225usize, 262usize);
+        let mut out = vec![0u8; w * h * 4];
+        model.set_model_yaw(std::f32::consts::PI);
+        model.render(w, h, 0., 1. / 60., &mut out).unwrap();
+        let bluish = out
             .chunks_exact(4)
-            .filter(|p| p[3] > 200 && p[1] as i32 - p[0] as i32 > 80)
+            .filter(|p| p[3] > 200 && p[2] as i32 - p[0] as i32 > 80)
             .count();
-        assert!(reddish > 300, "left wing pixels insufficient: {reddish}");
-        assert!(greenish > 300, "right wing pixels insufficient: {greenish}");
+        assert_eq!(bluish, 0, "wings must disappear after set_wing(None)");
+    }
+
+    #[test]
+    fn wing_rejects_non_png_and_bad_size() {
+        let mut model = test_model();
+        assert!(model.set_wing(Some(b"not a png at all, really")).is_err());
+        let mut img = image::RgbaImage::new(100, 100);
+        for p in img.pixels_mut() {
+            *p = image::Rgba([1, 2, 3, 255]);
+        }
+        let mut png = Vec::new();
+        img.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        assert!(model.set_wing(Some(&png)).is_err(), "100x100 is not a 64 multiple");
     }
 
     #[test]

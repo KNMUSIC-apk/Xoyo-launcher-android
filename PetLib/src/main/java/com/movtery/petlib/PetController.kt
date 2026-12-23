@@ -147,8 +147,8 @@ class PetController(
     }
 
     /**
-     * 替换翅膀（成对 PNG，左右等分）
-     * @param wings 翅膀 PNG 数据，为 null 则移除
+     * 替换翅膀纹理（三维网格共用，仅纹理随样式变化）
+     * @param wings 64×64 翅膀 PNG 数据，为 null 则移除
      * @param onError 失败时在渲染线程的回调
      */
     fun setWing(

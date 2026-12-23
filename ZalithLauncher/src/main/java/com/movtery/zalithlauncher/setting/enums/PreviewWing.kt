@@ -19,9 +19,13 @@
 package com.movtery.zalithlauncher.setting.enums
 
 /**
- * XOYO: cánh trang trí vẽ thêm phía sau nhân vật ở khung xem trước 3D
+ * XOYO: cánh 3D trang trí gắn phía sau lưng nhân vật ở khung xem trước
  * của launcher (màn Tài khoản + sảnh). Chỉ hiển thị trong launcher,
  * không xuất hiện trong game.
+ *
+ * Ba kiểu dùng chung một lưới cánh 3D (PetLib) và khác nhau ở texture:
+ * VIOLET = cánh đen (evil_wings), GOLD = cánh rồng (dragon_wings),
+ * VERDANT = cánh thiên thần (angel_wings), theo thứ tự tệp đã gửi.
  */
 enum class PreviewWing {
     NONE,

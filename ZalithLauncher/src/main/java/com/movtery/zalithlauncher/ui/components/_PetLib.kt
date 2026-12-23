@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.ui.components
 
 import android.content.Context
 import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -87,9 +88,9 @@ private fun Context.loadDefaultSkin(arm: ArmModel?): ByteArray = if (arm == ArmM
     assets.open("skin/steve.png")
 }.use { it.readBytes() }
 
-/** XOYO: 读取翅膀 PNG 原始字节（drawable-nodpi），未选择翅膀时为 null */
+/** XOYO: đọc texture 64×64 của cánh 3D (res/raw), chưa chọn cánh thì trả về null */
 private fun Context.loadWingBytes(wing: PreviewWing): ByteArray? =
-    wing.drawableRes()?.let { resources.openRawResource(it).readBytes() }
+    wing.textureRes()?.let { resources.openRawResource(it).readBytes() }
 
 /**
  * 玩家模型预览的中介组件：内部组装控制器生命周期、皮肤与披风加载、
@@ -97,7 +98,7 @@ private fun Context.loadWingBytes(wing: PreviewWing): ByteArray? =
  *
  * @param skin 皮肤数据，null 时使用按臂型区分的默认皮肤
  * @param cape 披风数据，null 时无披风
- * @param wing XOYO: 翅膀样式，NONE 时无翅膀（3D 渲染在角色背后）
+ * @param wing XOYO: 翅膀样式，NONE 时无翅膀（三维翅膀挂在角色背后）
  * @param arm 手臂模型类别，null 按皮肤自动检测
  * @param yaw 整体偏航角（弧度），参数变化时模型转向该角度
  * @param animation 循环动画，null 不播放
@@ -181,7 +182,16 @@ fun PetModelView(
     )
 }
 
-/** Ánh xạ mẫu cánh xem trước sang tài nguyên vẽ sẵn trong app. */
+/** Ánh xạ kiểu cánh sang texture 64×64 của mô hình 3D (mọi kiểu dùng chung một lưới cánh). */
+@RawRes
+private fun PreviewWing.textureRes(): Int? = when (this) {
+    PreviewWing.NONE -> null
+    PreviewWing.VIOLET -> R.raw.wing_texture_violet
+    PreviewWing.GOLD -> R.raw.wing_texture_gold
+    PreviewWing.VERDANT -> R.raw.wing_texture_verdant
+}
+
+/** Ảnh xem trước (kết xuất từ mô hình 3D) hiển thị trong bộ chọn cánh. */
 @DrawableRes
 private fun PreviewWing.drawableRes(): Int? = when (this) {
     PreviewWing.NONE -> null

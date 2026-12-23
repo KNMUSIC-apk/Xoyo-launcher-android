@@ -135,9 +135,9 @@ pub fn load_cape(bytes: &[u8]) -> Result<Texture, String> {
     Texture::decode(bytes)
 }
 
-/// XOYO: 翅膀纹理（成对 PNG，左半/右半各属一侧），尺寸上限较披风放宽，
-/// 解码前校验声明尺寸以拒绝解码炸弹。
-pub fn load_wings(bytes: &[u8]) -> Result<(Texture, Texture), String> {
+/// XOYO: 翅膀纹理。三维网格的 UV 以 64 基布局给出，纹理可为 64×64 或
+/// 等比放大的正方形高清图；解码前校验声明尺寸以拒绝解码炸弹。
+pub fn load_wing(bytes: &[u8]) -> Result<Texture, String> {
     if bytes.len() > 8 * 1024 * 1024 {
         return Err("Wing file must not exceed 8 MB.".into());
     }
@@ -149,20 +149,10 @@ pub fn load_wings(bytes: &[u8]) -> Result<(Texture, Texture), String> {
     }
     let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
     let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
-    if w < 64 || w > 2048 || w % 2 != 0 || h < 32 || h > 2048 {
-        return Err("Wing texture must be an even-width PNG up to 2048x2048.".into());
+    if !(64..=1024).contains(&w) || w % 64 != 0 || h != w {
+        return Err("Wing texture must be a square PNG of 64×64 or a multiple, up to 1024×1024.".into());
     }
-    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
-        .map_err(|e| e.to_string())?
-        .into_rgba8();
-    let (w, h) = (image.width(), image.height());
-    if w % 2 != 0 {
-        return Err("Wing texture width must be even.".into());
-    }
-    let half = w / 2;
-    let left = image::imageops::crop_imm(&image, 0, 0, half, h).to_image();
-    let right = image::imageops::crop_imm(&image, half, 0, half, h).to_image();
-    Ok((Texture::from_image(left), Texture::from_image(right)))
+    Texture::decode(bytes)
 }
 
 /// slim 臂型自动检测
