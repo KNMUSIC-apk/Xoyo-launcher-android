@@ -140,7 +140,12 @@ jobs:
           except OSError:
               lines = []
           pat = re.compile(r'(error\[| error:|e: file|FAILED|What went wrong|> Task .*FAILED|Caused by:|Execution failed)')
-          hits = [ln.strip() for ln in lines if pat.search(ln)]
+          hits = []
+          for i, ln in enumerate(lines):
+              if 'error[' in ln or ' error:' in ln:
+                  ctx = ' '.join(x.strip() for x in lines[i:i+9])
+                  hits.append(ctx)
+          hits += [ln.strip() for ln in lines if pat.search(ln)]
           for msg in hits[:25]:
               m = msg[:480].replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
               print(f'::error title=Lỗi build::{m}')
