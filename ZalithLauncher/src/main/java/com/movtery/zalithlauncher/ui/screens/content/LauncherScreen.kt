@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -345,7 +346,9 @@ private fun PetModelContent(
         }
     }
 
-    // PetLib tính tỉ lệ theo chiều rộng. Chừa chỗ cho đầu và chân kể cả khi xoay skin.
+    // PetLib tính tỉ lệ theo chiều rộng: bề ngang view càng lớn model càng to.
+    // Tăng bề ngang lên 1.45x và dịch khung lên nhẹ để model to hơn trong
+    // banner (phần bị cắt bởi mép khung ưu tiên rơi vào chân).
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -354,7 +357,8 @@ private fun PetModelContent(
         PetModelView(
             modifier = Modifier
                 .height(modelHeight)
-                .width(modelHeight * 1.2f),
+                .width(modelHeight * 1.45f)
+                .offset(y = -modelHeight * 0.03f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,

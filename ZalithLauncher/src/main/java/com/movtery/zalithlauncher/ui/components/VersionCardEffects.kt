@@ -11,7 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -151,7 +151,7 @@ fun RainbowBackground(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
         Box(
             Modifier
-                .size(maxWidth * 1.6f)
+                .requiredSize(maxWidth * 1.6f)
                 .align(Alignment.Center)
                 .rotate(rotation)
                 .background(Brush.sweepGradient(colors)),
