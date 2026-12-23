@@ -231,6 +231,24 @@ pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeSetCape<'local
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeSetWing<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass,
+    ptr: jlong,
+    bytes: JByteArray,
+) -> JString<'local> {
+    let error = guard(|| {
+        // SAFETY: 句柄由宿主渲染线程独占使用。
+        let Some(model) = (unsafe { model_from(ptr) }) else {
+            return Some("Invalid model handle.".to_string());
+        };
+        let data = read_bytes(&mut env, &bytes);
+        model.set_wing(data.as_deref()).err()
+    });
+    error_or_null(&mut env, error)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_movtery_petlib_PetLibNative_nativeSetLighting(
     _env: JNIEnv,
     _class: JClass,

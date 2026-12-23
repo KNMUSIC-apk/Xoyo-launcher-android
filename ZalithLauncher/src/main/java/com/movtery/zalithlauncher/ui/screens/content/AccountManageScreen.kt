@@ -79,7 +79,6 @@ import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.PetModelView
 import com.movtery.zalithlauncher.ui.components.PreviewWingSelector
-import com.movtery.zalithlauncher.ui.components.PreviewWingsBackdrop
 import com.movtery.zalithlauncher.ui.components.ScalingActionButton
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
@@ -311,24 +310,17 @@ private fun ActionsLayout(
                     ?.inputStream()?.use { it.readBytes() }
             }
         }
-        Box(
+        PetModelView(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-        ) {
-            // XOYO: cánh trang trí sau lưng nhân vật ở khung xem trước (chỉ trong launcher)
-            PreviewWingsBackdrop(
-                wing = LauncherSettings.previewWing.state,
-                modifier = Modifier.fillMaxSize(),
-            )
-            PetModelView(
-                modifier = Modifier.fillMaxSize(),
-                skin = skinBytes,
-                cape = capeBytes,
-                arm = armModel,
-                yaw = Math.toRadians(35.0).toFloat()
-            )
-        }
+                .fillMaxWidth(),
+            skin = skinBytes,
+            cape = capeBytes,
+            arm = armModel,
+            // XOYO: 翅膀以 3D 形式渲染在角色背后（仅启动器预览内）
+            wing = LauncherSettings.previewWing.state,
+            yaw = Math.toRadians(35.0).toFloat()
+        )
 
         PreviewWingSelector(
             modifier = Modifier

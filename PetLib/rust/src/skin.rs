@@ -135,6 +135,36 @@ pub fn load_cape(bytes: &[u8]) -> Result<Texture, String> {
     Texture::decode(bytes)
 }
 
+/// XOYO: 翅膀纹理（成对 PNG，左半/右半各属一侧），尺寸上限较披风放宽，
+/// 解码前校验声明尺寸以拒绝解码炸弹。
+pub fn load_wings(bytes: &[u8]) -> Result<(Texture, Texture), String> {
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("Wing file must not exceed 8 MB.".into());
+    }
+    if !bytes.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10]) {
+        return Err("Please select a PNG wing texture.".into());
+    }
+    if bytes.len() < 24 {
+        return Err("PNG file is incomplete.".into());
+    }
+    let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
+    let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
+    if w < 64 || w > 2048 || w % 2 != 0 || h < 32 || h > 2048 {
+        return Err("Wing texture must be an even-width PNG up to 2048x2048.".into());
+    }
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+        .map_err(|e| e.to_string())?
+        .into_rgba8();
+    let (w, h) = (image.width(), image.height());
+    if w % 2 != 0 {
+        return Err("Wing texture width must be even.".into());
+    }
+    let half = w / 2;
+    let left = image::imageops::crop(&image, 0, 0, half, h).to_image();
+    let right = image::imageops::crop(&image, half, 0, half, h).to_image();
+    Ok((Texture::from_image(left), Texture::from_image(right)))
+}
+
 /// slim 臂型自动检测
 fn detect_arm(image: &RgbaImage) -> ArmModel {
     let k = image.width() / 64;

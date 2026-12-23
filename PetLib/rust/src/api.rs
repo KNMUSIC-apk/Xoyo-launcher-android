@@ -31,6 +31,8 @@ impl Default for LightingParams {
 pub struct PetModel {
     skin: Skin,
     cape: Option<Texture>,
+    /// 翅膀纹理对（左、右），由成对 PNG 左右等分得到
+    wing: Option<(Texture, Texture)>,
     lighting: Lighting,
     lighting_params: LightingParams,
     skeleton: Skeleton,
@@ -45,6 +47,7 @@ impl PetModel {
         Ok(Self {
             skin: Skin::load(skin_bytes, arm)?,
             cape: None,
+            wing: None,
             lighting: Lighting::new(&LightingParams::default()),
             lighting_params: LightingParams::default(),
             skeleton: Skeleton::new(),
@@ -67,6 +70,12 @@ impl PetModel {
     /// 替换披风，None 移除。
     pub fn set_cape(&mut self, bytes: Option<&[u8]>) -> Result<(), String> {
         self.cape = bytes.map(skin::load_cape).transpose()?;
+        Ok(())
+    }
+
+    /// 替换翅膀（成对 PNG，左右等分），None 移除。
+    pub fn set_wing(&mut self, bytes: Option<&[u8]>) -> Result<(), String> {
+        self.wing = bytes.map(skin::load_wings).transpose()?;
         Ok(())
     }
 
@@ -175,6 +184,7 @@ impl PetModel {
             &render::SceneParams {
                 skin: &self.skin,
                 cape: self.cape.as_ref(),
+                wing: self.wing.as_ref().map(|wing| (&wing.0, &wing.1)),
                 outer_layer: self.outer_layer,
             },
             &self.lighting,
@@ -200,6 +210,7 @@ impl PetModel {
             &render::SceneParams {
                 skin: &self.skin,
                 cape: self.cape.as_ref(),
+                wing: self.wing.as_ref().map(|wing| (&wing.0, &wing.1)),
                 outer_layer: self.outer_layer,
             },
         );
@@ -209,6 +220,8 @@ impl PetModel {
                 kind: match p.tex {
                     render::Tex::Skin => "skin",
                     render::Tex::Cape => "cape",
+                    render::Tex::WingL => "wing_l",
+                    render::Tex::WingR => "wing_r",
                 }
                 .to_string(),
                 size: p.size.to_array(),
@@ -309,6 +322,42 @@ mod tests {
             .filter(|p| p[3] > 200 && p[2] as i32 - p[0] as i32 > 80)
             .count();
         assert!(blueish > 500, "cape pixels insufficient: {blueish}");
+    }
+
+    #[test]
+    fn wings_add_pixels_behind_body() {
+        let mut model = test_model();
+        // 左半红、右半绿的成对纹理；背面视角下双翼应完整可见。
+        let mut img = image::RgbaImage::new(200, 200);
+        for (x, _, p) in img.enumerate_pixels_mut() {
+            *p = if x < 100 {
+                image::Rgba([220, 40, 40, 255])
+            } else {
+                image::Rgba([40, 200, 40, 255])
+            };
+        }
+        let mut png = Vec::new();
+        img.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        model.set_wing(Some(&png)).unwrap();
+        let (w, h) = (225usize, 262usize);
+        let mut out = vec![0u8; w * h * 4];
+        model.set_model_yaw(std::f32::consts::PI);
+        for i in 0..180 {
+            model
+                .render(w, h, i as f32 / 60., 1. / 60., &mut out)
+                .unwrap();
+        }
+        let reddish = out
+            .chunks_exact(4)
+            .filter(|p| p[3] > 200 && p[0] as i32 - p[1] as i32 > 80)
+            .count();
+        let greenish = out
+            .chunks_exact(4)
+            .filter(|p| p[3] > 200 && p[1] as i32 - p[0] as i32 > 80)
+            .count();
+        assert!(reddish > 300, "left wing pixels insufficient: {reddish}");
+        assert!(greenish > 300, "right wing pixels insufficient: {greenish}");
     }
 
     #[test]

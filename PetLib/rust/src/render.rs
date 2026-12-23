@@ -27,6 +27,8 @@ pub fn project(v: Vec3, width: f32, height: f32) -> Vec3 {
 pub enum Tex {
     Skin,
     Cape,
+    WingL,
+    WingR,
 }
 
 #[derive(Clone)]
@@ -37,11 +39,15 @@ pub(crate) struct BoxPart {
     pub inflate: f32,
     pub mirror: bool,
     pub tex: Tex,
+    /// 整幅纹理映射：正/背两面各使用整张纹理（翅膀等非 MC 布局纹理）
+    pub whole_uv: bool,
 }
 
 pub struct SceneParams<'a> {
     pub skin: &'a Skin,
     pub cape: Option<&'a Texture>,
+    /// 翅膀纹理对（左、右）
+    pub wing: Option<(&'a Texture, &'a Texture)>,
     pub outer_layer: bool,
 }
 
@@ -82,6 +88,7 @@ pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPa
                 inflate: 0.,
                 mirror,
                 tex: Tex::Skin,
+                whole_uv: false,
             });
             if scene.outer_layer && (!skin.legacy || hat) {
                 v.push(BoxPart {
@@ -91,6 +98,7 @@ pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPa
                     inflate: if hat { 1. } else { 0.5 },
                     mirror,
                     tex: Tex::Skin,
+                    whole_uv: false,
                 });
             }
         };
@@ -182,7 +190,30 @@ pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPa
             inflate: 0.,
             mirror: false,
             tex: Tex::Cape,
+            whole_uv: false,
         });
+    }
+    // 翅膀：成对薄盒挂在背部上沿 (0,11,-3)，绕 Y 向后外张、绕 X 微抬，
+    // 并跟随披风摆动量做轻微扇动；整幅纹理映射，左右半图各属一侧。
+    if scene.wing.is_some() {
+        for side in [-1f32, 1f32] {
+            v.push(BoxPart {
+                size: Vec3::new(19., 12., 0.7),
+                uv: Vec2::ZERO,
+                transform: body_chain
+                    * Mat4::from_translation(Vec3::new(0., 11., -3.))
+                    * Mat4::from_quat(pose::rotation(
+                        -0.18 + pose.cape.x * 0.35,
+                        side * 0.52,
+                        side * -0.16,
+                    ))
+                    * Mat4::from_translation(Vec3::new(side * 9.5, -4., -0.5)),
+                inflate: 0.,
+                mirror: false,
+                whole_uv: true,
+                tex: if side < 0. { Tex::WingL } else { Tex::WingR },
+            });
+        }
     }
     // 压扁以脚底为锚，双脚下沉为零，头顶随脉冲下压。
     let anchor = Mat4::from_translation(Vec3::Y * -12.)
@@ -238,11 +269,18 @@ impl Frame {
     pub fn draw_scene(&mut self, pose: &Skeleton, scene: &SceneParams, light: &Lighting) {
         let mut parts = std::mem::take(&mut self.parts);
         parts_into(pose, scene, &mut parts);
-        self.draw(&parts, scene.skin, scene.cape, light);
+        self.draw(&parts, scene.skin, scene.cape, scene.wing, light);
         self.parts = parts;
     }
 
-    fn draw(&mut self, parts: &[BoxPart], skin: &Skin, cape: Option<&Texture>, light: &Lighting) {
+    fn draw(
+        &mut self,
+        parts: &[BoxPart],
+        skin: &Skin,
+        cape: Option<&Texture>,
+        wing: Option<(&Texture, &Texture)>,
+        light: &Lighting,
+    ) {
         // 只清上一帧写入过的矩形：每帧写入都落在当帧 bounds 内，
         // 逐帧接力清除即覆盖全部历史写入，区域外像素从未被触碰、保持为零。
         let left = self.bounds[0].clamp(0, self.width as i32) as usize;
@@ -278,6 +316,8 @@ impl Frame {
                 let tex = match part.tex {
                     Tex::Skin => &skin.texture,
                     Tex::Cape => cape.expect("cape part without cape texture"),
+                    Tex::WingL => wing.expect("wing part without wing texture").0,
+                    Tex::WingR => wing.expect("wing part without wing texture").1,
                 };
                 draw_box(&mut band, part, tex, light);
             }
@@ -298,6 +338,8 @@ impl Frame {
                 parts_len: parts.len(),
                 skin: &skin.texture,
                 cape: cape.map_or(std::ptr::null(), |t| t as *const Texture),
+                wing_l: wing.map_or(std::ptr::null(), |t| t.0 as *const Texture),
+                wing_r: wing.map_or(std::ptr::null(), |t| t.1 as *const Texture),
                 light,
                 pixels: self.pixels.as_mut_ptr(),
                 depth: self.depth.as_mut_ptr(),
@@ -332,6 +374,9 @@ struct RasterJob {
     skin: *const Texture,
     /// 空指针表示无披风
     cape: *const Texture,
+    /// 空指针表示无翅膀
+    wing_l: *const Texture,
+    wing_r: *const Texture,
     light: *const Lighting,
     pixels: *mut u8,
     depth: *mut f32,
@@ -370,6 +415,8 @@ unsafe fn run_raster_job(arg: *mut ()) {
         let tex = match part.tex {
             Tex::Skin => skin,
             Tex::Cape => job.cape.as_ref().expect("cape part without cape texture"),
+            Tex::WingL => job.wing_l.as_ref().expect("wing part without wing texture"),
+            Tex::WingR => job.wing_r.as_ref().expect("wing part without wing texture"),
         };
         draw_box(&mut band, part, tex, light);
     }
@@ -457,7 +504,7 @@ fn draw_box(band: &mut Band, b: &BoxPart, tex: &Texture, light: &Lighting) {
         let Vec3 { x: w, y: h, z: d } = b.size;
         let u = b.uv.x;
         let v = b.uv.y;
-        let regions = [
+        let mut regions = [
             // +X 为角色左侧。展开条带顺序为 角色-右 / 前 / 角色-左 / 后。
             (u + d + w, v + d, d, h),
             (u, v + d, d, h),
@@ -466,6 +513,13 @@ fn draw_box(band: &mut Band, b: &BoxPart, tex: &Texture, light: &Lighting) {
             (u + d, v + d, w, h),
             (u + 2. * d + w, v + d, w, h),
         ];
+        if b.whole_uv {
+            // 整幅纹理映射：UV 空间以 64 为宽归一（texscale = tex.width/64），
+            // 高按纹理宽高比折算，正/背两面各占全图。
+            let full_h = 64. * tex.height as f32 / tex.width as f32;
+            regions[4] = (0., 0., 64., full_h);
+            regions[5] = (0., 0., 64., full_h);
+        }
         let sz = b.size + Vec3::splat(b.inflate);
         let planes = [
             (2, 1, 0, -1., -1., sz.z, sz.y, sz.x),

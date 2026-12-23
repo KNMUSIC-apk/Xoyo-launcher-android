@@ -147,6 +147,23 @@ class PetController(
     }
 
     /**
+     * 替换翅膀（成对 PNG，左右等分）
+     * @param wings 翅膀 PNG 数据，为 null 则移除
+     * @param onError 失败时在渲染线程的回调
+     */
+    fun setWing(
+        wings: ByteArray?,
+        onError: ((String) -> Unit)? = null
+    ) {
+        post {
+            PetLibNative.nativeSetWing(ptr, wings)?.let { error ->
+                Log.w(TAG, "Wing rejected: $error")
+                onError?.invoke(error)
+            }
+        }
+    }
+
+    /**
      * 方向光照参数
      * @param azimuth 光源方位角（度）
      * @param elevation 光源仰角（度）
