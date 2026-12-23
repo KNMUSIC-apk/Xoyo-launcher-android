@@ -119,6 +119,7 @@
     <string name="preview_wing_violet">Tím</string>
     <string name="preview_wing_gold">Vàng</string>
     <string name="preview_wing_verdant">Lục bảo</string>
+    <string name="version_card_background">Nền thẻ phiên bản</string>
     <string name="unpack_screen_launcher">Thành phần cần thiết cho launcher</string>
     <string name="main_launch_game">Khởi động</string>
     <string name="main_task_menu">Menu tác vụ</string>

@@ -28,6 +28,7 @@ import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
 import com.movtery.zalithlauncher.setting.enums.PreviewWing
+import com.movtery.zalithlauncher.setting.enums.VersionCardTheme
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 
 object LauncherSettings : SettingsRegistry() {
@@ -64,6 +65,11 @@ object LauncherSettings : SettingsRegistry() {
      * XOYO: cánh trang trí sau lưng nhân vật ở khung xem trước 3D
      */
     val previewWing = enumSetting("previewWing", PreviewWing.NONE)
+
+    /**
+     * XOYO: nền thẻ phiên bản ở sảnh (nút Sparkles đổi vòng)
+     */
+    val versionCardTheme = enumSetting("versionCardTheme", VersionCardTheme.DEFAULT)
 
     /**
      * 启动器部分屏幕全屏

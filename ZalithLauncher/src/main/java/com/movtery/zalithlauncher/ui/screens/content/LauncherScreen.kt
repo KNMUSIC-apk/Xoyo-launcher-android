@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.animation.core.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import com.movtery.zalithlauncher.game.account.VersionAccountStore
@@ -61,9 +62,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -117,6 +120,7 @@ import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.IconButton
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.enums.VersionCardTheme
 import com.movtery.zalithlauncher.ui.components.PetModelView
 import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import com.movtery.zalithlauncher.ui.components.animated
@@ -673,7 +677,7 @@ private fun Modifier.launchShimmer(active: Boolean): Modifier {
 }
 
 @Composable
-private fun VersionAccountSelector(version: Version) {
+private fun VersionAccountSelector(version: Version, forceLightContent: Boolean = false) {
     val accounts by AccountsManager.accountsFlow.collectAsStateWithLifecycle()
     val global by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     var expanded by remember(version) { mutableStateOf(false) }
@@ -692,7 +696,9 @@ private fun VersionAccountSelector(version: Version) {
     if (selectedId == null) {
         IconButton(onClick = { expanded = true }) {
             Icon(painterResource(R.drawable.ic_circle_user_round),
-                contentDescription = stringResource(R.string.version_account_title), modifier = Modifier.size(22.dp).rotate(rotation))
+                contentDescription = stringResource(R.string.version_account_title),
+                tint = if (forceLightContent) Color.White else LocalContentColor.current,
+                modifier = Modifier.size(22.dp).rotate(rotation))
         }
     } else {
         Row(
@@ -782,8 +788,8 @@ private fun VersionsFrame(
 /**
  * XOYO: thẻ phiên bản hiện tại kiểu Millida ở sảnh — logo phiên bản bên trái
  * (bấm vào mở danh sách phiên bản để đổi phiên bản), nút Chơi lớn bên phải,
- * các nút phụ (cài đặt phiên bản, tài khoản theo phiên bản, danh sách phiên
- * bản) nằm ngay dưới nút Chơi.
+ * các nút phụ (cài đặt phiên bản, tài khoản theo phiên bản, nút Sparkles
+ * đổi nền thẻ) nằm ngay dưới nút Chơi.
  */
 @Composable
 private fun CurrentVersionCard(
@@ -794,6 +800,42 @@ private fun CurrentVersionCard(
     onOpenVersionList: () -> Unit,
 ) {
     val shape = MaterialTheme.shapes.large
+    // XOYO: nền thẻ phiên bản (mặc định / gradient) — nút Sparkles bấm để đổi vòng.
+    val cardTheme = LauncherSettings.versionCardTheme.state
+    val themed = cardTheme != VersionCardTheme.DEFAULT
+    val bgStartTarget: Color
+    val bgEndTarget: Color
+    when (cardTheme) {
+        VersionCardTheme.DEFAULT -> {
+            val c = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+            bgStartTarget = c
+            bgEndTarget = c
+        }
+        VersionCardTheme.VIOLET -> {
+            bgStartTarget = Color(0xFF3B1D6E)
+            bgEndTarget = Color(0xFF150826)
+        }
+        VersionCardTheme.GOLD -> {
+            bgStartTarget = Color(0xFF8A5A16)
+            bgEndTarget = Color(0xFF241203)
+        }
+        VersionCardTheme.VERDANT -> {
+            bgStartTarget = Color(0xFF17633A)
+            bgEndTarget = Color(0xFF071F13)
+        }
+        VersionCardTheme.OCEAN -> {
+            bgStartTarget = Color(0xFF12507A)
+            bgEndTarget = Color(0xFF04182B)
+        }
+    }
+    val bgStart by animateColorAsState(bgStartTarget, label = "versionCardBgStart")
+    val bgEnd by animateColorAsState(bgEndTarget, label = "versionCardBgEnd")
+    var sparkleSpins by remember { mutableIntStateOf(0) }
+    val sparkleRotation by animateFloatAsState(
+        targetValue = sparkleSpins * 360f,
+        animationSpec = tween(550),
+        label = "versionCardSparklesSpin",
+    )
     val name = version.getVersionName()
     val summary = remember(version) {
         version.getVersionInfo()?.let { info ->
@@ -807,7 +849,7 @@ private fun CurrentVersionCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))
+            .background(Brush.linearGradient(listOf(bgStart, bgEnd)))
             .border(
                 width = 1.5.dp,
                 color = MaterialTheme.colorScheme.primary,
@@ -822,7 +864,7 @@ private fun CurrentVersionCard(
             modifier = Modifier
                 .size(56.dp)
                 .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                .background(if (themed) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 .clickable(onClick = onOpenVersionList),
             contentAlignment = Alignment.Center,
         ) {
@@ -833,15 +875,16 @@ private fun CurrentVersionCard(
                 .weight(1f)
                 .clickable(onClick = onOpenVersionList),
         ) {
-            MarqueeText(text = name, style = MaterialTheme.typography.titleMedium)
+            MarqueeText(text = name, color = if (themed) Color.White else Color.Unspecified, style = MaterialTheme.typography.titleMedium)
             val subtitle = summary ?: stringResource(R.string.versions_manage_invalid)
             if (subtitle.isNotEmpty()) {
                 MarqueeText(
                     text = subtitle,
-                    color = if (summary == null) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    color = when {
+                        themed && summary == null -> Color(0xFFFFB4A8)
+                        themed -> Color.White.copy(alpha = 0.72f)
+                        summary == null -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -888,17 +931,22 @@ private fun CurrentVersionCard(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center,
                 ) {
-                    VersionAccountSelector(version)
+                    VersionAccountSelector(version, forceLightContent = themed)
                 }
+                // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
                 FilledTonalButton(
-                    onClick = onOpenVersionList,
+                    onClick = {
+                        val themes = VersionCardTheme.entries
+                        LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
+                        sparkleSpins++
+                    },
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                 ) {
                     Icon(
-                        modifier = Modifier.size(18.dp),
-                        painter = painterResource(NavDestination.VERSIONS.iconRes),
-                        contentDescription = stringResource(NavDestination.VERSIONS.titleRes),
+                        modifier = Modifier.size(18.dp).rotate(sparkleRotation),
+                        painter = painterResource(R.drawable.ic_sparkles),
+                        contentDescription = stringResource(R.string.version_card_background),
                     )
                 }
             }
