@@ -356,9 +356,9 @@ private fun PetModelContent(
         val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .height(modelHeight)
-                .width(modelHeight * 1.45f)
-                .offset(y = -modelHeight * 0.03f),
+                .height(modelHeight * 1.28f)
+                .width(modelHeight * 1.86f)
+                .offset(y = -modelHeight * 0.04f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
@@ -443,28 +443,10 @@ private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean,
         }
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.15f)))
 
-        // Căn tâm model trùng tâm ảnh, không cộng chiều cao nhãn vào nửa trên của model.
-        val nameStyle = MaterialTheme.typography.titleSmall
-        val nameInset = with(LocalDensity.current) { nameStyle.lineHeight.toDp() } + 8.dp
-        val nameAtSide = maxHeight < nameInset * 2 + 80.dp
-        val inset = if (nameAtSide) 10.dp else nameInset
+        // XOYO: bỏ nhãn tên tài khoản phía trên model ở sảnh.
         PetModelContent(
-            modifier = Modifier.fillMaxSize().padding(top = inset, bottom = accountHeight + 10.dp),
+            modifier = Modifier.fillMaxSize().padding(top = 10.dp, bottom = accountHeight + 10.dp),
             account = account,
-        )
-        Text(
-            modifier = Modifier
-                .align(if (nameAtSide) Alignment.TopStart else Alignment.TopCenter)
-                .padding(top = 4.dp, start = if (nameAtSide) 8.dp else 0.dp)
-                .widthIn(max = if (nameAtSide) maxWidth * 0.36f else maxWidth)
-                .clip(MaterialTheme.shapes.small)
-                .background(Color.Black.copy(alpha = 0.55f))
-                .padding(horizontal = 10.dp, vertical = 2.dp),
-            text = account?.username ?: stringResource(R.string.account_add_new_account),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = nameStyle,
-            color = Color.White,
         )
 
         Box(
