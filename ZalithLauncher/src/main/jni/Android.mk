@@ -17,8 +17,16 @@ LOCAL_LDLIBS := -ldl -llog -landroid
 LOCAL_MODULE := pojavexec
 LOCAL_SHARED_LIBRARIES := driver_helper
 LOCAL_CFLAGS += -rdynamic
+LOCAL_CPPFLAGS += -std=c++17
+# XLPE (P6): release-only dead-section elimination for the launcher-owned
+# pojavexec module. Debug builds keep -O0/-g untouched. Exported JNI/dynamic
+# symbols are retained by the linker (module already uses -rdynamic).
+ifneq ($(NDK_DEBUG),1)
+LOCAL_CFLAGS += -ffunction-sections -fdata-sections
+LOCAL_CPPFLAGS += -ffunction-sections -fdata-sections
+LOCAL_LDFLAGS += -Wl,--gc-sections
+endif
 LOCAL_SRC_FILES := \
-    bigcoreaffinity.c \
     egl_bridge.c \
     ctxbridges/br_loader.c \
     ctxbridges/gl_bridge.c \
@@ -26,6 +34,7 @@ LOCAL_SRC_FILES := \
     ctxbridges/egl_loader.c \
     ctxbridges/osmesa_loader.c \
     ctxbridges/swap_interval_no_egl.c \
+    ctxbridges/xlpe_policy.c \
     ctxbridges/virgl_bridge.c \
     environ/environ.c \
     logger/logger.c \
@@ -35,6 +44,16 @@ LOCAL_SRC_FILES := \
     stdio_is.c \
     java_exec_hooks.c \
     lwjgl_dlopen_hook.c \
+    xoyo_performance/XoyoPerformance.cpp \
+    xoyo_performance/CpuTopology.cpp \
+    xoyo_performance/CpuAffinity.cpp \
+    xoyo_performance/ThreadRegistry.cpp \
+    xoyo_performance/PerformanceHint.cpp \
+    xoyo_performance/FrameMonitor.cpp \
+    xoyo_performance/FrameStatistics.cpp \
+    xoyo_performance/ThermalMonitor.cpp \
+    xoyo_performance/AdaptiveScheduler.cpp \
+    xoyo_performance/PerformanceJNI.cpp
 
 ifeq ($(TARGET_ARCH_ABI),arm64-v8a)
 LOCAL_CFLAGS += -DADRENO_POSSIBLE

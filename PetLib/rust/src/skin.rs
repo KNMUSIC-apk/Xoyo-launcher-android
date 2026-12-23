@@ -135,6 +135,26 @@ pub fn load_cape(bytes: &[u8]) -> Result<Texture, String> {
     Texture::decode(bytes)
 }
 
+/// XOYO: 翅膀纹理。三维网格的 UV 以 64 基布局给出，纹理可为 64×64 或
+/// 等比放大的正方形高清图；解码前校验声明尺寸以拒绝解码炸弹。
+pub fn load_wing(bytes: &[u8]) -> Result<Texture, String> {
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("Wing file must not exceed 8 MB.".into());
+    }
+    if !bytes.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10]) {
+        return Err("Please select a PNG wing texture.".into());
+    }
+    if bytes.len() < 24 {
+        return Err("PNG file is incomplete.".into());
+    }
+    let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
+    let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
+    if !(64..=1024).contains(&w) || w % 64 != 0 || h != w {
+        return Err("Wing texture must be a square PNG of 64×64 or a multiple, up to 1024×1024.".into());
+    }
+    Texture::decode(bytes)
+}
+
 /// slim 臂型自动检测
 fn detect_arm(image: &RgbaImage) -> ArmModel {
     let k = image.width() / 64;

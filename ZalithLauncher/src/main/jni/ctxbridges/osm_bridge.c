@@ -144,6 +144,8 @@ void osm_setup_window() {
 
 void osm_swap_interval(int swapInterval) {
     if(pojav_environ->mainWindowBundle != NULL && pojav_environ->mainWindowBundle->nativeSurface != NULL) {
-        setNativeWindowSwapInterval(pojav_environ->mainWindowBundle->nativeSurface, swapInterval);
+        // XLPE already folded the legacy async-force (POJAV_VSYNC_IN_ZINK
+        // unset) and the configured policy into swapInterval; apply it as-is.
+        setNativeWindowSwapIntervalRaw(pojav_environ->mainWindowBundle->nativeSurface, swapInterval);
     }
 }

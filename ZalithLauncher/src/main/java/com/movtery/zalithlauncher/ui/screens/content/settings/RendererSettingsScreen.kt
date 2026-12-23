@@ -49,6 +49,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.launch.LaunchPrewarmer
 import com.movtery.zalithlauncher.game.plugin.Plugin
 import com.movtery.zalithlauncher.game.plugin.driver.Driver
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
@@ -64,6 +65,7 @@ import com.movtery.zalithlauncher.path.URL_GITHUB_DRIVER_PLUGINS
 import com.movtery.zalithlauncher.path.URL_GITHUB_RENDERER_PLUGINS
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
+import com.movtery.zalithlauncher.setting.enums.XlpeSwapPolicy
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
@@ -406,12 +408,33 @@ fun RendererSettingsScreen(
                         summary = stringResource(R.string.settings_renderer_vsync_in_zink_summary)
                     )
 
+                    ListSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = RendererSettings.xlpeSwapPolicy,
+                        items = XlpeSwapPolicy.entries,
+                        title = stringResource(R.string.settings_xlpe_swap_policy_title),
+                        summary = stringResource(R.string.settings_xlpe_swap_policy_summary),
+                        getItemText = { stringResource(it.textRes) }
+                    )
+
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Middle,
                         unit = RendererSettings.dumpShaders,
                         title = stringResource(R.string.settings_renderer_shader_dump_title),
                         summary = stringResource(R.string.settings_renderer_shader_dump_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = RendererSettings.preWarmOnSelect,
+                        title = stringResource(R.string.settings_renderer_pre_warm_title),
+                        summary = stringResource(R.string.settings_renderer_pre_warm_summary),
+                        onCheckedChange = { enabled ->
+                            if (!enabled) LaunchPrewarmer.cancel()
+                        }
                     )
                 }
             }

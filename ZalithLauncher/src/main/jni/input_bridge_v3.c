@@ -261,7 +261,7 @@ void pojavStopPumping() {
     pojav_environ->outEventIndex = pojav_environ->outTargetIndex;
 
     // New events may have arrived while pumping, so remove only the difference before the start and end of execution
-    atomic_fetch_sub_explicit(&pojav_environ->eventCounter, pojav_environ->inEventCount, memory_order_acquire);
+    atomic_fetch_sub_explicit(&pojav_environ->eventCounter, pojav_environ->inEventCount, memory_order_acq_rel);
     // Make sure the next frame won't send mouse updates if it's unnecessary
     pojav_environ->shouldUpdateMouse = false;
     // Only reset the update flag if the monitor size was consumed by pojavStartPumping. This
@@ -317,7 +317,11 @@ void sendData(int type, int i1, int i2, int i3, int i4) {
     if (++pojav_environ->inEventIndex >= EVENT_WINDOW_SIZE)
         pojav_environ->inEventIndex -= EVENT_WINDOW_SIZE;
 
-    atomic_fetch_add_explicit(&pojav_environ->eventCounter, 1, memory_order_acquire);
+    // XLPE: release-publish the event fields written above. memory_order_acquire
+    // on the producer does NOT order prior plain writes before the counter
+    // increment on ARM; acq_rel pairs with the consumer's acquire load in
+    // pojavStartPumping().
+    atomic_fetch_add_explicit(&pojav_environ->eventCounter, 1, memory_order_acq_rel);
 }
 
 /**

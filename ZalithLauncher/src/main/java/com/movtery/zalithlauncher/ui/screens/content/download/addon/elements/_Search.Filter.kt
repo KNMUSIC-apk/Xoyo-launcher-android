@@ -20,10 +20,12 @@ package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -46,7 +48,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,6 +72,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +83,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -96,8 +102,11 @@ import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.OwnOutlinedTextField
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.theme.MotionPrefs
+import com.movtery.zalithlauncher.ui.theme.XoyoMotion
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.theme.pressScale
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import org.jackhuang.hmcl.addon.AddonProjectInfo
 
@@ -109,6 +118,13 @@ private val SearchFilterWideWidth: Dp = 300.dp
 
 /** Khoảng cách giữa các ô lọc trên thanh lọc ngang. */
 private val SearchFilterGap: Dp = 10.dp
+
+/**
+ * Chiều cao chung của hàng trên cùng: tab nguồn, ô tìm kiếm và chuyển trang
+ * đều cao đúng mức này để ba khối thẳng hàng, không khối nào nổi cao/thấp hơn.
+ * Chiều cao 56.dp cũng là chiều cao tối thiểu mặc định của OutlinedTextField.
+ */
+internal val SearchTopBarHeight: Dp = 56.dp
 
 /**
  * 搜索资源过滤器UI
@@ -169,9 +185,11 @@ fun SearchFilter(
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val isNarrow = this.maxWidth < 650.dp
             val compact = this.maxWidth < 1000.dp
+            // Hàng trên cùng: tab nguồn, ô tìm kiếm và chuyển trang nằm trên một hàng duy nhất.
+            // Ô tìm kiếm chiếm phần rộng còn lại, chuyển trang không xuống hàng dưới.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (enablePlatform) {
@@ -207,7 +225,7 @@ fun SearchFilter(
                 highlight = categories.isNotEmpty()
             ) { dismiss ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.download_addon_filter_all)) },
+                    text = { FilterMenuItemText(stringResource(R.string.download_addon_filter_all), categories.isEmpty()) },
                     onClick = {
                         onCategoryChanged(emptyList())
                         dismiss()
@@ -216,7 +234,7 @@ fun SearchFilter(
                 allCategories.forEach { category ->
                     val selected = categories.contains(category)
                     DropdownMenuItem(
-                        text = { Text(stringResource(category.getDisplayName())) },
+                        text = { FilterMenuItemText(stringResource(category.getDisplayName()), selected) },
                         leadingIcon = {
                             Checkbox(checked = selected, onCheckedChange = null)
                         },
@@ -235,7 +253,7 @@ fun SearchFilter(
                 highlight = gameVersion.isNotBlank()
             ) { dismiss ->
                 DropdownMenuItem(
-                    text = { Text(autoLabel) },
+                    text = { FilterMenuItemText(autoLabel, gameVersion.isBlank()) },
                     trailingIcon = { if (gameVersion.isBlank()) SelectedFilterCheck() },
                     onClick = {
                         onGameVersionChange("")
@@ -245,7 +263,7 @@ fun SearchFilter(
                 )
                 searchedVersions.forEach { version ->
                     DropdownMenuItem(
-                        text = { Text(version) },
+                        text = { FilterMenuItemText(version, version == gameVersion) },
                         trailingIcon = { if (version == gameVersion) SelectedFilterCheck() },
                         onClick = {
                             onGameVersionChange(version)
@@ -263,7 +281,7 @@ fun SearchFilter(
                     highlight = modloader != null
                 ) { dismiss ->
                     DropdownMenuItem(
-                        text = { Text(autoLabel) },
+                        text = { FilterMenuItemText(autoLabel, modloader == null) },
                         trailingIcon = { if (modloader == null) SelectedFilterCheck() },
                         onClick = {
                             onModLoaderChange(null)
@@ -272,7 +290,7 @@ fun SearchFilter(
                     )
                     modloaders.forEach { item ->
                         DropdownMenuItem(
-                            text = { Text(item.getDisplayName()) },
+                            text = { FilterMenuItemText(item.getDisplayName(), item == modloader) },
                             trailingIcon = { if (item == modloader) SelectedFilterCheck() },
                             onClick = {
                                 onModLoaderChange(item)
@@ -289,7 +307,7 @@ fun SearchFilter(
             ) { dismiss ->
                 PlatformSortField.entries.forEach { field ->
                     DropdownMenuItem(
-                        text = { Text(stringResource(field.getDisplayName())) },
+                        text = { FilterMenuItemText(stringResource(field.getDisplayName()), field == sortField) },
                         trailingIcon = { if (field == sortField) SelectedFilterCheck() },
                         onClick = {
                             if (field != sortField) onSortFieldChange(field)
@@ -315,19 +333,20 @@ private fun PlatformSourceTabs(
     compact: Boolean = false
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.height(SearchTopBarHeight),
         shape = CircleShape,
         color = cardColor(true),
         contentColor = onCardColor()
     ) {
         Row(
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.fillMaxHeight().padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Platform.entries.forEach { platform ->
                 val selected = platform == searchPlatform
                 Surface(
+                    modifier = Modifier.fillMaxHeight(),
                     shape = CircleShape,
                     color = if (selected) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
@@ -340,7 +359,7 @@ private fun PlatformSourceTabs(
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = if (compact) 8.dp else 10.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxHeight().padding(horizontal = if (compact) 10.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -385,22 +404,38 @@ private fun SearchNameField(
         }
     ) {
         OwnOutlinedTextField(
-            modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            modifier = modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                .height(SearchTopBarHeight),
             value = value,
             onValueChange = onValueChange,
             shape = CircleShape,
             placeholder = {
                 Text(
                     text = stringResource(R.string.download_addon_filter_search_name),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelLarge,
+                    color = onCardColor().copy(alpha = 0.55f)
                 )
             },
             leadingIcon = {
                 Icon(
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).alpha(0.7f),
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = null
                 )
+            },
+            trailingIcon = {
+                if (value.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onValueChange("") }
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp).alpha(0.7f),
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.generic_clear)
+                        )
+                    }
+                }
             },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -517,10 +552,19 @@ private fun FilterPill(
     menuContent: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) -180f else 0f,
+        animationSpec = XoyoMotion.bouncy(),
+        label = "filterPillChevron"
+    )
 
     Box(modifier = modifier) {
+        // Theo mẫu Select: khung bo góc với viền rõ (border-input), nhấn bằng lò xo đàn hồi.
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.pressScale(interactionSource, enabled = MotionPrefs.spec.loops),
+            interactionSource = interactionSource,
+            shape = RoundedCornerShape(12.dp),
             color = if (highlight) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
             } else {
@@ -530,14 +574,14 @@ private fun FilterPill(
             border = BorderStroke(
                 1.dp,
                 if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             ),
             onClick = { expanded = true }
         ) {
             Row(
-                modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     modifier = Modifier.alpha(0.65f),
@@ -554,7 +598,7 @@ private fun FilterPill(
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(
-                    modifier = Modifier.size(18.dp).alpha(0.7f),
+                    modifier = Modifier.size(18.dp).alpha(0.7f).rotate(chevronRotation),
                     painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
                     contentDescription = null
                 )
@@ -566,7 +610,8 @@ private fun FilterPill(
             onDismissRequest = { expanded = false },
             modifier = Modifier.widthIn(min = 160.dp, max = 280.dp).heightIn(max = 280.dp),
             shape = RoundedCornerShape(12.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 6.dp
         ) {
             menuContent { expanded = false }
         }
@@ -577,7 +622,36 @@ private fun FilterPill(
 
 @Composable
 private fun SelectedFilterCheck() {
-    Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
+    val scale = remember { Animatable(0.3f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(targetValue = 1f, animationSpec = XoyoMotion.bouncy())
+    }
+    Icon(
+        painter = painterResource(R.drawable.ic_check),
+        contentDescription = null,
+        modifier = Modifier.size(18.dp).graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+            alpha = scale.value.coerceIn(0f, 1f)
+        }
+    )
+}
+
+/** Chữ của mục chọn trong menu lọc: mục đang chọn có nền mờ như `focus:bg-foreground/10` của SelectItem. */
+@Composable
+private fun FilterMenuItemText(text: String, selected: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                else Color.Transparent
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(text = text, maxLines = 1)
+    }
 }
 
 enum class FilterSelectionMode {

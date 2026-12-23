@@ -30,8 +30,12 @@ import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 private const val TAG = "UnpackSingleTask"
+
+/** File dấu kiểm chứng trong thư mục component: chứa vân tay manifest đã qua SHA-1 trọn vẹn */
+private const val VERIFIED_MARKER_FILE = ".zl-verified"
 
 abstract class UnpackSingleTask(
     val context: Context,
@@ -44,7 +48,7 @@ abstract class UnpackSingleTask(
     }
 
     private fun loadComponentFiles(): List<ComponentFile> {
-        val manifest = context.assets.open("$assetsDirName/$ASSET_MANIFEST_FILE").use { input ->
+        val manifest = RuntimePack.openAsset(context, "$assetsDirName/$ASSET_MANIFEST_FILE").use { input ->
             val json = input.bufferedReader().use { it.readText() }
             parseAssetManifest(json, assetsDirName)
         }
@@ -56,6 +60,11 @@ abstract class UnpackSingleTask(
             loadComponentFiles()
         } catch (e: Exception) {
             Logger.error(TAG, "Failed to load asset manifest: $assetsDirName", e)
+            // XOYO lite: gói runtime chưa tải về thì coi là chưa bắt đầu cài,
+            // không phải lỗi — run() sẽ tải gói rồi cài tiếp.
+            if (RuntimePack.needsDownload(context)) {
+                return InstallableItem.State.NOT_STARTED
+            }
             updateMessage(e.getMessageOrToString())
             return InstallableItem.State.FAILED
         }
@@ -65,8 +74,19 @@ abstract class UnpackSingleTask(
         if (!dir.isDirectory) return InstallableItem.State.PENDING
 
         return try {
-            val ignoredMetadata = setOf(ASSET_MANIFEST_FILE, LEGACY_VERSION_FILE)
-            if (verifyComponentDirectory(dir, files, ignoredMetadata)) {
+            val ignoredMetadata = setOf(ASSET_MANIFEST_FILE, LEGACY_VERSION_FILE, VERIFIED_MARKER_FILE)
+            val stamp = manifestStamp(files)
+            // Đường nhanh: thư mục đã qua kiểm tra SHA-1 trọn vẹn ở lần mở trước
+            // (dấu khớp vân tay manifest hiện tại) và tập file + cỡ không đổi
+            // thì không phải đọc và hash lại toàn bộ nội dung mỗi lần mở app.
+            val markerMatches = runCatching {
+                File(dir, VERIFIED_MARKER_FILE).takeIf { it.isFile }?.readText()?.trim()
+            }.getOrNull() == stamp
+            if (markerMatches && verifyComponentFileSizesAndSet(dir, files, ignoredMetadata)) {
+                Logger.info(TAG, "$fileDirName: Pack stamp matched, skipping SHA-1 re-verification...")
+                InstallableItem.State.FINISHED
+            } else if (verifyComponentDirectory(dir, files, ignoredMetadata)) {
+                writeVerifiedMarker(dir, stamp)
                 Logger.info(TAG, "$fileDirName: Pack passed SHA-1 verification, continuing...")
                 InstallableItem.State.FINISHED
             } else {
@@ -83,6 +103,7 @@ abstract class UnpackSingleTask(
 
     override suspend fun run() {
         updateMessage(null)
+        RuntimePack.ensureDownloaded(context) { updateMessage(it) }
         val files = loadComponentFiles()
         val target = File(rootDir, fileDirName)
         val parent = target.parentFile ?: throw IOException("Target has no parent: $target")
@@ -128,6 +149,7 @@ abstract class UnpackSingleTask(
                 throw IOException("Staged component failed SHA-1 verification: $fileDirName")
             }
             commitComponent(target, staging, backup)
+            writeVerifiedMarker(target, manifestStamp(files))
             Logger.info(TAG, "$fileDirName: unpacked and verified ${files.size} files")
         } finally {
             if (staging.exists()) {
@@ -185,6 +207,26 @@ abstract class UnpackSingleTask(
             FileUtils.deleteDirectory(file)
         } else if (file.exists() && !file.delete()) {
             throw IOException("Failed to delete: $file")
+        }
+    }
+
+    /**
+     * Vân tay của danh sách file kỳ vọng, dùng để nhận diện thư mục đã
+     * vượt qua kiểm tra SHA-1 trọn vẹn ở lần kiểm tra trước đó.
+     */
+    private fun manifestStamp(files: List<ComponentFile>): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        files.forEach { file ->
+            digest.update("${file.outputPath}|${file.size}|${file.sha1}\n".toByteArray(Charsets.UTF_8))
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun writeVerifiedMarker(dir: File, stamp: String) {
+        runCatching {
+            File(dir, VERIFIED_MARKER_FILE).writeText(stamp)
+        }.onFailure { e ->
+            Logger.warning(TAG, "Failed to write verification stamp: $fileDirName", e)
         }
     }
 

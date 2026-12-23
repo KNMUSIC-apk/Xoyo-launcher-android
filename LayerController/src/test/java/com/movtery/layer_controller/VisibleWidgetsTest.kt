@@ -30,6 +30,7 @@ class VisibleWidgetsTest {
                 HideLayerWhen.None -> true
                 HideLayerWhen.WhenMouse -> !l.hideWhenMouse
                 HideLayerWhen.WhenGamepad -> !l.hideWhenGamepad
+                HideLayerWhen.Hidden -> false
             }
         }.flatMap { it.normalButtons.value.reversed() }.filter { it.canTouch() && visible(it.onCheckVisibilityType()) }
     }

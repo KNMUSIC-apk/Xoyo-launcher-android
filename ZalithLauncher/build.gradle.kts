@@ -61,6 +61,16 @@ val defaultCurseForgeApiKey = project.findProperty("curseforge_api_key") as? Str
 
 val projectArch: String = System.getProperty("arch", "all")
 
+// XOYO lite (kiểu Millida): khi xoyo.liteRuntime=true, APK không đóng sẵn
+// runtimes/app_runtime mà tải chúng từ gói zip runtime ở lần giải nén đầu
+// (URL/SHA-1/phiên bản gói được đóng vào BuildConfig lúc build).
+val xoyoLiteRuntime: Boolean =
+    (findProperty("xoyo.liteRuntime") as? String)?.toBooleanStrictOrNull() ?: false
+val xoyoRuntimePackUrl: String = findProperty("xoyoRuntimePackUrl") as? String ?: ""
+val xoyoRuntimePackSha1: String = findProperty("xoyoRuntimePackSha1") as? String ?: ""
+val xoyoRuntimePackVersion: String =
+    (findProperty("xoyoRuntimePackVersion") as? String)?.takeIf { it.isNotBlank() } ?: "1"
+
 fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? = null): String {
     val key = System.getenv(envKey)
     return key ?: fileName?.let {
@@ -146,6 +156,66 @@ fun writeComponentAssetManifests(assetsDir: File) {
     componentPaths.forEach {
         writeAssetManifest(assetsDir, it)
     }
+}
+
+// XOYO: đóng gói runtime thành zip cho bản lite (xem RuntimePack ở phía app).
+// Lọc theo đúng arch đích giống hệt bước dọn dẹp trong mergeAssets.
+val xoyoRuntimePackStaging = layout.buildDirectory.dir("runtime-pack/staging")
+val xoyoRuntimePackOutDir = layout.buildDirectory.dir("runtime-pack")
+
+val prepareXoyoRuntimePack by tasks.registering(org.gradle.api.tasks.Copy::class) {
+    group = "publishing"
+    description = "Stages arch-filtered runtime assets for the lite runtime pack zip."
+    from(file("src/main/assets")) {
+        include("runtimes/**", "app_runtime/**")
+        val binArch = when (projectArch) {
+            "arm" -> "arm"
+            "arm64" -> "arm64"
+            "x86" -> "x86"
+            "x86_64" -> "x86_64"
+            else -> null
+        }
+        val abiDir = when (projectArch) {
+            "arm" -> "armeabi-v7a"
+            "arm64" -> "arm64-v8a"
+            "x86" -> "x86"
+            "x86_64" -> "x86_64"
+            else -> null
+        }
+        if (binArch != null) {
+            listOf("arm", "arm64", "x86", "x86_64").filter { it != binArch }.forEach { other ->
+                exclude("runtimes/**/bin-$other.tar.xz")
+            }
+        }
+        if (abiDir != null) {
+            listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64").filter { it != abiDir }.forEach { other ->
+                exclude("app_runtime/**/natives/$other/**")
+                exclude("runtimes/jna/**/natives/$other/**")
+            }
+        }
+    }
+    into(xoyoRuntimePackStaging)
+    doLast {
+        // Sinh manifest.json cho JNA/LWJGL ngay trong gói (bản lite không còn
+        // manifest trong APK để đọc lúc chạy). Chỉ các component nằm trong gói;
+        // components/* vẫn đóng trong APK lite nên không có ở đây.
+        val stagingRoot = xoyoRuntimePackStaging.get().asFile
+        val packPaths = mutableListOf("runtimes/jna")
+        File(stagingRoot, "app_runtime/lwjgl").listFiles()
+            ?.filter { it.isDirectory }
+            ?.sortedBy { it.name }
+            ?.forEach { packPaths += "app_runtime/lwjgl/${it.name}" }
+        packPaths.forEach { writeAssetManifest(stagingRoot, it) }
+    }
+}
+
+val packageXoyoRuntimePack by tasks.registering(org.gradle.api.tasks.bundling.Zip::class) {
+    group = "publishing"
+    description = "Packages the Xoyo lite runtime pack (JRE + LWJGL/JNA natives) as a zip."
+    dependsOn(prepareXoyoRuntimePack)
+    from(xoyoRuntimePackStaging)
+    archiveFileName.set("xoyo-runtime-${if (projectArch == "all") "all" else projectArch}.zip")
+    destinationDirectory.set(xoyoRuntimePackOutDir)
 }
 
 
@@ -272,6 +342,9 @@ android {
         versionCode = effectiveVersionCode
         versionName = launcherVersionName
         manifestPlaceholders["launcher_name"] = launcherAPPName
+        buildConfigField("String", "XOYO_RUNTIME_PACK_URL", "\"$xoyoRuntimePackUrl\"")
+        buildConfigField("String", "XOYO_RUNTIME_PACK_SHA1", "\"$xoyoRuntimePackSha1\"")
+        buildConfigField("String", "XOYO_RUNTIME_PACK_VERSION", "\"$xoyoRuntimePackVersion\"")
     }
 
     buildTypes {
@@ -442,6 +515,18 @@ androidComponents {
                             }
                         }
                         writeComponentAssetManifests(assetsDir)
+
+                        if (xoyoLiteRuntime) {
+                            // XOYO lite: runtime không đóng trong APK nữa mà nằm
+                            // trong gói zip tải ở lần mở đầu (xem RuntimePack).
+                            // Manifest đã sinh ở trên và đóng kèm theo trong zip.
+                            listOf("runtimes", "app_runtime").forEach { dirName ->
+                                val dir = File(assetsDir, dirName)
+                                if (dir.isDirectory) {
+                                    logger.lifecycle("[JREAssetsCleanup] lite: delete $dir : ${dir.deleteRecursively()}")
+                                }
+                            }
+                        }
                     }
                 }
 

@@ -18,7 +18,9 @@
 
 package com.movtery.zalithlauncher.setting
 
+import android.content.Context
 import com.movtery.zalithlauncher.BuildKeys
+import com.movtery.zalithlauncher.utils.platform.getRecommendedRamAllocation
 
 object GameSettings : SettingsRegistry() {
     /**
@@ -50,6 +52,13 @@ object GameSettings : SettingsRegistry() {
      * 游戏内存分配大小
      */
     val ramAllocation = intSetting("ramAllocation", null, min = 256)
+
+    /**
+     * 实际生效的内存分配：用户手动设置优先；未设置时按设备内存推荐，
+     * 不再回落到最小值 256MB——模组环境在 256MB 堆下 GC 抖动严重，启动能慢数倍。
+     */
+    fun ramAllocationOrRecommended(context: Context): Int =
+        ramAllocation.getValue() ?: getRecommendedRamAllocation(context)
 
     /**
      * 自定义Jvm启动参数

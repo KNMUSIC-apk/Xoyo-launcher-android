@@ -29,6 +29,7 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ import com.movtery.zalithlauncher.ui.screens.main.MainScreen
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.LogShareMenu
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.LogShareMenuOperation
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.ShareLinkOperation
+import com.movtery.zalithlauncher.ui.screens.splash.SplashRevealOverlay
 import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTapObserver
 import com.movtery.zalithlauncher.ui.theme.showThemed
@@ -117,6 +119,10 @@ private const val TAG = "MainActivity"
 
 @AndroidEntryPoint
 class MainActivity : BaseAppCompatActivity() {
+    companion object {
+        /** Mốc uptime bắt đầu vòng tròn lan tỏa từ SplashActivity; vắng mặt = không phát hiệu ứng. */
+        const val EXTRA_SPLASH_REVEAL_START_MS = "extra_splash_reveal_start_ms"
+    }
     override fun isIgnoreNotch(): Boolean = LauncherSettings.launcherFullScreen.getValue()
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -190,8 +196,12 @@ class MainActivity : BaseAppCompatActivity() {
      */
     private var fmEventRegistrar: FileManagerEventRegistrar? = null
 
+    /** Mốc uptime bắt đầu vòng tròn lan tỏa từ intro; -1L nếu không phát hiệu ứng vào sảnh. */
+    private var splashRevealStartMs: Long = -1L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        splashRevealStartMs = intent.getLongExtra(EXTRA_SPLASH_REVEAL_START_MS, -1L)
         //处理外部导入
         handleImportIfNeeded(intent)
 
@@ -293,6 +303,7 @@ class MainActivity : BaseAppCompatActivity() {
         )
 
         setContent {
+            Box(modifier = Modifier.fillMaxSize()) {
             ZalithLauncherTheme(
                 backgroundViewModel = backgroundViewModel,
                 festivals = festivals
@@ -473,6 +484,10 @@ class MainActivity : BaseAppCompatActivity() {
                         vulkanCheckerViewModel.resumeCont()
                     }
                 )
+            }
+            if (splashRevealStartMs > 0L) {
+                SplashRevealOverlay(startUptimeMs = splashRevealStartMs)
+            }
             }
         }
     }

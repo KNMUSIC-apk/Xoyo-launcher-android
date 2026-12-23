@@ -241,5 +241,11 @@ void virglSwapBuffers() {
 }
 
 void virglSwapInterval(int interval) {
+    // XLPE may call this before the display exists; never invoke through an
+    // unloaded pointer or on a dead display.
+    if (eglSwapInterval_p == NULL || potatoBridge.eglDisplay == NULL ||
+        potatoBridge.eglDisplay == EGL_NO_DISPLAY) {
+        return;
+    }
     eglSwapInterval_p(potatoBridge.eglDisplay, interval);
 }

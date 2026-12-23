@@ -55,7 +55,6 @@ import com.movtery.layer_controller.data.JoystickData
 import com.movtery.layer_controller.data.NormalData
 import com.movtery.layer_controller.data.TextData
 import com.movtery.layer_controller.data.VisibilityType
-import com.movtery.layer_controller.observable.ObservableNormalData
 import com.movtery.layer_controller.data.createAdaptiveButtonSize
 import com.movtery.layer_controller.data.createWidgetWithUUID
 import com.movtery.layer_controller.data.lang.createTranslatable
@@ -68,7 +67,6 @@ import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.guide.NextTipLabel
 import com.movtery.zalithlauncher.ui.guide.rememberAppGuides
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.edit_widget.EditWidgetDialog
-import com.movtery.zalithlauncher.ui.screens.main.control_editor.edit_widget.QuickButtonPanel
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.style_cabinet.OpenCabinetSource
 import com.movtery.zalithlauncher.viewmodel.EditorViewModel
 import java.io.File
@@ -160,17 +158,6 @@ fun BoxWithConstraintsScope.ControlEditor(
                 focusedLayer = viewModel.selectedLayer?.takeIf { viewModel.isLayerFocus },
                 isDark = isLauncherInDarkTheme()
             )
-            val selectedButton = viewModel.selectedWidget?.data as? ObservableNormalData
-            if (selectedButton != null && viewModel.editorOperation == EditorOperation.None) {
-                // Like Zalith's original panel, keep it opposite the selected button.
-                key(selectedButton) {
-                    QuickButtonPanel(
-                        data = selectedButton,
-                        onAdvanced = viewModel::openWidgetEditor,
-                        modifier = Modifier.align(if (selectedButton.position.x < 5000) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = 8.dp)
-                    )
-                }
-            }
         }
 
         EditorMenu(

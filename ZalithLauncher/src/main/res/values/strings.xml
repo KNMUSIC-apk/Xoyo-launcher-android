@@ -148,7 +148,7 @@
     <!-- Option of the theme color setting: OLED black, inspired by Hyper Launcher 3 -->
     <string name="theme_color_monochrome">Monochrome (OLED)</string>
     <!-- Label required by the upstream license for modified builds. %1$s is the launcher name -->
-    <string name="launcher_unofficial_label">%1$s · Unofficial Modified Version</string>
+    <string name="launcher_official_label">%1$s v1.0 · Official Version</string>
     <!-- Title of the color picker dialog -->
     <string name="theme_color_picker_title">Color Picker</string>
     <!-- Button in the color picker dialog to edit the color as a hex code -->
@@ -313,6 +313,15 @@
     <string name="unpack_screen_cacio">Portable GUI backend for OpenJDK</string>
     <!-- Description of LWJGL in the first run extraction list -->
     <string name="unpack_screen_lwjgl">Lightweight Java Game Library (required by Minecraft)</string>
+    <string name="unpack_screen_runtime_pack_downloading">Downloading runtime pack... %1$d MB (first launch only)</string>
+    <string name="download_runtime_pack_title">Runtime (Java/LWJGL/JNA) — first time only</string>
+    <string name="unpack_screen_runtime_installing_component">Installing %1$s…</string>
+    <string name="preview_wing_title">Preview wings</string>
+    <string name="preview_wing_none">Off</string>
+    <string name="preview_wing_violet">Violet</string>
+    <string name="preview_wing_gold">Golden</string>
+    <string name="preview_wing_verdant">Emerald</string>
+    <string name="version_card_background">Version card background</string>
     <!-- Description of the launcher components in the first run extraction list -->
     <string name="unpack_screen_launcher">Essential launcher components</string>
     <!-- Description of JNA in the first run extraction list -->
@@ -321,6 +330,7 @@
     <string name="main_launch_game">Launch</string>
     <!-- Title of the launch step that scans the installed mods -->
     <string name="launch_check_environment">Checking game environment</string>
+    <string name="launch_task_duration">Done in %.1fs</string>
     <!-- Title of the side panel listing running download and install tasks -->
     <string name="main_task_menu">Task Menu</string>
     <!-- Category on the download page that opens the game version downloads -->
@@ -1907,6 +1917,10 @@
     <string name="settings_renderer_shader_dump_title">Shader Logging</string>
     <!-- Summary of the shader logging switch in the Renderer settings tab -->
     <string name="settings_renderer_shader_dump_summary">Output the converted shader code during game runtime to a log file for easier debugging and graphics rendering analysis</string>
+    <!-- Switch title in the Renderer settings tab to pre-warm game files after picking a version in the lobby -->
+    <string name="settings_renderer_pre_warm_title">Pre-warm on version select</string>
+    <!-- Summary of the pre-warm switch in the Renderer settings tab -->
+    <string name="settings_renderer_pre_warm_summary">After you pick a version in the lobby, verify game files and scan mods in the background so pressing Play enters the game faster. Any changes are detected and re-checked automatically.</string>
     <!-- Switch title in the Renderer settings tab to use the system Vulkan driver instead of Turnip -->
     <string name="settings_renderer_vulkan_driver_system_title">Use System Vulkan Driver</string>
     <!-- Summary of the system Vulkan driver switch in the Renderer settings tab -->
@@ -1917,6 +1931,12 @@
     <string name="settings_renderer_vsync_in_zink_title">Zink Vsync</string>
     <!-- Summary of the Zink vertical sync switch in the Renderer settings tab -->
     <string name="settings_renderer_vsync_in_zink_summary">Enable vertical sync for the Zink renderer via the system interface</string>
+    <string name="settings_xlpe_swap_policy_title">Swap interval policy (XLPE)</string>
+    <string name="settings_xlpe_swap_policy_summary">Default respects the game vsync choice (the Zink vsync toggle above still applies). Low latency forces async presents (interval 0): opt-in, may tear, and does not guarantee higher FPS. Power saving caps presents at the refresh rate. Adaptive caps to the refresh rate when the device gets hot. Never applied to the pure Vulkan renderer.</string>
+    <string name="settings_xlpe_swap_default">Default (respect game)</string>
+    <string name="settings_xlpe_swap_low_latency">Low latency (async)</string>
+    <string name="settings_xlpe_swap_power_saving">Power saving (vsync cap)</string>
+    <string name="settings_xlpe_swap_adaptive">Adaptive (thermal-aware)</string>
     <!-- Switch title in the Game settings tab to isolate the data of all installed versions -->
     <string name="settings_game_version_isolation_title">Global Version Isolation</string>
     <!-- Summary of the global version isolation switch in the Game settings tab -->
@@ -3277,6 +3297,14 @@
     <string name="diag_no_issues">No known problems in the latest log.</string>
     <string name="settings_launcher_reduced_motion_title">Reduce motion</string>
     <string name="settings_launcher_reduced_motion_summary">Turn off the sidebar width and colour animations. Helpful on slower devices.</string>
+    <string name="settings_xoyo_adaptive_performance_title">Xoyo Native Performance Engine</string>
+    <string name="settings_xoyo_adaptive_performance_summary">Automatically optimizes native processing, input handling and CPU scheduling for Minecraft based on device capabilities. Does not change graphics, JVM args or RAM.</string>
+    <string name="settings_xoyo_affinity_policy_title">XACS CPU affinity policy</string>
+    <string name="settings_xoyo_affinity_policy_summary">Auto keeps the proven default: ADPF first, evidence-gated affinity trials only when ADPF is unavailable. Performance also allows gated trials on modern devices; Thermal-aware only while the device is cool. Balanced never pins threads. Every trial rolls back when it regresses.</string>
+    <string name="settings_xoyo_affinity_auto">Auto (recommended)</string>
+    <string name="settings_xoyo_affinity_balanced">Balanced (ADPF only)</string>
+    <string name="settings_xoyo_affinity_performance">Performance</string>
+    <string name="settings_xoyo_affinity_thermal_aware">Thermal-aware</string>
     <string name="settings_launcher_animation_quality_title">Animation quality</string>
     <string name="animation_quality_auto">Auto</string>
     <string name="animation_quality_high">High</string>
@@ -3409,15 +3437,6 @@
     <string name="version_account_next">Next account</string>
     <string name="version_account_counter">%1$d / %2$d</string>
     <string name="version_account_use">Use this account</string>
-    <string name="control_editor_quick_name">Name</string>
-    <string name="control_editor_quick_size">Size</string>
-    <string name="control_editor_quick_width">Width</string>
-    <string name="control_editor_quick_height">Height</string>
-    <string name="control_editor_quick_dp">Units: dp</string>
-    <string name="control_editor_quick_percent">Units: percent of reference</string>
-    <string name="control_editor_quick_wrap">Size follows content. Use the full editor to change it.</string>
-    <string name="control_editor_quick_mapping">Key mapping</string>
-    <string name="control_editor_quick_full_editor">Open full editor</string>
     <string name="resource_pagination_jump">Go to page</string>
     <string name="resource_pagination_range">Page from 1 to %1$d</string>
     <string name="resource_pagination_go">Go</string>

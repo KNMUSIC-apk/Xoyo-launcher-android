@@ -24,6 +24,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.annotation.RawRes
+import com.movtery.zalithlauncher.components.RuntimePack
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.utils.file.ensureParentDirectory
 import com.movtery.zalithlauncher.utils.file.readString
@@ -81,7 +82,14 @@ fun Context.copyAssetFile(
 ) {
     val destinationFile = output.ensureParentDirectory()
     if (destinationFile.exists() && !overwrite) return
-    assets.open(fileName).use { input ->
+    val inputStream = try {
+        assets.open(fileName)
+    } catch (e: IOException) {
+        // XOYO lite: runtime nằm trong gói tải về thay vì assets đóng sẵn
+        val packFile = File(RuntimePack.packDir(this), fileName)
+        if (packFile.isFile) packFile.inputStream() else throw e
+    }
+    inputStream.use { input ->
         FileOutputStream(output).use { out ->
             input.copyTo(out)
             out.flush()

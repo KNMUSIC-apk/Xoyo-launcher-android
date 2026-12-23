@@ -11,6 +11,7 @@ mod pool;
 pub mod pose;
 pub mod render;
 pub mod skin;
+mod wing;
 
 #[cfg(target_os = "android")]
 mod jni;

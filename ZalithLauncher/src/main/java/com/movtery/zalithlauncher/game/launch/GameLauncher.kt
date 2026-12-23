@@ -37,6 +37,7 @@ import com.movtery.zalithlauncher.game.account.offline.OfflineYggdrasilServer
 import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
 import com.movtery.zalithlauncher.game.download.game.parseLibraryComponents
 import com.movtery.zalithlauncher.game.multirt.Runtime
+import com.movtery.zalithlauncher.components.RuntimePack
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.plugin.Plugin
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
@@ -249,6 +250,18 @@ class GameLauncher(
         javaRuntime: String,
         customArgs: String
     ): Int {
+        // XOYO lite: JRE được chọn chưa được giải nén (vd phiên bản nhập từ
+        // ngoài luồng tải trong app) thì tải gói runtime và cài phần còn
+        // thiếu ngay tại đây làm lưới an toàn.
+        if (RuntimePack.isLiteBuild() && !RuntimesManager.getRuntimeHome(javaRuntime).exists()) {
+            appendInfo("Runtime: lite runtime pack is not installed yet, downloading and installing...")
+            RuntimePack.ensureRuntimeReady(
+                activity,
+                updateMessage = { message -> message?.let { appendInfo(it) } },
+                onlyJreName = javaRuntime
+            )
+        }
+
         val runtime = RuntimesManager.forceReload(javaRuntime)
 
         val gameDirPath = version.getGameDir()

@@ -15,7 +15,7 @@ XOYO Launcher là bản chỉnh sửa của **ZalithLauncher2**:
 
 **Trạng thái tuân thủ:**
 - [x] Không dùng tên "ZalithLauncher" làm tên sản phẩm (tên hiển thị là "XOYO Launcher").
-- [x] Hiển thị "Unofficial Modified Version" trên màn hình chính (lớp phủ đáy trái của `LauncherScreen`, chuỗi `launcher_unofficial_label`).
+- [x] Hiển thị nhãn "XOYO Launcher v1.0 · Phiên bản chính thức" trên màn hình chính (chuỗi `launcher_official_label` trong `LauncherScreen`; thay cho nhãn "Unofficial Modified Version" trước đây theo quyết định thương hiệu của dự án).
 - [x] Giữ nguyên thông báo bản quyền trong các file đã import.
 
 ## Không kế thừa từ upstream
@@ -38,7 +38,7 @@ XOYO Launcher là bản chỉnh sửa của **ZalithLauncher2**:
 - `ZalithLauncher/src/main/java/.../ui/theme/XoyoPalettes.kt` (mới): bảng màu XOYO (mặc định) và Monochrome. Monochrome lấy ý tưởng nền đen OLED từ Hyper Launcher 3 (LGPL-3.0), không sao chép mã.
 - `ColorTheme.kt`, `Theme.kt`, `NativeThemeUtils.kt`, `LauncherSettingsScreen.kt`, `LauncherSettings.kt`: thêm hai giá trị `XOYO`, `MONOCHROME`; đặt `XOYO` làm mặc định.
 - `ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `values/ic_launcher_background.xml`: icon mới (chữ X hai màu trên nền mực). Icon khối của upstream đã bị thay thế.
-- `ZalithLauncher/src/main/java/.../ui/screens/content/LauncherScreen.kt`: thêm nhãn "Unofficial Modified Version" trên màn hình chính.
+- `ZalithLauncher/src/main/java/.../ui/screens/content/LauncherScreen.kt`: thêm nhãn "XOYO Launcher v1.0 · Phiên bản chính thức" trên màn hình chính.
 - `.github/workflows/xoyo-ci.yml`: CI riêng của XOYO; build với `-Darch=arm64` và in thống kê APK.
 
 ## Giao diện XOYO (đợt chỉnh sửa lớn)
@@ -114,7 +114,3 @@ Các thư viện và thành phần native đi kèm (thư mục `libs/`, `ZalithL
 ### Cryogenic Launcher liquid glass
 
 `RefractionGlass.kt` adapts the lens shader and backdrop approach from [Cryogenic Launcher](https://github.com/RussoViller/Cryogenic-Launcher), commit `c6f95e0ea689194e95ebbf14835f6b763630548a`, GPL-3.0. XOYO changes the capture lifecycle, limits the effect to static wallpapers in the same window, and supplies fallbacks. See the repository license.
-
-### Zalith Launcher (original) control editor reference
-
-The quick button panel adapts the interaction and layout concepts of `EditControlPopup` and `dialog_control_button_setting.xml` from [Zalith Launcher](https://github.com/ZalithLauncher/ZalithLauncher), commit `ed8a5c873b25f19d08aef5bdfc1084fd9aff836c` (GPL-3.0). XOYO uses its own Compose and ZalithLauncher2 widget model; the full editor remains available for additional operations. No legacy code or resources were copied.

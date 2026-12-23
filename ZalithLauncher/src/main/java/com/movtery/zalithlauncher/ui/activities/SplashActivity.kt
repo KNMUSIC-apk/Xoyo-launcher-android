@@ -23,6 +23,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.components.Components
 import com.movtery.zalithlauncher.components.InstallableItem
+import com.movtery.zalithlauncher.components.RuntimePack
 import com.movtery.zalithlauncher.components.UnpackComponentsTask
 import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.components.jre.UnpackJnaTask
@@ -93,6 +95,15 @@ class SplashActivity : BaseAppCompatActivity() {
     private val finishedTaskCount = AtomicInteger(0)
     private var unpackJob: Job? = null
 
+    /** Đánh dấu danh sách unpackItems đã dựng xong ở luồng nền (xem startInitialization). */
+    @Volatile
+    private var unpackItemsReady = false
+
+    /** Chuỗi thoát vòng tròn về MainActivity: đã bắt đầu / đã bàn giao để chống gọi trùng. */
+    private var exitStarted = false
+    private var exitHandedOff = false
+    private val exitFallback = Runnable { doExitHandoff(false) }
+
     private var pendingImportIntent: Intent? = null
 
     private val backStackViewModel: SplashBackStackViewModel by viewModels()
@@ -142,8 +153,6 @@ class SplashActivity : BaseAppCompatActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        initUnpackItems()
-
         setContent {
             ZalithLauncherTheme {
                 Surface(
@@ -163,7 +172,8 @@ class SplashActivity : BaseAppCompatActivity() {
                         unpackItems = unpackItems,
                         screenViewModel = backStackViewModel,
                         loadingState = loadingState,
-                        onRetryLoading = { startInitialization() }
+                        onRetryLoading = { startInitialization() },
+                        onExitHandoff = { animateReveal -> doExitHandoff(animateReveal) }
                     )
                 }
             }
@@ -198,11 +208,21 @@ class SplashActivity : BaseAppCompatActivity() {
                     it.copy(progress = 0.08f, message = getString(R.string.splash_loading_preparing))
                 }
 
+                // XOYO: dựng danh sách mục giải nén ở luồng nền thay vì trên luồng chính
+                // trước setContent, để frame intro đầu tiên hiện ngay khi vào app
+                // (trước đây initUnpackItems() chặn luồng chính khiến splash hệ thống
+                // đứng hình một khoảng trước khi intro xuất hiện).
                 withContext(Dispatchers.IO) {
+                    if (unpackItems.isEmpty()) initUnpackItems()
+                }
+
+                val agreement = withContext(Dispatchers.IO) {
                     coroutineScope {
                         // XOYO: nạp renderer và plugin song song với kiểm tra tài nguyên,
-                        // để MainActivity không phải quét plugin trên luồng chính
+                        // để MainActivity không phải quét plugin trên luồng chính;
+                        // thỏa thuận cũng đọc song song thay vì chờ sau rào này
                         val pluginJob = async { loadPluginsOffMain() }
+                        val agreementJob = async { loadAvailableAgreement() }
                         val checkJob = async {
                             checkAllTask { checked, total, itemName ->
                                 _loadingState.update {
@@ -214,14 +234,12 @@ class SplashActivity : BaseAppCompatActivity() {
                             }
                         }
                         awaitAll(pluginJob, checkJob)
+                        agreementJob.await()
                     }
                 }
 
                 _loadingState.update {
                     it.copy(progress = 0.78f, message = getString(R.string.splash_loading_agreement))
-                }
-                val agreement = withContext(Dispatchers.IO) {
-                    loadAvailableAgreement()
                 }
                 _availableAgreement.update { agreement }
 
@@ -272,9 +290,10 @@ class SplashActivity : BaseAppCompatActivity() {
     }
 
     private fun initUnpackItems() {
+        val built = ArrayList<InstallableItem>()
         Components.entries.forEach { component ->
             val task = UnpackComponentsTask(this@SplashActivity, component)
-            unpackItems.add(
+            built.add(
                 InstallableItem(
                     component.displayName,
                     getString(component.summary),
@@ -283,9 +302,14 @@ class SplashActivity : BaseAppCompatActivity() {
             )
         }
         Jre.entries.forEach { jre ->
+            // XOYO lite: khởi động chỉ cài sẵn Java 25 cùng các component
+            // thiết yếu (đã gồm các mục ở trên + JNA); Java 8/17/21 sẽ cài
+            // kèm khi tải phiên bản tương ứng (xem GameInstaller). Bản full
+            // giữ nguyên như cũ: giải nén mọi JRE từ APK.
+            if (RuntimePack.isLiteBuild() && jre != Jre.JRE_25) return@forEach
             val task = UnpackJreTask(this@SplashActivity, jre)
             if (!task.isCheckFailed()) {
-                unpackItems.add(
+                built.add(
                     InstallableItem(
                         jre.jreName,
                         getString(jre.summary),
@@ -294,14 +318,16 @@ class SplashActivity : BaseAppCompatActivity() {
                 )
             }
         }
-        unpackItems.add(
+        built.add(
             InstallableItem(
                 "JNA",
                 getString(R.string.unpack_screen_jna),
                 UnpackJnaTask(this@SplashActivity)
             )
         )
-        unpackItems.sort()
+        built.sort()
+        unpackItems.addAll(built)
+        unpackItemsReady = true
     }
 
     /**
@@ -396,10 +422,7 @@ class SplashActivity : BaseAppCompatActivity() {
                 }
             jobs.joinAll()
             if (areAllTasksFinished()) {
-                GameSettings.javaRuntime.apply {
-                    //检查并设置默认的Java环境
-                    if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
-                }
+                ensureDefaultJavaRuntime()
                 finishSplash()
             }
         }
@@ -413,7 +436,7 @@ class SplashActivity : BaseAppCompatActivity() {
         if (import != null && handleImportIntent(import)) {
             finish()
         } else {
-            swapToMain()
+            beginExitToMain()
         }
     }
 
@@ -431,10 +454,8 @@ class SplashActivity : BaseAppCompatActivity() {
                 }
             }
 
-            _loadingState.update {
-                it.copy(progress = 1f, message = getString(R.string.splash_loading_finishing))
-            }
-            swapToMain()
+            ensureDefaultJavaRuntime()
+            beginExitToMain()
             return true
         }
 
@@ -446,11 +467,38 @@ class SplashActivity : BaseAppCompatActivity() {
         switchScreen(screen)
     }
 
-    private fun swapToMain() {
+    /**
+     * Bắt đầu chuỗi thoát vòng tròn lan tỏa: SplashLoadingScreen phát vòng tròn từ logo
+     * rồi gọi bàn giao ở mốc SplashRevealSpec.HandoffMs; tới lúc đó MainActivity tiếp
+     * tục lan vòng tròn và để lộ sảnh bên trong nó. Chốt an toàn 2,5 giây chống kẹt.
+     */
+    private fun beginExitToMain() {
+        if (exitStarted) return
+        exitStarted = true
+        _loadingState.update {
+            it.copy(
+                progress = 1f,
+                message = getString(R.string.splash_loading_finishing),
+                finished = true
+            )
+        }
+        window.decorView.postDelayed(exitFallback, 2500)
+    }
+
+    private fun doExitHandoff(animateReveal: Boolean) {
+        if (exitHandedOff) return
+        exitHandedOff = true
+        window.decorView.removeCallbacks(exitFallback)
         val forward = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (animateReveal) {
+                putExtra(MainActivity.EXTRA_SPLASH_REVEAL_START_MS, SystemClock.uptimeMillis())
+            }
         }
         startActivity(forward)
+        // Không crossfade: vòng tròn ở hai phía khớp nhau theo thời gian tuyệt đối
+        // nên cắt thẳng vẫn liền mạch, đồng thời tránh hiện tượng intro mờ chồng lên sảnh.
+        overridePendingTransition(0, 0)
         finish()
     }
 
@@ -513,7 +561,15 @@ class SplashActivity : BaseAppCompatActivity() {
         return info.metaData?.getString("import_type") != null
     }
 
+    /** Đặt runtime Java mặc định nếu chưa có (cả khi gói runtime được hoãn tới lần tải phiên bản đầu ở bản lite). */
+    private fun ensureDefaultJavaRuntime() {
+        GameSettings.javaRuntime.apply {
+            //检查并设置默认的Java环境
+            if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
+        }
+    }
+
     private fun areAllTasksFinished(): Boolean {
-        return finishedTaskCount.get() >= unpackItems.size
+        return unpackItemsReady && finishedTaskCount.get() >= unpackItems.size
     }
 }

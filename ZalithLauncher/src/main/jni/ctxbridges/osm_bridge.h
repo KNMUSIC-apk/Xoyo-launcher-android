@@ -26,5 +26,6 @@ void osm_swap_buffers();
 void osm_setup_window();
 void osm_swap_interval(int swapInterval);
 void setNativeWindowSwapInterval(struct ANativeWindow* nativeWindow, int swapInterval);
+void setNativeWindowSwapIntervalRaw(struct ANativeWindow* nativeWindow, int swapInterval);
 
 #endif //POJAVLAUNCHER_OSM_BRIDGE_H

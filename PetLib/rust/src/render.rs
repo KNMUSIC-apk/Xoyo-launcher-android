@@ -8,10 +8,16 @@ use crate::lighting::Lighting;
 use crate::pool;
 use crate::pose::{self, flip_quat, flip_vec, Skeleton};
 use crate::skin::{ArmModel, Skin, Texture};
+use crate::wing;
+
+/// 指向观察者的单位方向（投影的深度轴）。
+fn view_forward() -> Vec3 {
+    Vec3::new(30., 23., 70.).normalize()
+}
 
 /// 投影：弱透视（z 仅用于深度排序），模型竖直居中于视图。
 pub fn project(v: Vec3, width: f32, height: f32) -> Vec3 {
-    let forward = Vec3::new(30., 23., 70.).normalize();
+    let forward = view_forward();
     let right = Vec3::Y.cross(forward).normalize();
     let up = forward.cross(right);
     let v = v - Vec3::new(0., 15., 0.);
@@ -39,9 +45,24 @@ pub(crate) struct BoxPart {
     pub tex: Tex,
 }
 
+/// XOYO: 翅膀网格的一个屏幕三角形（每帧投影一次，所有光栅条带共用）
+pub(crate) struct WingTri {
+    p: [Vec3; 3],
+    uv: [Vec2; 3],
+    shade: f32,
+}
+
+/// 翅膀根部在躯干链局部坐标中的位置（链原点为髋部）：y=9 即模型高 21 的肩胛处，
+/// z=−2.5 紧贴躯干背面（躯干半厚 2）。
+const WING_ROOT: Vec3 = Vec3::new(0., 9., -2.5);
+/// 披风摆动量到翅膀扇动（绕 X 轴）的增益
+const WING_FLAP_GAIN: f32 = 0.3;
+
 pub struct SceneParams<'a> {
     pub skin: &'a Skin,
     pub cape: Option<&'a Texture>,
+    /// 翅膀纹理（三维网格共用几何，仅纹理随样式变化）
+    pub wing: Option<&'a Texture>,
     pub outer_layer: bool,
 }
 
@@ -51,8 +72,13 @@ pub(crate) fn parts(pose: &Skeleton, scene: &SceneParams) -> Vec<BoxPart> {
     v
 }
 
-/// 把部件列表写入调用方缓冲,供逐帧渲染跨帧复用分配
-pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPart>) {
+/// 把部件列表写入调用方缓冲,供逐帧渲染跨帧复用分配。
+/// 返回翅膀网格的整体变换（无翅膀时为 None），网格不进入部件列表。
+pub(crate) fn parts_into(
+    pose: &Skeleton,
+    scene: &SceneParams,
+    v: &mut Vec<BoxPart>,
+) -> Option<Mat4> {
     v.clear();
     let skin = scene.skin;
     let slim = skin.arm == ArmModel::Slim && !skin.legacy;
@@ -184,6 +210,13 @@ pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPa
             tex: Tex::Cape,
         });
     }
+    // 翅膀：三维网格（wing.rs）挂在躯干链上，根部位于肩背 WING_ROOT，随身体转动，
+    // 并按披风摆动量绕根部轻微扇动。网格原点即根部，因此无需额外的基变换。
+    let wing_local = scene.wing.map(|_| {
+        body_chain
+            * Mat4::from_translation(WING_ROOT)
+            * Mat4::from_quat(pose::rotation(WING_FLAP_GAIN * pose.cape.x, 0., 0.))
+    });
     // 压扁以脚底为锚，双脚下沉为零，头顶随脉冲下压。
     let anchor = Mat4::from_translation(Vec3::Y * -12.)
         * Mat4::from_scale(Vec3::new(1., pose.squash, 1.))
@@ -207,6 +240,43 @@ pub(crate) fn parts_into(pose: &Skeleton, scene: &SceneParams, v: &mut Vec<BoxPa
             }
         })
     });
+    wing_local.map(|local| global * anchor * local)
+}
+
+/// 把翅膀网格按整体变换投影为屏幕三角形。明暗取三顶点法线的平均（每个立方体面法线一致）。
+/// 网格是闭合立方体且法线朝外，背面三角形必被同一立方体的正面遮挡，因此直接剔除，
+/// 既省去大量被覆盖的重复绘制，也不依赖三角形绕序。
+pub(crate) fn wing_triangles_into(
+    xf: Mat4,
+    light: &Lighting,
+    width: f32,
+    height: f32,
+    out: &mut Vec<WingTri>,
+) {
+    let mesh = wing::mesh();
+    let toward_viewer = view_forward();
+    out.clear();
+    out.reserve(mesh.indices.len() / 3);
+    for tri in mesh.indices.chunks_exact(3) {
+        let vs = [
+            mesh.vertices[tri[0] as usize],
+            mesh.vertices[tri[1] as usize],
+            mesh.vertices[tri[2] as usize],
+        ];
+        let normal = vs
+            .iter()
+            .fold(Vec3::ZERO, |acc, v| acc + xf.transform_vector3(v.normal))
+            .normalize_or_zero();
+        if normal.dot(toward_viewer) <= 0. {
+            continue;
+        }
+        let p = vs.map(|v| project(xf.transform_point3(v.pos), width, height));
+        out.push(WingTri {
+            p,
+            uv: vs.map(|v| v.uv),
+            shade: light.shade(normal),
+        });
+    }
 }
 
 pub struct Frame {
@@ -219,6 +289,8 @@ pub struct Frame {
     resample: Option<Resample>,
     /// 跨帧复用的部件缓冲
     parts: Vec<BoxPart>,
+    /// 跨帧复用的翅膀三角形缓冲
+    wings: Vec<WingTri>,
 }
 
 impl Frame {
@@ -231,18 +303,35 @@ impl Frame {
             bounds: [0; 4],
             resample: None,
             parts: Vec::new(),
+            wings: Vec::new(),
         }
     }
 
     /// 组装场景并绘制一帧。
     pub fn draw_scene(&mut self, pose: &Skeleton, scene: &SceneParams, light: &Lighting) {
         let mut parts = std::mem::take(&mut self.parts);
-        parts_into(pose, scene, &mut parts);
-        self.draw(&parts, scene.skin, scene.cape, light);
+        let mut wings = std::mem::take(&mut self.wings);
+        let wing_xf = parts_into(pose, scene, &mut parts);
+        match wing_xf {
+            Some(xf) => {
+                wing_triangles_into(xf, light, self.width as f32, self.height as f32, &mut wings)
+            }
+            None => wings.clear(),
+        }
+        self.draw(&parts, &wings, scene.skin, scene.cape, scene.wing, light);
         self.parts = parts;
+        self.wings = wings;
     }
 
-    fn draw(&mut self, parts: &[BoxPart], skin: &Skin, cape: Option<&Texture>, light: &Lighting) {
+    fn draw(
+        &mut self,
+        parts: &[BoxPart],
+        wings: &[WingTri],
+        skin: &Skin,
+        cape: Option<&Texture>,
+        wing: Option<&Texture>,
+        light: &Lighting,
+    ) {
         // 只清上一帧写入过的矩形：每帧写入都落在当帧 bounds 内，
         // 逐帧接力清除即覆盖全部历史写入，区域外像素从未被触碰、保持为零。
         let left = self.bounds[0].clamp(0, self.width as i32) as usize;
@@ -259,7 +348,7 @@ impl Frame {
         let empty = [self.width as i32, self.height as i32, 0, 0];
         self.bounds = empty;
 
-        let threads = if parts.is_empty() {
+        let threads = if parts.is_empty() && wings.is_empty() {
             1
         } else {
             raster_threads(self.width, self.height)
@@ -274,6 +363,12 @@ impl Frame {
                 end_row: self.height,
                 bounds: empty,
             };
+            // 翅膀先画：不透明的躯干随后按深度覆盖它，半透明外层再叠加其上
+            if let Some(tex) = wing {
+                for t in wings {
+                    triangle(&mut band, t.p, t.uv, tex, light.lut(t.shade));
+                }
+            }
             for part in parts {
                 let tex = match part.tex {
                     Tex::Skin => &skin.texture,
@@ -298,6 +393,9 @@ impl Frame {
                 parts_len: parts.len(),
                 skin: &skin.texture,
                 cape: cape.map_or(std::ptr::null(), |t| t as *const Texture),
+                wing: wing.map_or(std::ptr::null(), |t| t as *const Texture),
+                wings: wings.as_ptr(),
+                wings_len: wings.len(),
                 light,
                 pixels: self.pixels.as_mut_ptr(),
                 depth: self.depth.as_mut_ptr(),
@@ -332,6 +430,10 @@ struct RasterJob {
     skin: *const Texture,
     /// 空指针表示无披风
     cape: *const Texture,
+    /// 空指针表示无翅膀
+    wing: *const Texture,
+    wings: *const WingTri,
+    wings_len: usize,
     light: *const Lighting,
     pixels: *mut u8,
     depth: *mut f32,
@@ -361,11 +463,18 @@ unsafe fn run_raster_job(arg: *mut ()) {
         end_row: job.end_row,
         bounds: [job.width as i32, job.height as i32, 0, 0],
     };
-    // SAFETY: parts/skin/light/cape 来自提交方调用栈，任务期间有效；
-    // cape 仅在披风纹理存在时非空，而披风部件只在存在披风时入列。
+    // SAFETY: parts/wings/skin/light/cape/wing 来自提交方调用栈，任务期间有效；
+    // cape 仅在披风纹理存在时非空，而披风部件只在存在披风时入列；
+    // wing 为空时 wings 必为空，且只在非空时读取。
     let parts = std::slice::from_raw_parts(job.parts, job.parts_len);
     let skin = &*job.skin;
     let light = &*job.light;
+    if let Some(tex) = job.wing.as_ref() {
+        let wings = std::slice::from_raw_parts(job.wings, job.wings_len);
+        for t in wings {
+            triangle(&mut band, t.p, t.uv, tex, light.lut(t.shade));
+        }
+    }
     for part in parts {
         let tex = match part.tex {
             Tex::Skin => skin,
@@ -976,7 +1085,7 @@ mod tests {
             }
         }
         frame.bounds = [2, 1, 5, 3];
-        frame.draw(&[], &skin, None, &light);
+        frame.draw(&[], &[], &skin, None, None, &light);
         assert!(frame.pixels.iter().all(|&v| v == 0));
         assert!(frame.depth.iter().all(|d| d.is_infinite()));
     }
@@ -1018,3 +1127,54 @@ mod tests {
         assert_eq!(serial, parallel);
     }
 }
+
+#[cfg(test)]
+mod wing_placement_tests {
+    use super::*;
+    use crate::skin::Texture;
+    use std::io::Cursor;
+
+    fn png64() -> Vec<u8> {
+        let mut img = image::RgbaImage::new(64, 64);
+        for p in img.pixels_mut() {
+            *p = image::Rgba([200, 200, 200, 255]);
+        }
+        let mut png = Vec::new();
+        img.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        png
+    }
+
+    /// 翅膀网格必须整体位于躯干背面一侧：根部贴着背面（前沿在躯干内侧），
+    /// 外缘向背后延伸，且不会跑到胸前。
+    #[test]
+    fn wing_is_attached_to_the_back_of_the_torso() {
+        let png = png64();
+        let skin = Skin::load(&png, None).unwrap();
+        let wing = Texture::decode(&png).unwrap();
+        let scene = SceneParams {
+            skin: &skin,
+            cape: None,
+            wing: Some(&wing),
+            outer_layer: false,
+        };
+        let skeleton = Skeleton::new();
+        let mut v = Vec::new();
+        let xf = parts_into(&skeleton, &scene, &mut v).expect("wing transform");
+        // 躯干的局部坐标系：躯干是第一个部件
+        let torso_inv = v[0].transform.inverse();
+        let mut front = f32::NEG_INFINITY;
+        let mut back = f32::INFINITY;
+        for vert in &wing::mesh().vertices {
+            let local = torso_inv.transform_point3(xf.transform_point3(vert.pos));
+            front = front.max(local.z);
+            back = back.min(local.z);
+        }
+        // 躯干背面位于 z=−2：根部的最前沿应埋进躯干背面内侧或紧贴其外，不穿过胸前
+        assert!(front < -0.5, "wing pokes through the chest: front z = {front}");
+        assert!(front > -3.5, "wing floats off the back: front z = {front}");
+        // 外缘向背后延伸
+        assert!(back < -6., "wing does not extend behind the torso: back z = {back}");
+    }
+}
+

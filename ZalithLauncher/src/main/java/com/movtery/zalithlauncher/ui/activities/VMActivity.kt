@@ -162,6 +162,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.movtery.zalithlauncher.bridge.XoyoPerformanceManager
 import org.libsdl.app.SDLActivity
 import org.libsdl.app.SDLSurface
 import org.lwjgl.glfw.CallbackBridge
@@ -507,6 +508,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         //初始化物理鼠标连接检查器
         PhysicalMouseChecker.initChecker(this)
 
+        // XACS: khởi tạo bộ lập lịch CPU thích ứng cho Minecraft (tự bỏ qua nếu đã tắt trong cài đặt)
+        XoyoPerformanceManager.init(this)
+
         //启动前台服务，防止后台网络中断
         runCatching {
             //应用处于后台等受限状态时系统会拒绝启动，此时无需保活，忽略即可
@@ -744,6 +748,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onResume() {
         super.onResume()
+        XoyoPerformanceManager.onResume()
         nativeWindowFocused = 1
         nativeWindowHovered = 1
         vmViewModel.currentLayout?.session?.handler?.onResume()
@@ -753,6 +758,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onPause() {
         super.onPause()
+        XoyoPerformanceManager.onPause()
         cancelPendingSurfaceLaunch()
         nativeWindowFocused = 0
         nativeWindowHovered = 0
@@ -926,6 +932,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         vmViewModel.currentLayout?.session?.handler?.onDestroy()
         SdlBridge.reset()
         FliteTts.shutdown()
+        XoyoPerformanceManager.shutdown()
         super.onDestroy()
     }
 

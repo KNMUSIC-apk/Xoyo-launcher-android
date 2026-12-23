@@ -87,6 +87,7 @@ import com.movtery.zalithlauncher.setting.enums.AppLanguage
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
+import com.movtery.zalithlauncher.setting.enums.XacsAffinityPolicy
 import com.movtery.zalithlauncher.setting.enums.applyLanguage
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.androidText
@@ -261,10 +262,28 @@ fun LauncherSettingsScreen(
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Middle,
                         unit = LauncherSettings.launcherReducedMotion,
                         title = stringResource(R.string.settings_launcher_reduced_motion_title),
                         summary = stringResource(R.string.settings_launcher_reduced_motion_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = LauncherSettings.xoyoAdaptivePerformance,
+                        title = stringResource(R.string.settings_xoyo_adaptive_performance_title),
+                        summary = stringResource(R.string.settings_xoyo_adaptive_performance_summary)
+                    )
+
+                    ListSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Bottom,
+                        unit = LauncherSettings.xacsAffinityPolicy,
+                        items = XacsAffinityPolicy.entries,
+                        title = stringResource(R.string.settings_xoyo_affinity_policy_title),
+                        summary = stringResource(R.string.settings_xoyo_affinity_policy_summary),
+                        getItemText = { stringResource(it.textRes) }
                     )
                 }
             }

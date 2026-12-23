@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.setting
 
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
+import com.movtery.zalithlauncher.setting.enums.XlpeSwapPolicy
 
 object RendererSettings : SettingsRegistry() {
     /**
@@ -93,7 +94,21 @@ object RendererSettings : SettingsRegistry() {
     val vsyncInZink = boolSetting("vsyncInZink", false)
 
     /**
+     * XOYO (XLPE): chính sách swap interval theo renderer. DEFAULT tôn trọng
+     * quyết định của game và giữ nguyên ngữ nghĩa vsyncInZink ở trên.
+     * LOW_LATENCY ép interval 0 (async, opt-in, không đảm bảo tăng FPS),
+     * POWER_SAVING ép interval 1, ADAPTIVE tôn trọng game nhưng kẹp
+     * interval 1 khi máy nóng. Không áp cho renderer Vulkan thuần.
+     */
+    val xlpeSwapPolicy = enumSetting("xlpeSwapPolicy", XlpeSwapPolicy.DEFAULT)
+
+    /**
      * 启用着色器日志输出
      */
     val dumpShaders = boolSetting("dumpShaders", false)
+
+    /**
+     * 在大厅选中版本时预热：后台先校验游戏文件并扫描模组，点开始时更快进入游戏
+     */
+    val preWarmOnSelect = boolSetting("preWarmOnSelect", true)
 }

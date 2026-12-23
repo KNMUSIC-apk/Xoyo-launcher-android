@@ -21,6 +21,8 @@ package com.movtery.zalithlauncher.game.download.game
 import android.content.Context
 import android.content.Intent
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.components.RuntimePack
+import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskFlowExecutor
@@ -70,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import java.io.File
+import org.json.JSONObject
 
 private const val TAG = "GameInstaller"
 
@@ -281,6 +284,9 @@ class GameInstaller(
                     task = createMinecraftDownloadTask(info.gameVersion, pathConfig.tempGameVersionsDir)
                 )
 
+                // XOYO lite: cài Java mà phiên bản này yêu cầu kèm trong lần tải
+                addRuntimePackTask(pathConfig)
+
                 //下载加载器/模组
                 addLoaderTasks(
                     tempGameDir = pathConfig.tempGameDir,
@@ -374,6 +380,9 @@ class GameInstaller(
                     task = createMinecraftDownloadTask(info.gameVersion, pathConfig.tempGameVersionsDir)
                 )
 
+                // XOYO lite: cài Java mà phiên bản này yêu cầu kèm trong lần tải
+                addRuntimePackTask(pathConfig)
+
                 //下载加载器/模组
                 addLoaderTasks(
                     tempGameDir = pathConfig.tempGameDir,
@@ -400,6 +409,68 @@ class GameInstaller(
                 )
             }
         )
+    }
+
+    /**
+     * XOYO lite: tải + cài gói runtime kèm lần tải phiên bản này. Đặt sau bước
+     * tải bản gốc (để đọc javaVersion yêu cầu từ version json) và trước loader
+     * (Forge/OptiFine installer chạy JVM theo chuỗi JRE 8→17→21). Chỉ cài Java
+     * mà phiên bản yêu cầu; có installer JVM thì thêm JRE 8/17/21. Java 25 đã
+     * cài sẵn ở màn hình khởi động. Bản full bỏ qua hoàn toàn.
+     */
+    private fun MutableList<TitledTask>.addRuntimePackTask(pathConfig: InstallationPathConfig) {
+        if (!RuntimePack.isLiteBuild()) return
+        addTask(
+            id = "Download.RuntimePack",
+            title = androidText(R.string.download_runtime_pack_title),
+            icon = R.drawable.ic_build_outlined,
+            dispatcher = Dispatchers.IO,
+        ) { task ->
+            task.updateProgress(-1f)
+            val requiredJre = jreForMajorVersion(readJavaMajorVersion(pathConfig.tempClientDir))
+            val jresToEnsure = buildSet {
+                add(Jre.JRE_8)
+                add(requiredJre)
+                if (info.forge != null || info.neoforge != null || info.optifine != null) {
+                    add(Jre.JRE_17)
+                    add(Jre.JRE_21)
+                }
+            }
+            for (jre in jresToEnsure) {
+                RuntimePack.ensureRuntimeReady(
+                    context,
+                    updateMessage = { message ->
+                        task.updateMessage(message?.let { AndroidStringText.Text(it) })
+                    },
+                    onlyJreName = jre.jreName
+                )
+            }
+        }
+    }
+
+    private fun jreForMajorVersion(majorVersion: Int): Jre = when {
+        majorVersion <= 8 -> Jre.JRE_8
+        majorVersion <= 17 -> Jre.JRE_17
+        majorVersion <= 21 -> Jre.JRE_21
+        else -> Jre.JRE_25
+    }
+
+    /**
+     * Đọc majorVersion Java từ version json của bản gốc vừa tải xuống thư mục
+     * tạm. Json cũ không có trường javaVersion thì mặc định Java 8; không
+     * tìm thấy file nào thì mặc định 25 (đã cài sẵn ở khởi động).
+     */
+    private fun readJavaMajorVersion(tempClientDir: File): Int {
+        val jsonFiles = tempClientDir.listFiles { file ->
+            file.isFile && file.name.endsWith(".json")
+        } ?: return 25
+        val jsonFile = jsonFiles.firstOrNull { it.name == "${info.gameVersion}.json" }
+            ?: jsonFiles.firstOrNull()
+            ?: return 25
+        return runCatching {
+            JSONObject(jsonFile.readText())
+                .optJSONObject("javaVersion")?.optInt("majorVersion", 8) ?: 8
+        }.getOrDefault(8)
     }
 
     private fun MutableList<TitledTask>.addLoaderTasks(

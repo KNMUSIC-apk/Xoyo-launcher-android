@@ -63,6 +63,8 @@ final class PetLibNative {
 
     static native String nativeSetCape(long ptr, byte[] cape);
 
+    static native String nativeSetWing(long ptr, byte[] wings);
+
     static native void nativeSetLighting(long ptr, float azimuth, float elevation, float brightness, float softness);
 
     static native void nativeSetSuperSample(long ptr, float value);

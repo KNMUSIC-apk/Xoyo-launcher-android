@@ -389,6 +389,7 @@ private fun checkLayerVisibility(
     return !when (hideLayerWhen) {
         HideLayerWhen.WhenMouse -> layer.hideWhenMouse
         HideLayerWhen.WhenGamepad -> layer.hideWhenGamepad
+        HideLayerWhen.Hidden -> true
         HideLayerWhen.None -> false
     }
 }

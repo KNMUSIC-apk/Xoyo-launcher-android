@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import com.movtery.zalithlauncher.game.account.VersionAccountStore
@@ -47,12 +48,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults
@@ -64,9 +63,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -111,17 +112,25 @@ import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
 import com.movtery.zalithlauncher.game.account.wardrobe.toArmModel
+import com.movtery.zalithlauncher.game.launch.LaunchPrewarmer
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.IconButton
+import com.movtery.zalithlauncher.ui.components.AuroraBackground
+import com.movtery.zalithlauncher.ui.components.EmberBackground
+import com.movtery.zalithlauncher.ui.components.GradientSheen
 import com.movtery.zalithlauncher.ui.components.MarqueeText
+import com.movtery.zalithlauncher.ui.components.PixelRippleBackground
+import com.movtery.zalithlauncher.ui.components.RainbowBackground
+import com.movtery.zalithlauncher.ui.components.StarsBackground
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.enums.VersionCardTheme
 import com.movtery.zalithlauncher.ui.components.PetModelView
 import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import com.movtery.zalithlauncher.ui.components.animated
-import com.movtery.zalithlauncher.ui.components.lazyScrollWithBar
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -130,6 +139,8 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.BackgroundImage
 import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
 import com.movtery.zalithlauncher.ui.screens.content.home.HomeLayout
 import com.movtery.zalithlauncher.ui.screens.main.NavDestination
+import com.movtery.zalithlauncher.ui.screens.main.navigateToDestination
+import androidx.compose.material3.FilledTonalButton
 import com.movtery.zalithlauncher.ui.theme.MotionPrefs
 import com.movtery.zalithlauncher.utils.image.isImageFile
 import com.movtery.zalithlauncher.utils.image.isGifFile
@@ -193,6 +204,9 @@ fun LauncherScreen(
                 },
                 onInstall = { backStackViewModel.navigateToDownload() },
                 onVersionSettings = navigateToVersions,
+                onOpenVersionList = {
+                    backStackViewModel.navigateToDestination(NavDestination.VERSIONS)
+                },
             )
 
 
@@ -332,7 +346,9 @@ private fun PetModelContent(
         }
     }
 
-    // PetLib tính tỉ lệ theo chiều rộng. Chừa chỗ cho đầu và chân kể cả khi xoay skin.
+    // PetLib tính tỉ lệ theo chiều rộng: bề ngang view càng lớn model càng to.
+    // Phóng view vượt khung banner một chút (banner tự cắt theo góc bo ở
+    // SkinPanel) và dịch khung xuống để đầu không chạm viền trên của banner.
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -340,11 +356,14 @@ private fun PetModelContent(
         val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .height(modelHeight)
-                .width(modelHeight * 1.2f),
+                .height(modelHeight * 1.28f)
+                .width(modelHeight * 1.86f)
+                .offset(y = modelHeight * 0.12f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
+            // XOYO: 翅膀以 3D 形式渲染在角色背后（仅启动器预览内）
+            wing = LauncherSettings.previewWing.state,
             yaw = yaw,
             animation = PetAnimation.Idle,
             tapReaction = PetTapReaction.Interact,
@@ -424,28 +443,10 @@ private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean,
         }
         Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.15f)))
 
-        // Căn tâm model trùng tâm ảnh, không cộng chiều cao nhãn vào nửa trên của model.
-        val nameStyle = MaterialTheme.typography.titleSmall
-        val nameInset = with(LocalDensity.current) { nameStyle.lineHeight.toDp() } + 8.dp
-        val nameAtSide = maxHeight < nameInset * 2 + 80.dp
-        val inset = if (nameAtSide) 10.dp else nameInset
+        // XOYO: bỏ nhãn tên tài khoản phía trên model ở sảnh.
         PetModelContent(
-            modifier = Modifier.fillMaxSize().padding(top = inset, bottom = accountHeight + 10.dp),
+            modifier = Modifier.fillMaxSize().padding(top = 10.dp, bottom = accountHeight + 10.dp),
             account = account,
-        )
-        Text(
-            modifier = Modifier
-                .align(if (nameAtSide) Alignment.TopStart else Alignment.TopCenter)
-                .padding(top = 4.dp, start = if (nameAtSide) 8.dp else 0.dp)
-                .widthIn(max = if (nameAtSide) maxWidth * 0.36f else maxWidth)
-                .clip(MaterialTheme.shapes.small)
-                .background(Color.Black.copy(alpha = 0.55f))
-                .padding(horizontal = 10.dp, vertical = 2.dp),
-            text = account?.username ?: stringResource(R.string.account_add_new_account),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = nameStyle,
-            color = Color.White,
         )
 
         Box(
@@ -667,88 +668,8 @@ private fun Modifier.launchShimmer(active: Boolean): Modifier {
     }
 }
 
-/** Mỗi phiên bản có tối đa hai dòng chữ. Tên dài và thông tin loader cuộn ngang. */
 @Composable
-private fun VersionRow(
-    version: Version,
-    selected: Boolean,
-    layout: HomeLayout,
-    isVisible: Boolean,
-    onSelect: () -> Unit,
-    onLaunch: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    val shape = MaterialTheme.shapes.large
-    val name = version.getVersionName()
-    val summary = remember(version) {
-        version.getVersionInfo()?.let { info ->
-            listOf(info.getInfoString(), version.getVersionConfig().versionSummary)
-                .filter { it.isNotBlank() && it != name }
-                .distinct()
-                .joinToString(" · ")
-        }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(layout.rowHeight)
-            .padding(vertical = 2.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))
-            .border(
-                width = 1.5.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = shape,
-            )
-            .clickable(onClick = onSelect)
-            .padding(start = 10.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        VersionIconImage(version = version, modifier = Modifier.size(32.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            MarqueeText(text = name, style = MaterialTheme.typography.titleSmall)
-            val subtitle = summary ?: stringResource(R.string.versions_manage_invalid)
-            if (subtitle.isNotEmpty()) {
-                MarqueeText(
-                    text = subtitle,
-                    color = if (summary == null) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-        VersionAccountSelector(version)
-        IconButton(onClick = onSettings) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(R.drawable.ic_settings_filled),
-                contentDescription = stringResource(R.string.versions_manage_settings),
-            )
-        }
-        val launchText = stringResource(R.string.main_launch_game)
-        Button(
-            modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).launchShimmer(selected && isVisible),
-            onClick = onLaunch,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        ) {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painterResource(R.drawable.ic_play_arrow_filled),
-                contentDescription = if (layout.sideBySide) launchText else null,
-            )
-            if (!layout.sideBySide) {
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(text = launchText, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
-private fun VersionAccountSelector(version: Version) {
+private fun VersionAccountSelector(version: Version, forceLightContent: Boolean = false) {
     val accounts by AccountsManager.accountsFlow.collectAsStateWithLifecycle()
     val global by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     var expanded by remember(version) { mutableStateOf(false) }
@@ -767,7 +688,9 @@ private fun VersionAccountSelector(version: Version) {
     if (selectedId == null) {
         IconButton(onClick = { expanded = true }) {
             Icon(painterResource(R.drawable.ic_circle_user_round),
-                contentDescription = stringResource(R.string.version_account_title), modifier = Modifier.size(22.dp).rotate(rotation))
+                contentDescription = stringResource(R.string.version_account_title),
+                tint = if (forceLightContent) Color.White else LocalContentColor.current,
+                modifier = Modifier.size(22.dp).rotate(rotation))
         }
     } else {
         Row(
@@ -801,10 +724,17 @@ private fun VersionsFrame(
     onLaunchGame: (Version?) -> Unit,
     onInstall: () -> Unit,
     onVersionSettings: (Version) -> Unit,
+    onOpenVersionList: () -> Unit,
 ) {
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
+
+    val preWarmContext = LocalContext.current
+    // 在大厅选中版本时后台预热，点开始即可跳过文件校验与模组扫描的等待
+    LaunchedEffect(currentVersion) {
+        currentVersion?.let { LaunchPrewarmer.warm(preWarmContext, it) }
+    }
 
     Column(
         modifier = modifier.guideNode(
@@ -812,20 +742,14 @@ private fun VersionsFrame(
             holeShape = MaterialTheme.shapes.extraLarge,
             preferSide = GuideSide.Above,
         ),
-        verticalArrangement = Arrangement.spacedBy(HomeLayout.TitleGap),
     ) {
-        Text(
-            modifier = Modifier.padding(horizontal = 4.dp),
-            text = stringResource(R.string.home_version_card_title),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-
         when {
             // VersionsManager tạm xóa danh sách khi quét lại, không hiện nút cài trong lúc này.
             isRefreshing -> {
-                Box(Modifier.fillMaxWidth().height(layout.rowHeight), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().height(layout.rowHeight * 2),
+                    contentAlignment = Alignment.Center
+                ) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -838,35 +762,232 @@ private fun VersionsFrame(
                 }
             }
             else -> {
-                val state = rememberLazyListState()
-                val selectedName = currentVersion?.getVersionName()
-                // Bản vừa cài được chọn nhưng không nhất thiết đứng đầu sau khi sắp xếp.
-                LaunchedEffect(versions, selectedName) {
-                    val index = versions.indexOfFirst { it.getVersionName() == selectedName }
-                    val viewport = state.layoutInfo
-                    val fullyVisible = viewport.visibleItemsInfo.any {
-                        it.index == index && it.offset >= viewport.viewportStartOffset &&
-                            it.offset + it.size <= viewport.viewportEndOffset
-                    }
-                    if (index >= 0 && !fullyVisible) state.scrollToItem(index)
+                val cardVersion = currentVersion ?: versions.firstOrNull()
+                if (cardVersion != null) {
+                    CurrentVersionCard(
+                        version = cardVersion,
+                        isVisible = isVisible,
+                        onLaunch = { onLaunchGame(cardVersion) },
+                        onSettings = { onVersionSettings(cardVersion) },
+                        onOpenVersionList = onOpenVersionList,
+                    )
                 }
-                LazyColumn(
+            }
+        }
+    }
+}
+
+/**
+ * XOYO: thẻ phiên bản hiện tại kiểu Millida ở sảnh — logo phiên bản bên trái
+ * (bấm vào mở danh sách phiên bản để đổi phiên bản), nút Chơi lớn bên phải,
+ * các nút phụ (cài đặt phiên bản, tài khoản theo phiên bản, nút Sparkles
+ * đổi nền thẻ) nằm ngay dưới nút Chơi.
+ */
+@Composable
+private fun CurrentVersionCard(
+    version: Version,
+    isVisible: Boolean,
+    onLaunch: () -> Unit,
+    onSettings: () -> Unit,
+    onOpenVersionList: () -> Unit,
+) {
+    val shape = MaterialTheme.shapes.large
+    // XOYO: nền thẻ phiên bản (mặc định / gradient) — nút Sparkles bấm để đổi vòng.
+    val cardTheme = LauncherSettings.versionCardTheme.state
+    val themed = cardTheme != VersionCardTheme.DEFAULT
+    val bgStartTarget: Color
+    val bgEndTarget: Color
+    when (cardTheme) {
+        VersionCardTheme.DEFAULT -> {
+            val c = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+            bgStartTarget = c
+            bgEndTarget = c
+        }
+        VersionCardTheme.VIOLET -> {
+            bgStartTarget = Color(0xFF3B1D6E)
+            bgEndTarget = Color(0xFF150826)
+        }
+        VersionCardTheme.GOLD -> {
+            bgStartTarget = Color(0xFF8A5A16)
+            bgEndTarget = Color(0xFF241203)
+        }
+        VersionCardTheme.VERDANT -> {
+            bgStartTarget = Color(0xFF17633A)
+            bgEndTarget = Color(0xFF071F13)
+        }
+        VersionCardTheme.OCEAN -> {
+            bgStartTarget = Color(0xFF12507A)
+            bgEndTarget = Color(0xFF04182B)
+        }
+        VersionCardTheme.PIXEL_RIPPLE -> {
+            bgStartTarget = Color(0xFF0D2B57)
+            bgEndTarget = Color(0xFF050F22)
+        }
+        VersionCardTheme.AURORA -> {
+            bgStartTarget = Color(0xFF1B1040)
+            bgEndTarget = Color(0xFF070418)
+        }
+        VersionCardTheme.STARFIELD -> {
+            bgStartTarget = Color(0xFF0A1030)
+            bgEndTarget = Color(0xFF03040C)
+        }
+        VersionCardTheme.SUNSET -> {
+            bgStartTarget = Color(0xFF3A1C5E)
+            bgEndTarget = Color(0xFF9C4A1A)
+        }
+        VersionCardTheme.EMBER -> {
+            bgStartTarget = Color(0xFF241005)
+            bgEndTarget = Color(0xFF0B0402)
+        }
+        VersionCardTheme.RAINBOW -> {
+            bgStartTarget = Color(0xFF2A0A3D)
+            bgEndTarget = Color(0xFF0D0318)
+        }
+    }
+    val bgStart by animateColorAsState(bgStartTarget, label = "versionCardBgStart")
+    val bgEnd by animateColorAsState(bgEndTarget, label = "versionCardBgEnd")
+    var sparkleSpins by remember { mutableIntStateOf(0) }
+    val sparkleRotation by animateFloatAsState(
+        targetValue = sparkleSpins * 360f,
+        animationSpec = tween(550),
+        label = "versionCardSparklesSpin",
+    )
+    val name = version.getVersionName()
+    val summary = remember(version) {
+        version.getVersionInfo()?.let { info ->
+            listOf(info.getInfoString(), version.getVersionConfig().versionSummary)
+                .filter { it.isNotBlank() && it != name }
+                .distinct()
+                .joinToString(" · ")
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(
+                width = 1.5.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = shape,
+            ),
+    ) {
+        // XOYO: lớp nền thẻ — gradient chuyển màu mượt bên dưới, lớp hiệu ứng
+        // động (nếu chủ đề có) phủ lên trên, nội dung thẻ nằm trên cùng.
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(Brush.linearGradient(listOf(bgStart, bgEnd))),
+        )
+        when (cardTheme) {
+            VersionCardTheme.PIXEL_RIPPLE -> PixelRippleBackground(Modifier.matchParentSize())
+            VersionCardTheme.AURORA -> AuroraBackground(Modifier.matchParentSize())
+            VersionCardTheme.STARFIELD -> StarsBackground(
+                Modifier.matchParentSize(),
+                starColor = Color.White,
+                starCount = 56,
+            )
+            VersionCardTheme.EMBER -> EmberBackground(Modifier.matchParentSize())
+            VersionCardTheme.RAINBOW -> RainbowBackground(Modifier.matchParentSize())
+            VersionCardTheme.VIOLET,
+            VersionCardTheme.GOLD,
+            VersionCardTheme.VERDANT,
+            VersionCardTheme.OCEAN,
+            VersionCardTheme.SUNSET -> GradientSheen(Modifier.matchParentSize())
+            VersionCardTheme.DEFAULT -> Unit
+        }
+        Row(
+            modifier = Modifier.padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Ô logo phiên bản: bấm vào để mở danh sách phiên bản chọn phiên bản khác.
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(if (themed) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    .clickable(onClick = onOpenVersionList),
+                contentAlignment = Alignment.Center,
+            ) {
+                VersionIconImage(version = version, modifier = Modifier.size(40.dp))
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onOpenVersionList),
+            ) {
+                MarqueeText(text = name, color = if (themed) Color.White else Color.Unspecified, style = MaterialTheme.typography.titleMedium)
+                val subtitle = summary ?: stringResource(R.string.versions_manage_invalid)
+                if (subtitle.isNotEmpty()) {
+                    MarqueeText(
+                        text = subtitle,
+                        color = when {
+                            themed && summary == null -> Color(0xFFFFB4A8)
+                            themed -> Color.White.copy(alpha = 0.72f)
+                            summary == null -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.widthIn(min = 140.dp, max = 176.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val launchText = stringResource(R.string.main_launch_game)
+                Button(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = layout.maxListHeight)
-                        .lazyScrollWithBar(state),
-                    state = state,
+                        .height(52.dp)
+                        .clip(MaterialTheme.shapes.extraLarge)
+                        .launchShimmer(isVisible),
+                    onClick = onLaunch,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 ) {
-                    items(versions, key = { it.getVersionName() }) { version ->
-                        val selected = selectedName == version.getVersionName()
-                        VersionRow(
-                            version = version,
-                            selected = selected,
-                            layout = layout,
-                            isVisible = isVisible,
-                            onSelect = { if (!selected) VersionsManager.saveVersion(version) },
-                            onLaunch = { onLaunchGame(version) },
-                            onSettings = { onVersionSettings(version) },
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        painter = painterResource(R.drawable.ic_play_arrow_filled),
+                        contentDescription = null,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = launchText, maxLines = 1)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = onSettings,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_settings_filled),
+                            contentDescription = stringResource(R.string.versions_manage_settings),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        VersionAccountSelector(version, forceLightContent = themed)
+                    }
+                    // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
+                    FilledTonalButton(
+                        onClick = {
+                            val themes = VersionCardTheme.entries
+                            LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
+                            sparkleSpins++
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp).rotate(sparkleRotation),
+                            painter = painterResource(R.drawable.ic_sparkles),
+                            contentDescription = stringResource(R.string.version_card_background),
                         )
                     }
                 }
@@ -883,6 +1004,7 @@ private fun ActionMenu(
     onAccounts: (FirstLoginMenu) -> Unit,
     onInstall: () -> Unit,
     onVersionSettings: (Version) -> Unit,
+    onOpenVersionList: () -> Unit,
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
     Column(
@@ -921,6 +1043,7 @@ private fun ActionMenu(
                     onLaunchGame = onLaunchGame,
                     onInstall = onInstall,
                     onVersionSettings = onVersionSettings,
+                    onOpenVersionList = onOpenVersionList,
                 )
             }
 
@@ -941,13 +1064,13 @@ private fun ActionMenu(
                 }
             }
         }
-        // Nhãn bắt buộc theo điều khoản bổ sung của ZalithLauncher2 khi phát hành bản chỉnh sửa
+        // Nhãn thương hiệu XOYO Launcher v1.0 chính thức trên màn hình chính
         Text(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
                 .alpha(0.6f),
-            text = stringResource(R.string.launcher_unofficial_label, BuildKeys.LAUNCHER_NAME),
+            text = stringResource(R.string.launcher_official_label, BuildKeys.LAUNCHER_NAME),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,

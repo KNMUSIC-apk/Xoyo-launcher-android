@@ -43,7 +43,6 @@ import com.movtery.zalithlauncher.path.LibPath
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.GameSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
-import com.movtery.zalithlauncher.setting.unit.getOrMin
 import com.movtery.zalithlauncher.utils.device.Architecture
 import com.movtery.zalithlauncher.utils.device.Architecture.ARCH_X86
 import com.movtery.zalithlauncher.utils.device.Architecture.is64BitsDevice
@@ -52,6 +51,7 @@ import com.movtery.zalithlauncher.utils.network.getSystemDnsServerAddresses
 import com.movtery.zalithlauncher.utils.string.splitPreservingQuotes
 import com.oracle.dalvik.VMLauncher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import java.io.File
@@ -99,17 +99,20 @@ abstract class Launcher(
         val task = UnpackComponentsTask(context, component)
 
         withContext(Dispatchers.IO) {
-            if (task.checkState() == InstallableItem.State.FINISHED) {
-                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification")
-                return@withContext
-            }
+            // 与后台预热共用同一把锁：避免预热解包进行中启动路径又同步解包一遍
+            LaunchPrewarmer.lwjglMutex.withLock {
+                if (task.checkState() == InstallableItem.State.FINISHED) {
+                    LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification")
+                    return@withLock
+                }
 
-            LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir failed verification, re-unpacking the component now")
-            task.run()
-            check(task.checkState() == InstallableItem.State.FINISHED) {
-                "LWJGL component failed SHA-1 verification after re-unpack: $versionDir"
+                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir failed verification, re-unpacking the component now")
+                task.run()
+                check(task.checkState() == InstallableItem.State.FINISHED) {
+                    "LWJGL component failed SHA-1 verification after re-unpack: $versionDir"
+                }
+                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification after re-unpack")
             }
-            LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification after re-unpack")
         }
     }
 
@@ -324,7 +327,7 @@ abstract class Launcher(
      */
     protected open fun progressFinalUserArgs(
         args: MutableList<String>,
-        ramAllocation: Int = GameSettings.ramAllocation.getOrMin()
+        ramAllocation: Int = GameSettings.ramAllocationOrRecommended(GlobalContext)
     ) {
         args.purgeArg("-Xms")
         args.purgeArg("-Xmx")
@@ -504,6 +507,7 @@ abstract class Launcher(
             if (RendererSettings.dumpShaders.getValue()) map["LIBGL_VGPU_DUMP"] = "1"
             if (RendererSettings.zinkPreferSystemDriver.getValue()) map["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = "1"
             if (RendererSettings.vsyncInZink.getValue()) map["POJAV_VSYNC_IN_ZINK"] = "1"
+            RendererSettings.xlpeSwapPolicy.getValue().envValue?.let { map["XOYO_SWAP_POLICY"] = it }
 
             if (FFmpegPluginManager.isAvailable) map["POJAV_FFMPEG_PATH"] = FFmpegPluginManager.executablePath!!
         }

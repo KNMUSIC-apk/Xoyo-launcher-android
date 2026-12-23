@@ -19,7 +19,32 @@
 package com.movtery.zalithlauncher.ui.components
 
 import android.content.Context
+import androidx.annotation.DrawableRes
+import androidx.annotation.RawRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.enums.PreviewWing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +63,8 @@ import com.movtery.petlib.PetController
 import com.movtery.petlib.PetGazeRouter
 import com.movtery.petlib.PetPreview
 import com.movtery.petlib.PetTapReaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 设置皮肤，若皮肤数据传 null，则在 assets 中加载默认皮肤
@@ -61,12 +88,17 @@ private fun Context.loadDefaultSkin(arm: ArmModel?): ByteArray = if (arm == ArmM
     assets.open("skin/steve.png")
 }.use { it.readBytes() }
 
+/** XOYO: đọc texture 64×64 của cánh 3D (res/raw), chưa chọn cánh thì trả về null */
+private fun Context.loadWingBytes(wing: PreviewWing): ByteArray? =
+    wing.textureRes()?.let { resources.openRawResource(it).readBytes() }
+
 /**
  * 玩家模型预览的中介组件：内部组装控制器生命周期、皮肤与披风加载、
  * 全局鼠标视线跟随与手势交互，调用端只需提供渲染数据。
  *
  * @param skin 皮肤数据，null 时使用按臂型区分的默认皮肤
  * @param cape 披风数据，null 时无披风
+ * @param wing XOYO: 翅膀样式，NONE 时无翅膀（三维翅膀挂在角色背后）
  * @param arm 手臂模型类别，null 按皮肤自动检测
  * @param yaw 整体偏航角（弧度），参数变化时模型转向该角度
  * @param animation 循环动画，null 不播放
@@ -81,6 +113,7 @@ fun PetModelView(
     modifier: Modifier = Modifier,
     skin: ByteArray? = null,
     cape: ByteArray? = null,
+    wing: PreviewWing = PreviewWing.NONE,
     arm: ArmModel? = null,
     yaw: Float = 0f,
     animation: PetAnimation? = PetAnimation.Idle,
@@ -106,6 +139,11 @@ fun PetModelView(
     }
     LaunchedEffect(petController, cape) {
         petController.setCape(cape)
+    }
+    LaunchedEffect(petController, wing) {
+        petController.setWing(
+            withContext(Dispatchers.IO) { context.loadWingBytes(wing) }
+        )
     }
     LaunchedEffect(petController, animation, animationSpeed) {
         if (animation != null) {
@@ -142,4 +180,103 @@ fun PetModelView(
         tapReaction = tapReaction,
         dragYaw = dragYaw
     )
+}
+
+/** Ánh xạ kiểu cánh sang texture 64×64 của mô hình 3D (mọi kiểu dùng chung một lưới cánh). */
+@RawRes
+private fun PreviewWing.textureRes(): Int? = when (this) {
+    PreviewWing.NONE -> null
+    PreviewWing.VIOLET -> R.raw.wing_texture_violet
+    PreviewWing.GOLD -> R.raw.wing_texture_gold
+    PreviewWing.VERDANT -> R.raw.wing_texture_verdant
+}
+
+/** Ảnh xem trước (kết xuất từ mô hình 3D) hiển thị trong bộ chọn cánh. */
+@DrawableRes
+private fun PreviewWing.drawableRes(): Int? = when (this) {
+    PreviewWing.NONE -> null
+    PreviewWing.VIOLET -> R.drawable.wing_preview_violet
+    PreviewWing.GOLD -> R.drawable.wing_preview_gold
+    PreviewWing.VERDANT -> R.drawable.wing_preview_verdant
+}
+
+@StringRes
+private fun PreviewWing.titleRes(): Int = when (this) {
+    PreviewWing.NONE -> R.string.preview_wing_none
+    PreviewWing.VIOLET -> R.string.preview_wing_violet
+    PreviewWing.GOLD -> R.string.preview_wing_gold
+    PreviewWing.VERDANT -> R.string.preview_wing_verdant
+}
+
+
+/** Bộ chọn mẫu cánh cho khung xem trước (màn Tài khoản). */
+@Composable
+fun PreviewWingSelector(modifier: Modifier = Modifier) {
+    val current = LauncherSettings.previewWing.state
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.preview_wing_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PreviewWing.entries.forEach { wing ->
+                val selected = wing == current
+                val shape = MaterialTheme.shapes.medium
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(shape)
+                        .background(
+                            if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            }
+                        )
+                        .border(
+                            width = if (selected) 2.dp else 0.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = shape,
+                        )
+                        .clickable { LauncherSettings.previewWing.save(wing) }
+                        .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    val res = wing.drawableRes()
+                    if (res != null) {
+                        Image(
+                            painter = painterResource(res),
+                            contentDescription = stringResource(wing.titleRes()),
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(shape),
+                            contentScale = ContentScale.Crop,
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.size(52.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(wing.titleRes()),
+                                modifier = Modifier.size(20.dp),
+                                colorFilter = ColorFilter.tint(
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

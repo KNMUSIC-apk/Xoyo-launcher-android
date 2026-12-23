@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.game
 
+import android.content.Context
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -672,6 +674,25 @@ fun GameScreen(
 
         if (!viewModel.isEditingLayout) {
             val displayLayoutState = rememberGameDisplayLayoutState(screenSize)
+
+            // XOYO: quay màn hình xong (hướng hiển thị đổi sau khi hệ thống đã áp
+            // cấu hình mới, layout đã recompose theo kích thước mới) thì ẩn lớp
+            // nút control; trong lúc quay layout chưa đổi nên nút vẫn bình thường.
+            // Chạm lại vào màn hình sẽ hiện nút lên (MouseControlLayout.onTouch
+            // đặt lại None ở dưới).
+            val windowManager = remember(context) {
+                context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            }
+            @Suppress("DEPRECATION")
+            val currentRotation = windowManager.defaultDisplay.rotation
+            var lastRotation by remember { mutableIntStateOf(-1) }
+            LaunchedEffect(currentRotation) {
+                val previousRotation = lastRotation
+                lastRotation = currentRotation
+                if (previousRotation != -1 && previousRotation != currentRotation) {
+                    viewModel.switchControlLayer(HideLayerWhen.Hidden)
+                }
+            }
 
             if (ControlSettings.gamepadControl.state) {
                 GamepadOnActionListener(
