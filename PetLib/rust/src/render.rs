@@ -1030,7 +1030,7 @@ mod tests {
             }
         }
         frame.bounds = [2, 1, 5, 3];
-        frame.draw(&[], &skin, None, &light);
+        frame.draw(&[], &skin, None, None, &light);
         assert!(frame.pixels.iter().all(|&v| v == 0));
         assert!(frame.depth.iter().all(|d| d.is_infinite()));
     }
