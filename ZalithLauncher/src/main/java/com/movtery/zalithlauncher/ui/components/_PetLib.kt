@@ -267,7 +267,7 @@ fun PreviewWingSelector(modifier: Modifier = Modifier) {
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = null,
+                                contentDescription = stringResource(wing.titleRes()),
                                 modifier = Modifier.size(20.dp),
                                 colorFilter = ColorFilter.tint(
                                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -275,11 +275,6 @@ fun PreviewWingSelector(modifier: Modifier = Modifier) {
                             )
                         }
                     }
-                    Text(
-                        text = stringResource(wing.titleRes()),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                    )
                 }
             }
         }

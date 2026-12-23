@@ -347,8 +347,8 @@ private fun PetModelContent(
     }
 
     // PetLib tính tỉ lệ theo chiều rộng: bề ngang view càng lớn model càng to.
-    // Tăng bề ngang lên 1.45x và dịch khung lên nhẹ để model to hơn trong
-    // banner (phần bị cắt bởi mép khung ưu tiên rơi vào chân).
+    // Phóng view vượt khung banner một chút (banner tự cắt theo góc bo ở
+    // SkinPanel) và dịch khung xuống để đầu không chạm viền trên của banner.
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -358,7 +358,7 @@ private fun PetModelContent(
             modifier = Modifier
                 .height(modelHeight * 1.28f)
                 .width(modelHeight * 1.86f)
-                .offset(y = -modelHeight * 0.04f),
+                .offset(y = modelHeight * 0.06f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
