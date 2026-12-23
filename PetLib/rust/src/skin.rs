@@ -160,8 +160,8 @@ pub fn load_wings(bytes: &[u8]) -> Result<(Texture, Texture), String> {
         return Err("Wing texture width must be even.".into());
     }
     let half = w / 2;
-    let left = image::imageops::crop_imm(&image, 0, 0, half, h);
-    let right = image::imageops::crop_imm(&image, half, 0, half, h);
+    let left = image::imageops::crop_imm(&image, 0, 0, half, h).to_image();
+    let right = image::imageops::crop_imm(&image, half, 0, half, h).to_image();
     Ok((Texture::from_image(left), Texture::from_image(right)))
 }
 
