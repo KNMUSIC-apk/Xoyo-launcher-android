@@ -893,20 +893,20 @@ private fun CurrentVersionCard(
                 .background(Brush.linearGradient(listOf(bgStart, bgEnd))),
         )
         when (cardTheme) {
-            VersionCardTheme.PIXEL_RIPPLE -> PixelRippleBackground(Modifier.fillMaxSize())
-            VersionCardTheme.AURORA -> AuroraBackground(Modifier.fillMaxSize())
+            VersionCardTheme.PIXEL_RIPPLE -> PixelRippleBackground(Modifier.matchParentSize())
+            VersionCardTheme.AURORA -> AuroraBackground(Modifier.matchParentSize())
             VersionCardTheme.STARFIELD -> StarsBackground(
-                Modifier.fillMaxSize(),
+                Modifier.matchParentSize(),
                 starColor = Color.White,
                 starCount = 56,
             )
-            VersionCardTheme.EMBER -> EmberBackground(Modifier.fillMaxSize())
-            VersionCardTheme.RAINBOW -> RainbowBackground(Modifier.fillMaxSize())
+            VersionCardTheme.EMBER -> EmberBackground(Modifier.matchParentSize())
+            VersionCardTheme.RAINBOW -> RainbowBackground(Modifier.matchParentSize())
             VersionCardTheme.VIOLET,
             VersionCardTheme.GOLD,
             VersionCardTheme.VERDANT,
             VersionCardTheme.OCEAN,
-            VersionCardTheme.SUNSET -> GradientSheen(Modifier.fillMaxSize())
+            VersionCardTheme.SUNSET -> GradientSheen(Modifier.matchParentSize())
             VersionCardTheme.DEFAULT -> Unit
         }
         Row(
