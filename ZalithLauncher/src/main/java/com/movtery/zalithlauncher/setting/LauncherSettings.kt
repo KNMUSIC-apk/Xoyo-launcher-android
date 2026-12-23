@@ -27,6 +27,7 @@ import com.movtery.zalithlauncher.setting.enums.AppLanguage
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
+import com.movtery.zalithlauncher.setting.enums.PreviewWing
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 
 object LauncherSettings : SettingsRegistry() {
@@ -58,6 +59,11 @@ object LauncherSettings : SettingsRegistry() {
      * 启动器语言
      */
     val launcherLanguage = enumSetting("launcherLanguage", AppLanguage.FOLLOW_SYSTEM)
+
+    /**
+     * XOYO: cánh trang trí sau lưng nhân vật ở khung xem trước 3D
+     */
+    val previewWing = enumSetting("previewWing", PreviewWing.NONE)
 
     /**
      * 启动器部分屏幕全屏

@@ -116,7 +116,9 @@ import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.IconButton
 import com.movtery.zalithlauncher.ui.components.MarqueeText
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.PetModelView
+import com.movtery.zalithlauncher.ui.components.PreviewWingsBackdrop
 import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
@@ -340,6 +342,11 @@ private fun PetModelContent(
         contentAlignment = Alignment.Center
     ) {
         val modelHeight = maxHeight
+        // XOYO: cánh trang trí sau lưng nhân vật ở sảnh (chỉ trong launcher)
+        PreviewWingsBackdrop(
+            wing = LauncherSettings.previewWing.state,
+            modifier = Modifier.fillMaxSize(),
+        )
         PetModelView(
             modifier = Modifier
                 .height(modelHeight)
