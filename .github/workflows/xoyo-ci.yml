@@ -118,15 +118,31 @@ jobs:
         # rồi build bản lite (APK không chứa runtime, app tự tải zip ở lần mở đầu
         # từ đúng release này — URL suy từ run number + sha như bước publish).
         run: |
+          set -o pipefail
           if [ "${{ inputs.publish }}" = "true" ]; then
             ./gradlew packageXoyoRuntimePack -Darch=arm64 --stacktrace
             RUNTIME_SHA1=$(sha1sum ZalithLauncher/build/runtime-pack/xoyo-runtime-arm64.zip | awk '{print $1}')
             TAG="debug-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
             RUNTIME_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/xoyo-runtime-arm64.zip"
-            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=1
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=1 2>&1 | tee build.log
           else
-            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee build.log
           fi
+
+      # Tạm thời: dump dòng lỗi của build vào job summary để xem khi không tải được log.
+      - name: In lỗi build
+        if: failure()
+        run: |
+          {
+            echo "## Build log (error lines)"
+            echo '```'
+            grep -n -iE "error\[| error:|e: file|FAILED|what went wrong" build.log | head -80
+            echo '```'
+            echo "## Build log (tail 120)"
+            echo '```'
+            tail -120 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
