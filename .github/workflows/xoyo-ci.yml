@@ -118,15 +118,42 @@ jobs:
         # rồi build bản lite (APK không chứa runtime, app tự tải zip ở lần mở đầu
         # từ đúng release này — URL suy từ run number + sha như bước publish).
         run: |
+          set -o pipefail
           if [ "${{ inputs.publish }}" = "true" ]; then
             ./gradlew packageXoyoRuntimePack -Darch=arm64 --stacktrace
             RUNTIME_SHA1=$(sha1sum ZalithLauncher/build/runtime-pack/xoyo-runtime-arm64.zip | awk '{print $1}')
             TAG="debug-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
             RUNTIME_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/xoyo-runtime-arm64.zip"
-            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=1
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=1 2>&1 | tee build.log
           else
-            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace 2>&1 | tee build.log
           fi
+
+      # Tạm thời: dump dòng lỗi của build thành annotation để xem khi không tải được log.
+      - name: In lỗi build
+        if: failure()
+        run: |
+          python3 - <<'PYERR'
+          import re
+          try:
+              lines = open('build.log', errors='replace').read().splitlines()
+          except OSError:
+              lines = []
+          pat = re.compile(r'(error\[| error:|e: file|FAILED|What went wrong|> Task .*FAILED|Caused by:|Execution failed)')
+          hits = []
+          for i, ln in enumerate(lines):
+              if 'error[' in ln or ' error:' in ln or ln.strip().startswith('e:'):
+                  ctx = ' '.join(x.strip() for x in lines[i:i+9])
+                  hits.append(ctx)
+          hits += [ln.strip() for ln in lines if pat.search(ln)]
+          for msg in hits[:25]:
+              m = msg[:480].replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+              print(f'::error title=Lỗi build::{m}')
+          if not hits:
+              for msg in [ln.strip() for ln in lines[-15:]]:
+                  m = msg[:480].replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+                  print(f'::error title=Build tail::{m}')
+          PYERR
 
       # Báo tên kiểm thử lỗi trực tiếp trên check run, kể cả khi không tải được artifact.
       - name: Tóm tắt kiểm thử lỗi
