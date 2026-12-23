@@ -1931,6 +1931,12 @@
     <string name="settings_renderer_vsync_in_zink_title">Zink Vsync</string>
     <!-- Summary of the Zink vertical sync switch in the Renderer settings tab -->
     <string name="settings_renderer_vsync_in_zink_summary">Enable vertical sync for the Zink renderer via the system interface</string>
+    <string name="settings_xlpe_swap_policy_title">Swap interval policy (XLPE)</string>
+    <string name="settings_xlpe_swap_policy_summary">Default respects the game vsync choice (the Zink vsync toggle above still applies). Low latency forces async presents (interval 0): opt-in, may tear, and does not guarantee higher FPS. Power saving caps presents at the refresh rate. Adaptive caps to the refresh rate when the device gets hot. Never applied to the pure Vulkan renderer.</string>
+    <string name="settings_xlpe_swap_default">Default (respect game)</string>
+    <string name="settings_xlpe_swap_low_latency">Low latency (async)</string>
+    <string name="settings_xlpe_swap_power_saving">Power saving (vsync cap)</string>
+    <string name="settings_xlpe_swap_adaptive">Adaptive (thermal-aware)</string>
     <!-- Switch title in the Game settings tab to isolate the data of all installed versions -->
     <string name="settings_game_version_isolation_title">Global Version Isolation</string>
     <!-- Summary of the global version isolation switch in the Game settings tab -->
@@ -3293,6 +3299,12 @@
     <string name="settings_launcher_reduced_motion_summary">Turn off the sidebar width and colour animations. Helpful on slower devices.</string>
     <string name="settings_xoyo_adaptive_performance_title">Xoyo Native Performance Engine</string>
     <string name="settings_xoyo_adaptive_performance_summary">Automatically optimizes native processing, input handling and CPU scheduling for Minecraft based on device capabilities. Does not change graphics, JVM args or RAM.</string>
+    <string name="settings_xoyo_affinity_policy_title">XACS CPU affinity policy</string>
+    <string name="settings_xoyo_affinity_policy_summary">Auto keeps the proven default: ADPF first, evidence-gated affinity trials only when ADPF is unavailable. Performance also allows gated trials on modern devices; Thermal-aware only while the device is cool. Balanced never pins threads. Every trial rolls back when it regresses.</string>
+    <string name="settings_xoyo_affinity_auto">Auto (recommended)</string>
+    <string name="settings_xoyo_affinity_balanced">Balanced (ADPF only)</string>
+    <string name="settings_xoyo_affinity_performance">Performance</string>
+    <string name="settings_xoyo_affinity_thermal_aware">Thermal-aware</string>
     <string name="settings_launcher_animation_quality_title">Animation quality</string>
     <string name="animation_quality_auto">Auto</string>
     <string name="animation_quality_high">High</string>

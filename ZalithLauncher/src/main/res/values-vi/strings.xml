@@ -626,6 +626,12 @@
     <string name="settings_renderer_zink_driver_adreno">Launcher thấy bạn dùng Adreno GPU, bật cái này có thể làm Zink chết, chắc chưa?</string>
     <string name="settings_renderer_vsync_in_zink_title">Bật V-Sync Zink</string>
     <string name="settings_renderer_vsync_in_zink_summary">Bật V-Sync cho Zink qua hệ thống</string>
+    <string name="settings_xlpe_swap_policy_title">Chính sách swap interval (XLPE)</string>
+    <string name="settings_xlpe_swap_policy_summary">Default tôn trọng lựa chọn vsync của game (toggle V-Sync Zink phía trên vẫn áp dụng). Low latency ép present async (interval 0): opt-in, có thể xé hình và không đảm bảo tăng FPS. Power saving kẹp theo tốc độ làm tươi. Adaptive kẹp theo tốc độ làm tươi khi máy nóng. Không bao giờ áp cho Vulkan thuần.</string>
+    <string name="settings_xlpe_swap_default">Default (theo game)</string>
+    <string name="settings_xlpe_swap_low_latency">Low latency (async)</string>
+    <string name="settings_xlpe_swap_power_saving">Power saving (kẹp vsync)</string>
+    <string name="settings_xlpe_swap_adaptive">Adaptive (theo nhiệt độ)</string>
     <string name="settings_game_version_isolation_title">Cách ly tất cả</string>
     <string name="settings_game_version_isolation_summary">Cách ly toàn bộ phiên bản, không chung dữ liệu</string>
     <string name="settings_game_skip_game_integrity_check_title">Bỏ qua kiểm tra game</string>
@@ -1769,6 +1775,12 @@
     <string name="settings_launcher_reduced_motion_summary">Tắt hiệu ứng đổi kích thước và màu của sidebar. Hữu ích trên máy yếu.</string>
     <string name="settings_xoyo_adaptive_performance_title">Xoyo Native Performance Engine</string>
     <string name="settings_xoyo_adaptive_performance_summary">Tự động tối ưu quá trình xử lý Native, điều khiển và phân bổ tài nguyên CPU cho Minecraft dựa trên khả năng của thiết bị. Không đổi đồ họa, đối số JVM hay RAM.</string>
+    <string name="settings_xoyo_affinity_policy_title">Chính sách affinity CPU của XACS</string>
+    <string name="settings_xoyo_affinity_policy_summary">Auto giữ hành vi mặc định đã chứng minh: ưu tiên ADPF, affinity chỉ thử có cổng bằng chứng khi không có ADPF. Performance cho phép thử cả trên máy hiện đại; Thermal-aware chỉ khi máy mát. Balanced không bao giờ pin luồng. Mọi trial đều rollback khi tệ hơn baseline.</string>
+    <string name="settings_xoyo_affinity_auto">Auto (khuyến nghị)</string>
+    <string name="settings_xoyo_affinity_balanced">Balanced (chỉ ADPF)</string>
+    <string name="settings_xoyo_affinity_performance">Performance</string>
+    <string name="settings_xoyo_affinity_thermal_aware">Thermal-aware</string>
     <string name="settings_launcher_animation_quality_title">Chất lượng chuyển động</string>
     <string name="animation_quality_auto">Tự động</string>
     <string name="animation_quality_high">Cao</string>

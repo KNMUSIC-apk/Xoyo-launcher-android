@@ -110,3 +110,35 @@ design; report it as “no benefit proven”, not as a gain.
 | On-device ADPF benefit | NOT TESTED — no FPS gain is claimed |
 | On-device affinity benefit | NOT TESTED — legacy trials gated; modern experimental-off |
 | Pure-Vulkan work reporting | UNSUPPORTED by design (no work window at present) |
+
+## Addendum — combined XACS/XLPE benchmark matrix (2026-12)
+
+Acceptance protocol for the affinity/swap policies. **Not run on a real
+device yet — no numbers are claimed anywhere.** Fill in from device runs
+only; do not copy values between devices.
+
+| Case | XACS CPU policy | XLPE swap policy | Notes |
+|---|---|---|---|
+| A | OFF (Xoyo Native Performance Engine off) | DEFAULT | baseline |
+| B | AUTO | DEFAULT | current default behavior |
+| C | PERFORMANCE | DEFAULT | affinity trials on modern backend |
+| D | OFF | LOW_LATENCY | swap policy alone |
+| E | AUTO | LOW_LATENCY | combined |
+| F | AUTO | ADAPTIVE | thermal-adaptive cap |
+
+Per case (identical MC version, renderer, resolution, render distance,
+mods, JVM args, scene, route and duration; >= 3 min after warmup; run per
+renderer where available: GL4ES / VK_ZINK / VirGL / Vulkan):
+
+- avg FPS, 1% low FPS, avg frame time, frame-time variance, stutter count
+  from the `[XNPE-BENCH]` logcat line (tag `XoyoPerfStats`; dumped
+  automatically on game shutdown, live via
+  `XoyoPerformanceManager.dumpStats()`);
+- thermal status and battery drain only where the device reports them
+  reliably.
+
+Prioritize frame-time stability and 1% low over peak FPS. A policy only
+"wins" under the scheduler's own evidence rule (no material p95/p99
+regression plus a clear improvement in at least one metric); otherwise
+keep DEFAULT/AUTO. Rollback behavior (affinity restore, ADPF close) is
+the expected outcome for losing configurations, not a failure.

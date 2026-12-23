@@ -89,6 +89,14 @@ struct Xacs {
     std::atomic<bool> initialized{false};
     std::atomic<bool> paused{false};
     std::atomic<bool> shutdownRequested{false};
+    // Present-pair re-entrancy guard (render thread only): if a present path is
+    // bracketed twice (pojavSwapBuffers + the SDL eglSwapBuffers proxy), the
+    // nested pair collapses into the outer one so each physical present
+    // produces exactly one sample.
+    std::atomic<bool> presentInProgress{false};
+    // Lifecycle bookkeeping for xoyo_perf_get_lifecycle_state().
+    std::atomic<bool> everInitialized{false};
+    std::atomic<bool> initFailed{false};
 
     // Config (written by init before the control thread starts).
     bool affinityExperimental = false;
@@ -130,6 +138,9 @@ struct Xacs {
     int64_t lastTargetUpdateNs = 0;
 
     std::atomic<int32_t> stateAtomic{static_cast<int32_t>(SchedulerState::Disabled)};
+    // User-selected affinity policy (0..3, see AffinityPolicy). Written from
+    // JNI/settings threads, read by the control thread each tick.
+    std::atomic<int32_t> affinityPolicy{0};
 };
 
 Xacs& g() {
@@ -256,6 +267,8 @@ void controlLoop() {
         in.topologyConfidence = x.topology.confidence;
         in.homogeneousTopology = x.topology.homogeneous;
         in.affinityExperimental = x.affinityExperimental;
+        in.affinityPolicy = static_cast<AffinityPolicy>(
+            std::clamp(x.affinityPolicy.load(std::memory_order_relaxed), 0, 3));
         in.affinityApplied = x.affinity.isApplied();
         in.affinityFailures = x.affinityFailures;
         in.cooldownUntilNs = x.cooldownUntilNs;
@@ -385,6 +398,9 @@ void xoyo_perf_on_swap_before() {
     // Report thread-CPU busy time over the work window, NOT wall elapsed:
     // the window can contain FPS-limiter sleeps and GPU stalls, which are not
     // CPU work (the framework itself rejects non-positive durations).
+    // Collapse nested present brackets (see presentInProgress): a nested call
+    // means an outer hook on this thread is already measuring this present.
+    if (x.presentInProgress.exchange(true, std::memory_order_acq_rel)) return;
     int64_t workCpu = x.monitor.onSwapBefore(nowMonoNs(), nowThreadCpuNs(), currentTid());
     if (workCpu > 0 && workCpu <= kMaxReportableWorkNs) {
         x.hint.reportWork(workCpu);
@@ -397,6 +413,7 @@ void xoyo_perf_on_swap_after() {
         x.paused.load(std::memory_order_relaxed)) {
         return;
     }
+    if (!x.presentInProgress.exchange(false, std::memory_order_acq_rel)) return;
     x.monitor.onSwapAfter(nowMonoNs(), nowThreadCpuNs(), currentTid());
 }
 
@@ -441,6 +458,9 @@ int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
         x.currentTargetNs = 0;
         x.lastTargetUpdateNs = 0;
         x.monitor.resetAnchors();
+        x.presentInProgress.store(false, std::memory_order_release);
+        x.everInitialized.store(true, std::memory_order_release);
+        x.initFailed.store(false, std::memory_order_release);
         x.controlRunning.store(true, std::memory_order_release);
     }
     XACS_LOGI("initializing (affinityExperimental=%d)", affinityExperimental != 0 ? 1 : 0);
@@ -449,6 +469,7 @@ int xoyo_perf_init(int enabled, int affinityExperimental, int debugLog) {
         // Fail safe to "XACS unavailable" instead of crashing the game process.
         XACS_LOGE("failed to start XACS control thread (rc=%d); XACS disabled", pthreadRc);
         x.controlRunning.store(false, std::memory_order_release);
+        x.initFailed.store(true, std::memory_order_release);
         x.state = SchedulerState::Disabled;
         x.stateAtomic.store(static_cast<int32_t>(SchedulerState::Disabled),
                             std::memory_order_release);
@@ -477,6 +498,7 @@ void xoyo_perf_shutdown() {
     {
         std::lock_guard<std::mutex> lk(x.actionMutex_);
         x.controlRunning.store(false, std::memory_order_release);
+        x.presentInProgress.store(false, std::memory_order_release);
         int32_t tid = x.registry.current().tid;
         if (x.affinity.isApplied() && tid > 0) {
             bool ok = x.affinity.restoreOriginal(tid);
@@ -498,6 +520,7 @@ void xoyo_perf_set_paused(int paused) {
         if (x.paused.exchange(true, std::memory_order_acq_rel)) return;
         std::lock_guard<std::mutex> lk(x.actionMutex_);
         x.monitor.resetAnchors();
+        x.presentInProgress.store(false, std::memory_order_release);
         int32_t tid = x.registry.current().tid;
         if (x.affinity.isApplied() && tid > 0) {
             x.affinity.restoreOriginal(tid);
@@ -515,6 +538,7 @@ void xoyo_perf_set_paused(int paused) {
         if (!x.paused.exchange(false, std::memory_order_acq_rel)) return;
         std::lock_guard<std::mutex> lk(x.actionMutex_);
         x.monitor.resetAnchors();
+        x.presentInProgress.store(false, std::memory_order_release);
         x.baseline.reset();
         if (x.controlRunning.load(std::memory_order_acquire)) {
             // Re-verify render-thread identity and re-warm before any policy.
@@ -564,6 +588,70 @@ int xoyo_perf_get_frame_stats(float* out, int maxOut) {
     int n = std::min(maxOut, 10);
     for (int i = 0; i < n; ++i) out[i] = values[i];
     return n;
+}
+
+void xoyo_perf_set_affinity_policy(int32_t policy) {
+    Xacs& x = g();
+    const int32_t clamped = std::clamp(policy, 0, 3);
+    const int32_t prev = x.affinityPolicy.exchange(clamped, std::memory_order_acq_rel);
+    if (prev != clamped) {
+        static const char* kNames[] = {"AUTO", "BALANCED", "PERFORMANCE", "THERMAL_AWARE"};
+        XACS_LOGI("affinity policy -> %s", kNames[clamped]);
+    }
+}
+
+int32_t xoyo_perf_get_affinity_policy() {
+    return g().affinityPolicy.load(std::memory_order_acquire);
+}
+
+int32_t xoyo_perf_get_lifecycle_state() {
+    Xacs& x = g();
+    if (x.initFailed.load(std::memory_order_acquire)) return 11;  // ERROR
+    const SchedulerState s =
+        static_cast<SchedulerState>(x.stateAtomic.load(std::memory_order_acquire));
+    if (s == SchedulerState::Disabled) {
+        // Never started -> UNINITIALIZED; started then stopped -> STOPPED.
+        return x.everInitialized.load(std::memory_order_acquire) ? 10 : 0;
+    }
+    if (s == SchedulerState::Shutdown) return 10;  // STOPPED
+    if (x.shutdownRequested.load(std::memory_order_acquire)) return 9;  // SHUTTING_DOWN
+    switch (s) {
+        case SchedulerState::Initializing: return 1;             // INITIALIZING
+        case SchedulerState::WaitingForRenderThread: return 3;   // READY
+        case SchedulerState::Warmup:
+        case SchedulerState::BaselineMonitoring:
+        case SchedulerState::Optimized: return 4;                // MONITORING
+        case SchedulerState::AdpfActive: return 5;               // ADPF_SESSION_ACTIVE
+        case SchedulerState::AffinityEvaluation: return 6;       // AFFINITY_TRIAL
+        case SchedulerState::ThermalRecovery: return 7;          // THERMAL_RECOVERY
+        case SchedulerState::RegressionRecovery: return 4;       // MONITORING
+        case SchedulerState::Paused: return 8;                   // PAUSED
+        default: return 4;                                       // MONITORING
+    }
+}
+
+int32_t xoyo_perf_get_thermal_status() {
+    Xacs& x = g();
+    return static_cast<int32_t>(x.thermal.effectiveLevel(nowMonoNs()));
+}
+
+void xoyo_perf_dump_stats() {
+    Xacs& x = g();
+    float buf[10] = {};
+    const int n = xoyo_perf_get_frame_stats(buf, 10);
+    if (n < 10 || buf[7] <= 0.0f) {
+        __android_log_print(ANDROID_LOG_INFO, "XoyoPerfStats",
+                            "[XNPE-BENCH] no frame data yet (written=%d samples=%.0f)",
+                            n, buf[7]);
+        return;
+    }
+    __android_log_print(ANDROID_LOG_INFO, "XoyoPerfStats",
+        "[XNPE-BENCH] avgFps=%.2f medianMs=%.3f p95Ms=%.3f p99Ms=%.3f low1Fps=%.2f "
+        "avgWorkMs=%.3f avgWorkCpuMs=%.3f samples=%.0f stutter=%.0f state=%d "
+        "lifecycle=%d policy=%d",
+        buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7], buf[8],
+        static_cast<int>(buf[9]), xoyo_perf_get_lifecycle_state(),
+        x.affinityPolicy.load(std::memory_order_relaxed));
 }
 
 }  // extern "C"

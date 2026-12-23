@@ -46,6 +46,30 @@ int32_t xoyo_perf_get_state(void);
 // Returns the number of values written (0 when unavailable).
 int xoyo_perf_get_frame_stats(float* out, int maxOut);
 
+// Affinity policy selection (0 AUTO, 1 BALANCED, 2 PERFORMANCE, 3 THERMAL_AWARE).
+// Out-of-range values clamp to AUTO. Safe to call at any time; takes effect on
+// the next control-tick decision. An already-applied trial is never torn down
+// from here: it completes its normal evaluation/rollback cycle.
+void xoyo_perf_set_affinity_policy(int32_t policy);
+int32_t xoyo_perf_get_affinity_policy(void);
+
+// Lifecycle state ordinal:
+// 0 UNINITIALIZED, 1 INITIALIZING, 2 TOPOLOGY_DETECTION (transient internal:
+// topology is probed inside the first control tick), 3 READY, 4 MONITORING,
+// 5 ADPF_SESSION_ACTIVE, 6 AFFINITY_TRIAL, 7 THERMAL_RECOVERY, 8 PAUSED,
+// 9 SHUTTING_DOWN, 10 STOPPED, 11 ERROR (control thread failed to start).
+int32_t xoyo_perf_get_lifecycle_state(void);
+
+// Effective (hysteresis-filtered) thermal status: -1 unknown, 0..6 mirroring
+// PowerManager THERMAL_STATUS_*. Lock-free; safe from any thread (used by XLPE
+// for its ADAPTIVE policy and safety clamps).
+int32_t xoyo_perf_get_thermal_status(void);
+
+// Writes one summary line with the current frame statistics to logcat
+// (tag "XoyoPerfStats") for on-device benchmarking. Sorting happens on the
+// caller thread: call only from pause/shutdown/settings paths, never per-frame.
+void xoyo_perf_dump_stats(void);
+
 #ifdef __cplusplus
 }
 #endif

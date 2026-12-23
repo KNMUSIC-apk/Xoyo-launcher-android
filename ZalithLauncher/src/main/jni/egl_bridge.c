@@ -31,6 +31,7 @@
 #include "utils.h"
 #include "ctxbridges/bridge_tbl.h"
 #include "ctxbridges/osm_bridge.h"
+#include "ctxbridges/xlpe_policy.h"
 
 #define GLFW_CLIENT_API 0x22001
 /* Consider GLFW_NO_API as Vulkan API */
@@ -45,8 +46,9 @@
 EGLConfig config;
 struct PotatoBridge potatoBridge;
 
-// MC 最近一次请求的交换间隔；-1 表示尚未请求
-static int lastSwapInterval = -1;
+// Swap-interval state is owned by XLPE (ctxbridges/xlpe_policy.c): the last
+// game-requested interval lives in atomics there, is restored on window
+// recreation, and is cleared on terminate. See xlpe_policy.h.
 
 void* loadTurnipVulkan(const char* driver_path, const char* native_dir, const char* cache_dir);
 void calculateFPS();
@@ -63,6 +65,7 @@ extern jboolean ensureGlfwNativeBridgeInitialized(JNIEnv *env);
 
 EXTERNAL_API void pojavTerminate() {
     printf("EGLBridge: Terminating\n");
+    xlpe_on_terminate();  // clear swap-interval session state (no stale restore)
 
     switch (pojav_environ->config_renderer) {
         case RENDERER_GL4ES: {
@@ -93,9 +96,10 @@ JNIEXPORT void JNICALL Java_com_movtery_zalithlauncher_bridge_ZLBridge_setupBrid
     // 生产者状态会随新窗口重置，若不重新应用，MC 不会再次发起交换间隔调用，帧率会退回锁定在屏幕刷新率
     bool windowRecreated = pojav_environ->pojavWindow != NULL;
     pojav_environ->pojavWindow = ANativeWindow_fromSurface(env, surface);
-    if (windowRecreated && pojav_environ->config_renderer != RENDERER_VULKAN) {
-        if (lastSwapInterval >= 0) setNativeWindowSwapInterval(pojav_environ->pojavWindow, lastSwapInterval);
-        else if (!getenv("POJAV_VSYNC_IN_ZINK")) setNativeWindowSwapInterval(pojav_environ->pojavWindow, 0);
+    if (windowRecreated) {
+        // XLPE: producer state resets with a new window; re-apply the current
+        // swap-interval policy (no-op for the pure-Vulkan renderer).
+        xlpe_on_window_ready(pojav_environ->pojavWindow);
     }
     if (br_setup_window) br_setup_window();
 }
@@ -238,10 +242,11 @@ EXTERNAL_API int pojavInit() {
     ANativeWindow_setBuffersGeometry(pojav_environ->pojavWindow,pojav_environ->savedWidth,pojav_environ->savedHeight,AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM);
     updateMonitorSize(pojav_environ->savedWidth, pojav_environ->savedHeight);
     pojavInitOpenGL();
-    // 垂直同步开关关闭时主动切入异步模式，解除帧率对屏幕刷新率的锁定；开启时交由 MC 的交换间隔调用决定
-    if (pojav_environ->config_renderer != RENDERER_VULKAN && !getenv("POJAV_VSYNC_IN_ZINK")) {
-        setNativeWindowSwapInterval(pojav_environ->pojavWindow, 0);
-    }
+    // XLPE: parse the configured swap policy and apply its initial interval
+    // (DEFAULT preserves the legacy async start when POJAV_VSYNC_IN_ZINK is
+    // unset; never applied to the pure-Vulkan renderer).
+    xlpe_init();
+    xlpe_on_window_ready(pojav_environ->pojavWindow);
     return 1;
 }
 
@@ -377,18 +382,10 @@ Java_org_lwjgl_vulkan_VK_getVulkanDriverHandle(ABI_COMPAT JNIEnv *env, ABI_COMPA
 }
 
 EXTERNAL_API void pojavSwapInterval(int interval) {
-    lastSwapInterval = interval;
-
-    if (pojav_environ->config_renderer == RENDERER_VK_ZINK
-     || pojav_environ->config_renderer == RENDERER_GL4ES)
-    {
-        br_swap_interval(interval);
-    }
-
-    if (pojav_environ->config_renderer == RENDERER_VIRGL)
-    {
-        virglSwapInterval(interval);
-    }
-
+    // XLPE: record the game's request atomically and apply the configured
+    // policy through the active renderer's own mechanism (EGL for GL4ES,
+    // ANativeWindow for the OSMesa-bridge Zink path, EGL for VirGL; the pure
+    // Vulkan renderer only records the request).
+    xlpe_on_game_swap_interval(interval);
 }
 

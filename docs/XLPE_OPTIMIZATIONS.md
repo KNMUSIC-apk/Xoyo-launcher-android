@@ -82,3 +82,37 @@ runtime-looked-up symbols; tracked as follow-up.
 - Full APK build must run in CI (this change was not pushed); on-device
   input regression checklist is in XNPE_BENCHMARK.md. ELF undefined-symbol
   inspection of the built `.so` is likewise pending CI artifacts.
+
+## Addendum — XLPE swap-interval policies (2026-12)
+
+`ctxbridges/xlpe_policy.{h,c}` now centralizes every swap-interval decision
+that used to be scattered across `pojavInit`, `setupBridgeWindow`,
+`pojavSwapInterval`, and the OSMesa setter:
+
+| Policy | GL4ES / VirGL (EGL) | VK_ZINK (OSMesa bridge, ANativeWindow) | Pure Vulkan |
+|---|---|---|---|
+| DEFAULT | game's interval as requested | game's interval; forced 0 while `POJAV_VSYNC_IN_ZINK` unset (legacy) | never forced (recorded only) |
+| LOW_LATENCY | 0 (opt-in; 1 at SEVERE thermal) | 0 (opt-in; 1 at SEVERE thermal) | never forced |
+| POWER_SAVING | 1 | 1 | never forced |
+| ADAPTIVE | game's interval; 1 from MODERATE thermal | game's interval (policy overrides legacy force); 1 from MODERATE | never forced |
+
+Before the game's first request, DEFAULT/ADAPTIVE keep the legacy init
+behavior (apply 0 unless `POJAV_VSYNC_IN_ZINK` is set, then apply nothing).
+
+Bugs fixed while centralizing:
+
+- `lastSwapInterval` was a plain `int` written on the game thread, read on
+  the window thread (data race), and never cleared — replaced by atomics in
+  `xlpe_policy.c`, cleared on `pojavTerminate` (no stale cross-session state).
+- `gl_swap_interval` / `virglSwapInterval` invoked `eglSwapInterval_p`
+  without NULL-function / dead-display guards — now guarded.
+- Window recreation restored only via `ANativeWindow` and (through the
+  legacy setter) silently forced 0 when the env was unset — XLPE restores
+  the policy decision via the renderer's own mechanism plus the raw setter.
+- Dead `bigcoreaffinity.c` (pinned the calling thread to one big core, no
+  capture/restore, `strerror(-1)` bug, zero callers) removed from the build.
+
+Interval 0 puts the surface in async producer mode; it does **not**
+guarantee higher FPS and may tear. DEFAULT changes no observable behavior:
+it reproduces the previous per-path semantics including `vsyncInZink`.
+On-device results: **not measured yet** (see XACS_BENCHMARK.md matrix).

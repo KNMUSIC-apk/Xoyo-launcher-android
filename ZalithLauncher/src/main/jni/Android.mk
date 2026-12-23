@@ -27,7 +27,6 @@ LOCAL_CPPFLAGS += -ffunction-sections -fdata-sections
 LOCAL_LDFLAGS += -Wl,--gc-sections
 endif
 LOCAL_SRC_FILES := \
-    bigcoreaffinity.c \
     egl_bridge.c \
     ctxbridges/br_loader.c \
     ctxbridges/gl_bridge.c \
@@ -35,6 +34,7 @@ LOCAL_SRC_FILES := \
     ctxbridges/egl_loader.c \
     ctxbridges/osmesa_loader.c \
     ctxbridges/swap_interval_no_egl.c \
+    ctxbridges/xlpe_policy.c \
     ctxbridges/virgl_bridge.c \
     environ/environ.c \
     logger/logger.c \

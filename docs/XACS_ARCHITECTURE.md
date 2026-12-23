@@ -174,3 +174,24 @@ No JVM flags/GC/RAM changes, no `options.txt` edits, no renderer/resolution/
 render-distance/FPS-limit changes, no mod requirements, no root/Shizuku/ADB,
 no custom kernel, no hidden APIs, no `SCHED_FIFO`/`SCHED_RR`, no sysfs
 writes, no pinning of all threads, no hardcoded CPU IDs, no fake FPS.
+
+## Addendum — affinity policies & lifecycle (2026-12)
+
+- `XacsAffinityPolicy` (Kotlin setting) maps to native `AffinityPolicy`:
+  AUTO (default; behavior unchanged), BALANCED (never affinity),
+  PERFORMANCE (evidence-gated trials also on the MODERN backend),
+  THERMAL_AWARE (trials only at thermal NONE; ADPF session dropped at
+  SEVERE). The legacy `affinityExperimental` flag now only feeds AUTO.
+- `xoyo_perf_get_lifecycle_state()` exposes UNINITIALIZED / INITIALIZING /
+  READY / MONITORING / ADPF_SESSION_ACTIVE / AFFINITY_TRIAL /
+  THERMAL_RECOVERY / PAUSED / SHUTTING_DOWN / STOPPED / ERROR
+  (TOPOLOGY_DETECTION exists as an ordinal but is transient inside the
+  first control tick).
+- `xoyo_perf_dump_stats()` emits one `[XNPE-BENCH]` logcat line (tag
+  `XoyoPerfStats`) for the benchmark matrix in XACS_BENCHMARK.md.
+- Present hooks gained a re-entrancy guard: the SDL `eglSwapBuffers`
+  proxy wrapping the same physical present as `pojavSwapBuffers` no
+  longer double-counts frames.
+- Host tests: 140 checks (scheduler policies + XLPE decisions included),
+  built with the g++ line documented in `xacs_host_tests.cpp`. CI does
+  not run them; run manually before changing decision logic.

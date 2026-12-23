@@ -260,6 +260,9 @@ void gl_setup_window() {
 }
 
 void gl_swap_interval(int swapInterval) {
+    // XLPE may call this before the display exists (early window events);
+    // never invoke through an unloaded pointer or on a dead display.
+    if (eglSwapInterval_p == NULL || g_EglDisplay == EGL_NO_DISPLAY) return;
     eglSwapInterval_p(g_EglDisplay, swapInterval);
 }
 

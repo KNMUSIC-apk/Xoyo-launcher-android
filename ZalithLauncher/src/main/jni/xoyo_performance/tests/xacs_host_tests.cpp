@@ -30,6 +30,7 @@
 #include "FrameStatistics.h"
 #include "ThermalMonitor.h"
 #include "ThreadRegistry.h"
+#include "../../ctxbridges/xlpe_policy.h"
 
 using namespace xoyo_perf;
 
@@ -513,6 +514,96 @@ static void testScheduler() {
         d = decideScheduler(in, SchedulerState::Disabled);
         CHECK(d.next == SchedulerState::Disabled, "disabled pass-through");
     }
+    {   // BALANCED never applies affinity, even on the legacy backend.
+        auto in = baseInputs();
+        in.affinityPolicy = AffinityPolicy::Balanced;
+        in.adpfAvailable = false;
+        in.legacyBackend = true;
+        in.affinityExperimental = false;
+        auto st = statsWith(2000, 60, 17, 20, 55);
+        in.phaseStats = &st;
+        auto d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "BALANCED blocks affinity on legacy backend");
+    }
+    {   // PERFORMANCE allows gated trials on the modern backend (no flag),
+        // but the thermal gate still applies.
+        auto in = baseInputs();
+        in.affinityPolicy = AffinityPolicy::Performance;
+        in.affinityExperimental = false;
+        in.adpfAvailable = false;  // legacyBackend stays false: modern path
+        auto st = statsWith(2000, 60, 17, 20, 55);
+        in.phaseStats = &st;
+        auto d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::AffinityEvaluation && d.applyAffinity,
+              "PERFORMANCE allows affinity trial on modern backend");
+        in.thermal = ThermalLevel::Moderate;
+        d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "PERFORMANCE still blocked by Moderate thermal");
+    }
+    {   // THERMAL_AWARE: trials only at thermal None; ADPF dropped at Severe
+        // (AUTO keeps it until Critical).
+        auto in = baseInputs();
+        in.affinityPolicy = AffinityPolicy::ThermalAware;
+        in.affinityExperimental = false;
+        in.adpfAvailable = false;
+        auto st = statsWith(2000, 60, 17, 20, 55);
+        in.phaseStats = &st;
+        in.thermal = ThermalLevel::None;
+        auto d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::AffinityEvaluation && d.applyAffinity,
+              "THERMAL_AWARE allows trial when cool (None)");
+        in.thermal = ThermalLevel::Light;
+        d = decideScheduler(in, SchedulerState::BaselineMonitoring);
+        CHECK(d.next == SchedulerState::Optimized && !d.applyAffinity,
+              "THERMAL_AWARE blocks trial at Light");
+        in.adpfAvailable = true;
+        in.adpfSessionActive = true;
+        in.thermal = ThermalLevel::Severe;
+        in.phaseStats = &st;
+        d = decideScheduler(in, SchedulerState::AdpfActive);
+        CHECK(d.closeAdpf, "THERMAL_AWARE closes ADPF at Severe");
+        in.affinityPolicy = AffinityPolicy::Auto;
+        d = decideScheduler(in, SchedulerState::AdpfActive);
+        CHECK(!d.closeAdpf, "AUTO keeps ADPF at Severe");
+    }
+}
+
+// ---------------------------------------------------------------- XLPE policy --
+static void testXlpePolicy() {
+    // DEFAULT: EGL-direct paths (GL4ES/VirGL) always respect the game; the
+    // legacy async-force applies only on the OSMesa-bridge Zink path while
+    // POJAV_VSYNC_IN_ZINK is unset, and only before any game request the
+    // initial value follows the same legacy rule.
+    CHECK(xlpe_compute_desired(XLPE_POLICY_DEFAULT, 0, 0, 1, 0) == 1,
+          "XLPE DEFAULT EGL path respects game vsync");
+    CHECK(xlpe_compute_desired(XLPE_POLICY_DEFAULT, 0, 1, 1, 0) == 0,
+          "XLPE DEFAULT legacy Zink path forces async without env");
+    CHECK(xlpe_compute_desired(XLPE_POLICY_DEFAULT, 1, 1, 1, 0) == 1,
+          "XLPE DEFAULT Zink path respects game with env");
+    CHECK(xlpe_compute_initial(XLPE_POLICY_DEFAULT, 0, 0) == 0,
+          "XLPE DEFAULT initial async start without env");
+    CHECK(xlpe_compute_initial(XLPE_POLICY_DEFAULT, 1, 0) == -1,
+          "XLPE DEFAULT initial applies nothing with env");
+    // LOW_LATENCY: always 0 except the SEVERE-thermal safety clamp.
+    CHECK(xlpe_compute_desired(XLPE_POLICY_LOW_LATENCY, 1, 1, 1, 0) == 0,
+          "XLPE LOW_LATENCY forces 0");
+    CHECK(xlpe_compute_desired(XLPE_POLICY_LOW_LATENCY, 1, 1, 1, XLPE_THERMAL_SEVERE) == 1,
+          "XLPE LOW_LATENCY clamps to 1 at Severe");
+    CHECK(xlpe_compute_desired(XLPE_POLICY_LOW_LATENCY, 1, 1, 1, -1) == 0,
+          "XLPE LOW_LATENCY with unknown thermal forces 0");
+    // POWER_SAVING: always 1.
+    CHECK(xlpe_compute_desired(XLPE_POLICY_POWER_SAVING, 0, 0, 0, 0) == 1,
+          "XLPE POWER_SAVING forces 1");
+    // ADAPTIVE: game interval while cool (explicit policy overrides the
+    // legacy Zink force), capped at 1 from MODERATE thermal up.
+    CHECK(xlpe_compute_desired(XLPE_POLICY_ADAPTIVE, 0, 1, 1, 0) == 1,
+          "XLPE ADAPTIVE respects game when cool");
+    CHECK(xlpe_compute_desired(XLPE_POLICY_ADAPTIVE, 0, 1, 0, XLPE_THERMAL_MODERATE) == 1,
+          "XLPE ADAPTIVE caps at Moderate");
+    CHECK(xlpe_compute_desired(XLPE_POLICY_ADAPTIVE, 0, 1, 0, XLPE_THERMAL_LIGHT) == 0,
+          "XLPE ADAPTIVE respects game at Light");
 }
 
 int main() {
@@ -524,6 +615,7 @@ int main() {
     testStatistics();
     testFrameMonitor();
     testScheduler();
+    testXlpePolicy();
     std::printf("XACS host tests: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

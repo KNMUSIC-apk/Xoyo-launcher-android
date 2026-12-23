@@ -18,10 +18,9 @@ import com.movtery.zalithlauncher.utils.logging.Logger
  * - Gắn với vòng đời VMActivity: init ở onCreate, pause/resume theo onPause/
  *   onResume, shutdown ở onDestroy.
  *
- * Affinity trên backend hiện đại (có ADPF) vẫn là thử nghiệm TẮT mặc định.
- * Trên backend legacy (không có ADPF, điển hình là Android 10/API 29-30),
- * affinity trial có cổng bằng chứng sẽ tự vận hành ở tầng native vì khi đó
- * nó là cơ chế điều phối chủ động duy nhất (vẫn rollback khi tệ hơn baseline).
+ * Chính sách affinity lấy từ XacsAffinityPolicy (mặc định AUTO = hành vi
+ * cũ: ADPF là chính, affinity thử có cổng bằng chứng chỉ trên backend
+ * legacy không có ADPF như Android 10/API 29-30).
  */
 object XoyoPerformanceManager {
     private const val TAG = "XoyoPerf"
@@ -55,6 +54,12 @@ object XoyoPerformanceManager {
         }.onFailure { Logger.warning(TAG, "XACS nativeInit failed", it) }.getOrDefault(-1)
         if (rc != 0) return
         initialized = true
+        runCatching {
+            XoyoPerformanceNative.nativeSetAffinityPolicy(
+                LauncherSettings.xacsAffinityPolicy.getValue().nativeId
+            )
+            Logger.info(TAG, "XACS lifecycle=${XoyoPerformanceNative.nativeGetLifecycleState()}")
+        }
         registerThermalListener(context)
         Logger.info(TAG, "XoyoPerformanceManager initialized")
     }
@@ -72,9 +77,17 @@ object XoyoPerformanceManager {
     fun shutdown() {
         if (!initialized) return
         unregisterThermalListener()
+        // Dump frame stats for on-device benchmarking (one line, logcat tag XoyoPerfStats).
+        runCatching { XoyoPerformanceNative.nativeDumpStats() }
         runCatching { XoyoPerformanceNative.nativeShutdown() }
         initialized = false
         Logger.info(TAG, "XoyoPerformanceManager shut down")
+    }
+
+    /** Ghi frame-stats hiện tại ra logcat (tag XoyoPerfStats) để benchmark trên thiết bị thật. */
+    fun dumpStats() {
+        if (!initialized) return
+        runCatching { XoyoPerformanceNative.nativeDumpStats() }
     }
 
     private fun registerThermalListener(context: Context) {

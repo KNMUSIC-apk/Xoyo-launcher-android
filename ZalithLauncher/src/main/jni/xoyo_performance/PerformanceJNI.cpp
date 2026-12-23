@@ -65,4 +65,28 @@ Java_com_movtery_zalithlauncher_bridge_XoyoPerformanceNative_nativeGetFrameStats
     return written;
 }
 
+JNIEXPORT void JNICALL
+Java_com_movtery_zalithlauncher_bridge_XoyoPerformanceNative_nativeSetAffinityPolicy(
+        JNIEnv* env, jclass clazz, jint policy) {
+    (void)env;
+    (void)clazz;
+    xoyo_perf_set_affinity_policy(static_cast<int32_t>(policy));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_movtery_zalithlauncher_bridge_XoyoPerformanceNative_nativeGetLifecycleState(
+        JNIEnv* env, jclass clazz) {
+    (void)env;
+    (void)clazz;
+    return xoyo_perf_get_lifecycle_state();
+}
+
+JNIEXPORT void JNICALL
+Java_com_movtery_zalithlauncher_bridge_XoyoPerformanceNative_nativeDumpStats(
+        JNIEnv* env, jclass clazz) {
+    (void)env;
+    (void)clazz;
+    xoyo_perf_dump_stats();
+}
+
 }  // extern "C"

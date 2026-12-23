@@ -46,4 +46,16 @@ object XoyoPerformanceNative {
      */
     @Keep
     external fun nativeGetFrameStats(out: FloatArray): Int
+
+    /** Đặt chính sách affinity XACS (0 AUTO, 1 BALANCED, 2 PERFORMANCE, 3 THERMAL_AWARE). */
+    @Keep
+    external fun nativeSetAffinityPolicy(policy: Int)
+
+    /** Ordinal lifecycle XACS (0 UNINITIALIZED ... 10 STOPPED, 11 ERROR). */
+    @Keep
+    external fun nativeGetLifecycleState(): Int
+
+    /** Ghi một dòng frame-stats ra logcat (tag XoyoPerfStats) để benchmark trên thiết bị. */
+    @Keep
+    external fun nativeDumpStats()
 }

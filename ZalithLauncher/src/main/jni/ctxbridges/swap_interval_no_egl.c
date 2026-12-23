@@ -221,11 +221,14 @@ struct ANativeWindow_real
 };
 // endregion
 
-void setNativeWindowSwapInterval(struct ANativeWindow* nativeWindow, int swapInterval) {
-    // BufferQueue 同步模式下 dequeueBuffer 按垂直同步信号阻塞，持续帧率会被锁在屏幕刷新率；
-    // 交换间隔 0 会让 Surface 切入异步模式（生产者不再阻塞），因此关闭垂直同步时必须显式置 0
-    if(!getenv("POJAV_VSYNC_IN_ZINK")) {
-        swapInterval = 0;
+
+// Raw setter: applies the interval exactly as given (magic/version-checked,
+// NULL-window safe). XLPE (ctxbridges/xlpe_policy.c) computes the desired
+// interval from the configured policy + the game's request + thermal state
+// and calls this directly.
+void setNativeWindowSwapIntervalRaw(struct ANativeWindow* nativeWindow, int swapInterval) {
+    if (nativeWindow == NULL) {
+        return;
     }
     struct ANativeWindow_real* nativeWindowReal = (struct ANativeWindow_real*) nativeWindow;
     if(nativeWindowReal->common.magic != ANDROID_NATIVE_WINDOW_MAGIC) {
@@ -242,4 +245,16 @@ void setNativeWindowSwapInterval(struct ANativeWindow* nativeWindow, int swapInt
     if((error = nativeWindowReal->setSwapInterval(nativeWindow, swapInterval)) != 0) {
         __android_log_print(ANDROID_LOG_WARN, "SwapIntervalNoEGL", "Failed to set swap interval: %s", strerror(-error));
     }
+}
+// Legacy wrapper (kept for callers that have not moved to XLPE yet):
+// BufferQueue sync mode blocks dequeueBuffer on the vsync signal, pinning the
+// frame rate to the refresh rate; interval 0 switches the surface to async
+// mode (producer never blocks), so without POJAV_VSYNC_IN_ZINK the interval
+// is forced to 0 here. XLPE folds this legacy rule into its own decision for
+// the DEFAULT policy instead of overriding the setter.
+void setNativeWindowSwapInterval(struct ANativeWindow* nativeWindow, int swapInterval) {
+    if(!getenv("POJAV_VSYNC_IN_ZINK")) {
+        swapInterval = 0;
+    }
+    setNativeWindowSwapIntervalRaw(nativeWindow, swapInterval);
 }

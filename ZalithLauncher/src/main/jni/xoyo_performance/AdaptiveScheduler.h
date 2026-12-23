@@ -34,6 +34,18 @@ enum class SchedulerState : int32_t {
     Shutdown = 11,
 };
 
+// User-selected XACS affinity policy. Ordinals are the wire values passed
+// through JNI (mirrors XacsAffinityPolicy.nativeId in Kotlin).
+enum class AffinityPolicy : int32_t {
+    Auto = 0,         // ADPF preferred; gated affinity trials only on the legacy
+                      // backend (or with the explicit experimental flag). Default.
+    Balanced = 1,     // ADPF/monitoring only: affinity is never applied.
+    Performance = 2,  // affinity trials also allowed on the modern (ADPF)
+                      // backend. All evidence gates still apply.
+    ThermalAware = 3, // affinity trials only while thermal == None, and the
+                      // ADPF session is dropped earlier (Severe) under heat.
+};
+
 struct SchedulerInputs {
     int64_t nowNs = 0;
     int64_t stateEnteredNs = 0;
@@ -55,6 +67,9 @@ struct SchedulerInputs {
     // cooldown, failure budget) apply identically to both backends.
     bool affinityExperimental = false;
     bool legacyBackend = false;
+    // User-selected affinity policy (see AffinityPolicy). Defaults to Auto,
+    // which preserves the pre-policy behavior exactly.
+    AffinityPolicy affinityPolicy = AffinityPolicy::Auto;
     bool affinityApplied = false;
     int32_t affinityFailures = 0;     // consecutive failed affinity trials
     int64_t cooldownUntilNs = 0;      // affinity may be retried at/after this time

@@ -19,11 +19,28 @@ bool thermalAllowsAdpf(ThermalLevel lvl) {
 }
 
 bool affinityEligible(const SchedulerInputs& in) {
-    return (in.affinityExperimental || in.legacyBackend) &&
+    bool policyAllows = false;
+    bool thermalOk = thermalAllowsAffinity(in.thermal);
+    switch (in.affinityPolicy) {
+        case AffinityPolicy::Balanced:
+            return false;  // never pin threads under BALANCED
+        case AffinityPolicy::Performance:
+            policyAllows = true;  // any backend; evidence gates below unchanged
+            break;
+        case AffinityPolicy::ThermalAware:
+            policyAllows = true;  // any backend, but only while cool
+            thermalOk = in.thermal == ThermalLevel::None;
+            break;
+        case AffinityPolicy::Auto:
+        default:
+            policyAllows = in.affinityExperimental || in.legacyBackend;
+            break;
+    }
+    return policyAllows &&
            in.workWindowObserved &&
            in.topologyConfidence == TopologyConfidence::High &&
            !in.homogeneousTopology &&
-           thermalAllowsAffinity(in.thermal) &&
+           thermalOk &&
            in.affinityFailures < kMaxAffinityFailures &&
            in.nowNs >= in.cooldownUntilNs;
 }
@@ -72,7 +89,12 @@ SchedulerDecision decideScheduler(const SchedulerInputs& in, SchedulerState curr
 
     // --- Thermal protection has priority in all active states. -------------
     const bool thermalCritical = thermalAtLeast(in.thermal, ThermalLevel::Critical);
-    if (thermalCritical && in.adpfSessionActive) {
+    // THERMAL_AWARE drops ADPF hints one notch earlier (Severe instead of
+    // Critical): hinting stops as soon as the device is clearly hot.
+    const ThermalLevel adpfCloseLevel = in.affinityPolicy == AffinityPolicy::ThermalAware
+        ? ThermalLevel::Severe
+        : ThermalLevel::Critical;
+    if (thermalAtLeast(in.thermal, adpfCloseLevel) && in.adpfSessionActive) {
         d.closeAdpf = true;
     }
     if (in.affinityApplied && thermalAtLeast(in.thermal, ThermalLevel::Moderate)) {

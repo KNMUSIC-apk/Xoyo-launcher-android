@@ -29,6 +29,7 @@ import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
 import com.movtery.zalithlauncher.setting.enums.PreviewWing
 import com.movtery.zalithlauncher.setting.enums.VersionCardTheme
+import com.movtery.zalithlauncher.setting.enums.XacsAffinityPolicy
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 
 object LauncherSettings : SettingsRegistry() {
@@ -117,6 +118,15 @@ object LauncherSettings : SettingsRegistry() {
      * Không thay đổi JVM args, RAM hay cài đặt đồ họa.
      */
     val xoyoAdaptivePerformance = boolSetting("xoyoAdaptivePerformance", true)
+
+    /**
+     * XOYO: chính sách CPU affinity của XACS. AUTO (mặc định) giữ nguyên
+     * hành vi hiện tại — ADPF là chính, affinity thử có cổng bằng chứng chỉ
+     * chạy trên backend legacy không có ADPF. BALANCED tắt hẳn affinity,
+     * PERFORMANCE cho phép thử cả trên backend hiện đại, THERMAL_AWARE chỉ
+     * thử khi máy mát. Mọi trial đều rollback nếu tệ hơn baseline.
+     */
+    val xacsAffinityPolicy = enumSetting("xacsAffinityPolicy", XacsAffinityPolicy.AUTO)
 
     /**
      * XOYO: chất lượng chuyển động. AUTO chọn theo máy (máy RAM thấp dùng Cân bằng).
