@@ -358,7 +358,7 @@ private fun PetModelContent(
             modifier = Modifier
                 .height(modelHeight * 1.28f)
                 .width(modelHeight * 1.86f)
-                .offset(y = modelHeight * 0.06f),
+                .offset(y = modelHeight * 0.12f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
