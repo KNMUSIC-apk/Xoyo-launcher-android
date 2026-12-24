@@ -47,6 +47,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -347,6 +349,8 @@ private fun PetModelContent(
     }
 
     // Model phóng lớn lấp đầy banner theo hình mẫu: PetLib fit hai trục
+    // requiredHeight/Width bắt buộc kích thước vượt constraint của khung
+    // cha (height thường bị clamp về maxHeight nên các hệ số >1 vô hiệu).
     // giữ đầu không bị cắt (cách viền trên ~9dp); offset lớn để mép bệ
     // tài khoản cắt ngang đùi, phần dưới bị che tự nhiên sau bệ.
     BoxWithConstraints(
@@ -356,8 +360,8 @@ private fun PetModelContent(
         val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .height(modelHeight * 2.33f)
-                .width(modelHeight * 2.8f)
+                .requiredHeight(modelHeight * 2.33f)
+                .requiredWidth(modelHeight * 2.8f)
                 .offset(y = modelHeight * 0.58f),
             skin = skinBytes,
             cape = capeBytes,
