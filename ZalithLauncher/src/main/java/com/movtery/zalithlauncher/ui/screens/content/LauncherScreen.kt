@@ -346,9 +346,9 @@ private fun PetModelContent(
         }
     }
 
-    // Model phóng lớn: PetLib fit cả hai trục nên đầu không bị cắt;
-    // dịch xuống để ngang thắt lưng trùng mép bệ tài khoản (phần dưới
-    // bị che tự nhiên), đầu chừa khoảng trống dưới viền trên banner.
+    // Model phóng lớn lấp đầy banner theo hình mẫu: PetLib fit hai trục
+    // giữ đầu không bị cắt (cách viền trên ~9dp); offset lớn để mép bệ
+    // tài khoản cắt ngang đùi, phần dưới bị che tự nhiên sau bệ.
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -356,9 +356,9 @@ private fun PetModelContent(
         val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .height(modelHeight * 2.03f)
-                .width(modelHeight * 2.45f)
-                .offset(y = modelHeight * 0.46f),
+                .height(modelHeight * 2.33f)
+                .width(modelHeight * 2.8f)
+                .offset(y = modelHeight * 0.58f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
