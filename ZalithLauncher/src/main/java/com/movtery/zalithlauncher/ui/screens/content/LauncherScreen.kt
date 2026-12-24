@@ -356,9 +356,9 @@ private fun PetModelContent(
         val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .height(modelHeight * 1.83f)
-                .width(modelHeight * 2.25f)
-                .offset(y = modelHeight * 0.38f),
+                .height(modelHeight * 2.03f)
+                .width(modelHeight * 2.45f)
+                .offset(y = modelHeight * 0.46f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
