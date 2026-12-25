@@ -722,7 +722,7 @@ fun SplashLoadingScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = wordmarkTopDp)
+                    .padding(top = wordmarkTopDp.dp)
                     .graphicsLayer {
                         val tt = animTimeMsState.longValue.toFloat()
                         alpha = exitFadeState.floatValue *
