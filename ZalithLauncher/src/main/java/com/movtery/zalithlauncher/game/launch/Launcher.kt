@@ -103,15 +103,29 @@ abstract class Launcher(
             LaunchPrewarmer.lwjglMutex.withLock {
                 if (task.checkState() == InstallableItem.State.FINISHED) {
                     LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification")
-                    return@withLock
+                } else {
+                    LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir failed verification, re-unpacking the component now")
+                    task.run()
+                    check(task.checkState() == InstallableItem.State.FINISHED) {
+                        "LWJGL component failed SHA-1 verification after re-unpack: $versionDir"
+                    }
+                    LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification after re-unpack")
                 }
 
-                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir failed verification, re-unpacking the component now")
-                task.run()
-                check(task.checkState() == InstallableItem.State.FINISHED) {
-                    "LWJGL component failed SHA-1 verification after re-unpack: $versionDir"
+                // XOYO: manifest của gói runtime cũ có thể thiếu natives/ (lỗi
+                // đóng gói lite trước đây) nên SHA-1 vẫn khớp trong khi
+                // liblwjgl.so không tồn tại — game sẽ sập ở GLFW init với lỗi
+                // khó hiểu. Kiểm tra sự tồn tại thật của native lib; thiếu thì
+                // giải nén lại một lần, vẫn thiếu thì dừng với lỗi rõ ràng.
+                val coreLib = File(lwjglNativesDir, "liblwjgl.so")
+                if (!coreLib.isFile) {
+                    LoggerBridge.appendInfo("LWJGL: native library missing at ${coreLib.absolutePath}, force re-unpacking")
+                    task.run()
                 }
-                LoggerBridge.appendInfo("LWJGL: LWJGL $versionDir passed SHA-1 verification after re-unpack")
+                check(coreLib.isFile) {
+                    "LWJGL natives are incomplete (missing ${coreLib.absolutePath}). " +
+                        "Please update the launcher so the fixed runtime pack can be re-downloaded."
+                }
             }
         }
     }

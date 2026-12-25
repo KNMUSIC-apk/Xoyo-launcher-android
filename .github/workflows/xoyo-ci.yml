@@ -123,7 +123,7 @@ jobs:
             RUNTIME_SHA1=$(sha1sum ZalithLauncher/build/runtime-pack/xoyo-runtime-arm64.zip | awk '{print $1}')
             TAG="debug-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
             RUNTIME_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/xoyo-runtime-arm64.zip"
-            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=1
+            ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace -Pxoyo.liteRuntime=true -PxoyoRuntimePackUrl="$RUNTIME_URL" -PxoyoRuntimePackSha1="$RUNTIME_SHA1" -PxoyoRuntimePackVersion=2
           else
             ./gradlew testDebugUnitTest assembleDebug -Darch=arm64 --stacktrace
           fi

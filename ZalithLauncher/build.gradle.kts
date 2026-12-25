@@ -69,7 +69,7 @@ val xoyoLiteRuntime: Boolean =
 val xoyoRuntimePackUrl: String = findProperty("xoyoRuntimePackUrl") as? String ?: ""
 val xoyoRuntimePackSha1: String = findProperty("xoyoRuntimePackSha1") as? String ?: ""
 val xoyoRuntimePackVersion: String =
-    (findProperty("xoyoRuntimePackVersion") as? String)?.takeIf { it.isNotBlank() } ?: "1"
+    (findProperty("xoyoRuntimePackVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2"
 
 fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? = null): String {
     val key = System.getenv(envKey)
@@ -163,9 +163,32 @@ fun writeComponentAssetManifests(assetsDir: File) {
 val xoyoRuntimePackStaging = layout.buildDirectory.dir("runtime-pack/staging")
 val xoyoRuntimePackOutDir = layout.buildDirectory.dir("runtime-pack")
 
+// XOYO: LWJGL natives chỉ nằm trong các AAR ở libs/ — cây assets nguồn không
+// chứa natives/ (chúng chỉ vào APK nhờ AAR asset merging lúc build bản full).
+// Gói lite sao chép từ assets nguồn nên nếu không trích riêng từ AAR, gói sẽ
+// thiếu sạch liblwjgl.so nhưng manifest sinh từ staging vẫn khớp SHA-1,
+// thiết bị báo component FINISHED rồi game sập ở GLFW init. Trích natives từ
+// AAR ra cây riêng để prepareXoyoRuntimePack đóng kèm vào gói lite.
+val xoyoLwjglNativesAssetsDir = layout.buildDirectory.dir("xoyo-lwjgl-natives/assets")
+val extractLwjglNatives by tasks.registering(org.gradle.api.tasks.Copy::class) {
+    group = "publishing"
+    description = "Extracts LWJGL natives from libs/*.aar for the lite runtime pack."
+    val lwjglAars = file("libs").listFiles { f ->
+        f.name.matches(Regex("lwjgl-\\d+\\.\\d+\\.\\d+-natives-release\\.aar"))
+    }?.toList().orEmpty()
+    inputs.files(lwjglAars)
+    lwjglAars.forEach { aar ->
+        from(zipTree(aar)) {
+            include("assets/app_runtime/**")
+        }
+    }
+    into(xoyoLwjglNativesAssetsDir)
+}
+
 val prepareXoyoRuntimePack by tasks.registering(org.gradle.api.tasks.Copy::class) {
     group = "publishing"
     description = "Stages arch-filtered runtime assets for the lite runtime pack zip."
+    dependsOn(extractLwjglNatives)
     from(file("src/main/assets")) {
         include("runtimes/**", "app_runtime/**")
         val binArch = when (projectArch) {
@@ -194,12 +217,52 @@ val prepareXoyoRuntimePack by tasks.registering(org.gradle.api.tasks.Copy::class
             }
         }
     }
+    from(xoyoLwjglNativesAssetsDir) {
+        // LWJGL natives trích từ AAR (xem extractLwjglNatives): đóng kèm vào
+        // gói lite, lọc đúng ABI đích như khối from assets nguồn ở trên.
+        include("app_runtime/**")
+        val abiDir = when (projectArch) {
+            "arm" -> "armeabi-v7a"
+            "arm64" -> "arm64-v8a"
+            "x86" -> "x86"
+            "x86_64" -> "x86_64"
+            else -> null
+        }
+        if (abiDir != null) {
+            listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64").filter { it != abiDir }.forEach { other ->
+                exclude("app_runtime/**/natives/$other/**")
+            }
+        }
+    }
     into(xoyoRuntimePackStaging)
     doLast {
         // Sinh manifest.json cho JNA/LWJGL ngay trong gói (bản lite không còn
         // manifest trong APK để đọc lúc chạy). Chỉ các component nằm trong gói;
         // components/* vẫn đóng trong APK lite nên không có ở đây.
         val stagingRoot = xoyoRuntimePackStaging.get().asFile
+        // Chặn đóng gói lite thiếu LWJGL natives (xem extractLwjglNatives):
+        // staging phải chứa liblwjgl.so cho từng bản LWJGL đúng ABI đích.
+        val packAbiDir = when (projectArch) {
+            "arm" -> "armeabi-v7a"
+            "arm64" -> "arm64-v8a"
+            "x86" -> "x86"
+            "x86_64" -> "x86_64"
+            else -> null
+        }
+        File(stagingRoot, "app_runtime/lwjgl").listFiles()
+            ?.filter { it.isDirectory }
+            ?.forEach { versionDir ->
+                val nativesRoot = File(versionDir, "natives")
+                val nativesOk = if (packAbiDir != null) {
+                    File(nativesRoot, "$packAbiDir/liblwjgl.so").isFile
+                } else {
+                    nativesRoot.listFiles()?.any { File(it, "liblwjgl.so").isFile } == true
+                }
+                check(nativesOk) {
+                    "Lite runtime pack thiếu LWJGL natives cho ${versionDir.name} " +
+                        "(liblwjgl.so) — kiểm tra task extractLwjglNatives"
+                }
+            }
         val packPaths = mutableListOf("runtimes/jna")
         File(stagingRoot, "app_runtime/lwjgl").listFiles()
             ?.filter { it.isDirectory }
@@ -499,6 +562,10 @@ androidComponents {
                                             dir.deleteRecursively()
                                         }
                                     }
+                                }
+                                // Chặn APK thiếu LWJGL natives (cùng lớp lỗi với gói lite).
+                                check(File(nativesDir, "$abi/liblwjgl.so").isFile) {
+                                    "Thiếu LWJGL natives cho $version ($abi/liblwjgl.so) trong merged assets"
                                 }
                             }
 
