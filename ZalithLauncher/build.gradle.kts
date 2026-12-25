@@ -169,6 +169,7 @@ val xoyoRuntimePackOutDir = layout.buildDirectory.dir("runtime-pack")
 // thiếu sạch liblwjgl.so nhưng manifest sinh từ staging vẫn khớp SHA-1,
 // thiết bị báo component FINISHED rồi game sập ở GLFW init. Trích natives từ
 // AAR ra cây riêng để prepareXoyoRuntimePack đóng kèm vào gói lite.
+val xoyoLwjglNativesDir = layout.buildDirectory.dir("xoyo-lwjgl-natives")
 val xoyoLwjglNativesAssetsDir = layout.buildDirectory.dir("xoyo-lwjgl-natives/assets")
 val extractLwjglNatives by tasks.registering(org.gradle.api.tasks.Copy::class) {
     group = "publishing"
@@ -182,7 +183,7 @@ val extractLwjglNatives by tasks.registering(org.gradle.api.tasks.Copy::class) {
             include("assets/app_runtime/**")
         }
     }
-    into(xoyoLwjglNativesAssetsDir)
+    into(xoyoLwjglNativesDir)
 }
 
 val prepareXoyoRuntimePack by tasks.registering(org.gradle.api.tasks.Copy::class) {
