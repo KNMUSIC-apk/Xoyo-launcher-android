@@ -41,6 +41,7 @@ import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -103,7 +104,18 @@ fun KeyEventEdit(
     // 执行链：保持 clickEvents 中的相对顺序
     val sequence = provider.clickEvents.filter { it.isSequenceEvent() }
 
-    var draggedEvent by remember { mutableStateOf<ClickEvent?>(null) }
+    // 每行一个稳定且唯一的键（含参数与第几次出现），相同事件重复时互不冲突
+    val itemKeys = remember(sequence) {
+        val seen = mutableMapOf<String, Int>()
+        sequence.map { e ->
+            val base = "${e.type.name}:${e.key}:${e.repeatCount}:${e.delayMs}"
+            val occ = seen.getOrDefault(base, 0)
+            seen[base] = occ + 1
+            "$base#$occ"
+        }
+    }
+
+    var draggedSeqIndex by remember { mutableIntStateOf(-1) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     var itemHeightPx by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
@@ -119,7 +131,7 @@ fun KeyEventEdit(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(vertical = 12.dp),
         state = scrollState,
-        userScrollEnabled = draggedEvent == null,
+        userScrollEnabled = draggedSeqIndex < 0,
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -155,9 +167,12 @@ fun KeyEventEdit(
 
         itemsIndexed(
             items = sequence,
-            key = { _, event -> "${event.type.name}:${event.key}" }
+            key = { index, _ -> itemKeys[index] }
         ) { index, event ->
-            val isDragged = draggedEvent == event
+            val isDragged = draggedSeqIndex == index
+            // 该行之前相同事件的个数，删除时只删这一次出现
+            val occurrence = sequence.subList(0, index)
+                .count { it.type == event.type && it.key == event.key }
             EditSequenceItem(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -169,15 +184,15 @@ fun KeyEventEdit(
                     .pointerInput(event) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
-                                draggedEvent = event
+                                draggedSeqIndex = index
                                 dragOffsetY = 0f
                             },
                             onDragEnd = {
-                                draggedEvent = null
+                                draggedSeqIndex = -1
                                 dragOffsetY = 0f
                             },
                             onDragCancel = {
-                                draggedEvent = null
+                                draggedSeqIndex = -1
                                 dragOffsetY = 0f
                             },
                             onDrag = { change, dragAmount ->
@@ -186,24 +201,31 @@ fun KeyEventEdit(
                                 val pitch = itemHeightPx + spacingPx
                                 if (pitch > 0f) {
                                     // 每次实时读取最新的链，避免拖动中顺序变化后用旧列表交换
+                                    // 按序号在完整列表中交换，重复事件也能正确拖动
                                     while (dragOffsetY > pitch) {
-                                        val live = provider.clickEvents.filter { it.isSequenceEvent() }
-                                        val currentIndex = live.indexOf(event)
-                                        if (currentIndex < 0 || currentIndex >= live.lastIndex) break
-                                        provider.onSwapEvents(
-                                            live[currentIndex],
-                                            live[currentIndex + 1]
+                                        val fullIndices = provider.clickEvents.withIndex()
+                                            .filter { it.value.isSequenceEvent() }
+                                            .map { it.index }
+                                        val current = draggedSeqIndex
+                                        if (current < 0 || current >= fullIndices.lastIndex) break
+                                        provider.onSwapEventsAt(
+                                            fullIndices[current],
+                                            fullIndices[current + 1]
                                         )
+                                        draggedSeqIndex = current + 1
                                         dragOffsetY -= pitch
                                     }
                                     while (dragOffsetY < -pitch) {
-                                        val live = provider.clickEvents.filter { it.isSequenceEvent() }
-                                        val currentIndex = live.indexOf(event)
-                                        if (currentIndex <= 0) break
-                                        provider.onSwapEvents(
-                                            live[currentIndex],
-                                            live[currentIndex - 1]
+                                        val fullIndices = provider.clickEvents.withIndex()
+                                            .filter { it.value.isSequenceEvent() }
+                                            .map { it.index }
+                                        val current = draggedSeqIndex
+                                        if (current <= 0) break
+                                        provider.onSwapEventsAt(
+                                            fullIndices[current],
+                                            fullIndices[current - 1]
                                         )
+                                        draggedSeqIndex = current - 1
                                         dragOffsetY += pitch
                                     }
                                 }
@@ -217,7 +239,7 @@ fun KeyEventEdit(
                     editingEvent = event
                 },
                 onDelete = {
-                    provider.onRemoveEvent(event)
+                    provider.onRemoveEventOccurrence(event, occurrence)
                 },
                 color = containerColor,
                 contentColor = contentColor,
@@ -237,7 +259,8 @@ fun KeyEventEdit(
                 } else {
                     ClickEvent(type = ClickEvent.Type.Key, key = selectedKey)
                 }
-                provider.onAddEvent(event)
+                // 允许添加相同事件作为新的行（不去重）
+                provider.onAppendEvent(event)
                 showKeyboard = false
             }
         )

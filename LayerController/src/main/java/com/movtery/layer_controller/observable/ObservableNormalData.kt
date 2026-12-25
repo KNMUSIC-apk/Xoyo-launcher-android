@@ -76,9 +76,15 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
         type == ClickEvent.Type.Key ||
             (type == ClickEvent.Type.LauncherEvent && key in MOUSE_BUTTON_KEYS)
 
-    /** 是否启用宏执行：任一步骤设了重复/延迟，或开启了按住循环 */
-    private fun isMacroEnabled(): Boolean =
-        sequenceHoldRepeat || clickEvents.any { it.repeatCount > 1 || it.delayMs > 0 }
+    /** 是否启用宏执行：任一步骤设了重复/延迟、开启了按住循环，
+     *  或链中混有鼠标按钮且不止一步（鼠标点击必须逐步执行，避免同帧合并） */
+    private fun isMacroEnabled(): Boolean {
+        if (sequenceHoldRepeat) return true
+        if (clickEvents.any { it.repeatCount > 1 || it.delayMs > 0 }) return true
+        val sequenceSteps = clickEvents.filter { it.isTapStep() }
+        return sequenceSteps.size > 1 &&
+            sequenceSteps.any { it.type == ClickEvent.Type.LauncherEvent }
+    }
 
     private fun startMacro(
         eventHandler: EventHandler,
@@ -111,7 +117,9 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
                 for (round in 0 until repeats) {
                     if (round > 0) exec(index - 1)
                     tapMacroStep(step, eventHandler, allLayers)
-                    if (step.delayMs > 0) delay(step.delayMs.toLong())
+                    // 步与步之间至少留一个游戏帧的间隔，否则同一帧内的
+                    // 选格与点击会被合并（选好下一格才扔出手中的物品）
+                    delay(maxOf(step.delayMs, MIN_STEP_GAP_MS).toLong())
                     if (sequenceHoldRepeat && !isPressed) return
                 }
             }
@@ -156,6 +164,8 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
     }
 
     private companion object {
+        const val MIN_STEP_GAP_MS = 60
+
         val MOUSE_BUTTON_KEYS = setOf(
             "GLFW_MOUSE_BUTTON_LEFT",
             "GLFW_MOUSE_BUTTON_MIDDLE",
@@ -333,15 +343,36 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
     }
 
     /**
-     * 交换两个点击事件在列表中的位置（其余事件相对顺序不变）
+     * 按下标交换两个点击事件的位置（其余事件相对顺序不变，重复事件也能正确交换）
      */
-    fun swapEvent(first: ClickEvent, second: ClickEvent) {
-        val firstIndex = clickEvents.indexOf(first)
-        val secondIndex = clickEvents.indexOf(second)
-        if (firstIndex < 0 || secondIndex < 0 || firstIndex == secondIndex) return
+    fun swapEventAt(firstIndex: Int, secondIndex: Int) {
+        if (firstIndex !in clickEvents.indices || secondIndex !in clickEvents.indices) return
+        if (firstIndex == secondIndex) return
         clickEvents = clickEvents.toMutableList().apply {
-            this[firstIndex] = second
-            this[secondIndex] = first
+            val temp = this[firstIndex]
+            this[firstIndex] = this[secondIndex]
+            this[secondIndex] = temp
+        }
+    }
+
+    /** 在链表尾追加一个事件（允许与已有事件完全相同，用于链中重复步） */
+    fun appendEvent(event: ClickEvent) {
+        clickEvents = clickEvents + event
+    }
+
+    /** 删除第 [occurrence] 次出现的匹配事件（只删这一行，其它相同事件保留） */
+    fun removeEventOccurrence(event: ClickEvent, occurrence: Int) {
+        var seen = -1
+        val index = clickEvents.indexOfFirst { candidate ->
+            if (candidate.type == event.type && candidate.key == event.key) {
+                seen++
+                seen == occurrence
+            } else {
+                false
+            }
+        }
+        if (index >= 0) {
+            clickEvents = clickEvents.toMutableList().apply { removeAt(index) }
         }
     }
 

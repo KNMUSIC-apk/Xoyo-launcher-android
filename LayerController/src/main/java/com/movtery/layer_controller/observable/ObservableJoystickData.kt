@@ -216,15 +216,36 @@ class ObservableJoystickData(data: JoystickData) : ObservableWidget() {
     }
 
     /**
-     * 为锁定状态交换两个触发事件的位置
+     * 为锁定状态按下标交换两个触发事件的位置
      */
-    fun swapLockEvent(first: ClickEvent, second: ClickEvent) {
-        val firstIndex = lockEvents.indexOf(first)
-        val secondIndex = lockEvents.indexOf(second)
-        if (firstIndex < 0 || secondIndex < 0 || firstIndex == secondIndex) return
+    fun swapLockEventAt(firstIndex: Int, secondIndex: Int) {
+        if (firstIndex !in lockEvents.indices || secondIndex !in lockEvents.indices) return
+        if (firstIndex == secondIndex) return
         lockEvents = lockEvents.toMutableList().apply {
-            this[firstIndex] = second
-            this[secondIndex] = first
+            val temp = this[firstIndex]
+            this[firstIndex] = this[secondIndex]
+            this[secondIndex] = temp
+        }
+    }
+
+    /** 为锁定状态在尾部追加一个事件（允许重复） */
+    fun appendLockEvent(event: ClickEvent) {
+        lockEvents += event
+    }
+
+    /** 为锁定状态删除第 [occurrence] 次出现的匹配事件 */
+    fun removeLockEventOccurrence(event: ClickEvent, occurrence: Int) {
+        var seen = -1
+        val index = lockEvents.indexOfFirst { candidate ->
+            if (candidate.type == event.type && candidate.key == event.key) {
+                seen++
+                seen == occurrence
+            } else {
+                false
+            }
+        }
+        if (index >= 0) {
+            lockEvents = lockEvents.toMutableList().apply { removeAt(index) }
         }
     }
 
@@ -274,22 +295,57 @@ class ObservableJoystickData(data: JoystickData) : ObservableWidget() {
     }
 
     /**
-     * 为指定方向交换两个触发事件的位置
+     * 为指定方向按下标交换两个触发事件的位置
      */
-    fun swapDirectionEvent(
+    fun swapDirectionEventAt(
         direction: JoystickDirection?,
-        first: ClickEvent,
-        second: ClickEvent
+        firstIndex: Int,
+        secondIndex: Int
     ) {
         if (direction != null) {
             val current = directionEvents[direction] ?: emptyList()
-            val firstIndex = current.indexOf(first)
-            val secondIndex = current.indexOf(second)
-            if (firstIndex >= 0 && secondIndex >= 0 && firstIndex != secondIndex) {
+            if (firstIndex in current.indices && secondIndex in current.indices &&
+                firstIndex != secondIndex
+            ) {
                 directionEvents += (direction to current.toMutableList().apply {
-                    this[firstIndex] = second
-                    this[secondIndex] = first
+                    val temp = this[firstIndex]
+                    this[firstIndex] = this[secondIndex]
+                    this[secondIndex] = temp
                 })
+            }
+        }
+    }
+
+    /** 为指定方向在尾部追加一个事件（允许重复） */
+    fun appendDirectionEvent(
+        direction: JoystickDirection?,
+        event: ClickEvent
+    ) {
+        if (direction != null) {
+            val current = directionEvents[direction] ?: emptyList()
+            directionEvents += (direction to current + event)
+        }
+    }
+
+    /** 为指定方向删除第 [occurrence] 次出现的匹配事件 */
+    fun removeDirectionEventOccurrence(
+        direction: JoystickDirection?,
+        event: ClickEvent,
+        occurrence: Int
+    ) {
+        if (direction != null) {
+            val current = directionEvents[direction] ?: emptyList()
+            var seen = -1
+            val index = current.indexOfFirst { candidate ->
+                if (candidate.type == event.type && candidate.key == event.key) {
+                    seen++
+                    seen == occurrence
+                } else {
+                    false
+                }
+            }
+            if (index >= 0) {
+                directionEvents += (direction to current.toMutableList().apply { removeAt(index) })
             }
         }
     }
