@@ -108,7 +108,7 @@ fun AiChatScreen() {
                 savedChats = history.load()
             }
             catch (_: CancellationException) { messages.removeAt(messages.lastIndex); draft = request; error = "Đã dừng yêu cầu." }
-            catch (_: Exception) { messages.removeAt(messages.lastIndex); draft = request; error = "Không nhận được phản hồi. Kiểm tra khóa, mạng và hạn mức OpenRouter." }
+            catch (e: Exception) { messages.removeAt(messages.lastIndex); draft = request; val detail = e.message?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() }; error = "Không nhận được phản hồi${if (detail != null) " ($detail)" else ""}. Kiểm tra khóa, mạng và hạn mức OpenRouter." }
             finally { busy = false }
         }
     }
