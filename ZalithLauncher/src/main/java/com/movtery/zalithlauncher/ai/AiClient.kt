@@ -77,6 +77,7 @@ object AiClient {
         }
         val builder = Request.Builder().url(endpoint).post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
         if (provider == AiProvider.GEMINI) builder.header("x-goog-api-key", key) else builder.header("Authorization", "Bearer $key")
+        builder.header("User-Agent", "XOYO-Launcher/1.0 (Android)")
         val call = client.newCall(builder.build())
         return suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { call.cancel() }
@@ -84,7 +85,7 @@ object AiClient {
                 override fun onFailure(call: Call, e: IOException) {
                     if (continuation.isActive) continuation.resumeWithException(
                         if (e is java.net.SocketTimeoutException) IOException("Quá thời gian chờ phản hồi từ dịch vụ AI.")
-                        else IOException("Không thể kết nối dịch vụ AI.")
+                        else IOException("Không thể kết nối dịch vụ AI (${e.message ?: e.javaClass.simpleName}).")
                     )
                 }
                 override fun onResponse(call: Call, response: Response) {
@@ -92,13 +93,17 @@ object AiClient {
                         try {
                             if (!it.isSuccessful) {
                                 // Đọc thông điệp lỗi từ server (vd 402 hết credit) thay vì chỉ ném mã HTTP.
+                                val bodyText = runCatching { it.body.string() }.getOrNull().orEmpty()
                                 val serverMessage = runCatching {
-                                    JsonParser.parseString(it.body.string()).asJsonObject
+                                    JsonParser.parseString(bodyText).asJsonObject
                                         .getAsJsonObject("error")?.get("message")?.asString
                                 }.getOrNull()
                                 throw IOException(
-                                    if (serverMessage.isNullOrBlank()) "Dịch vụ AI trả mã HTTP ${it.code}."
-                                    else "Dịch vụ AI trả mã HTTP ${it.code}: $serverMessage"
+                                    when {
+                                        !serverMessage.isNullOrBlank() -> "Dịch vụ AI trả mã HTTP ${it.code}: $serverMessage"
+                                        bodyText.isNotBlank() -> "Dịch vụ AI trả mã HTTP ${it.code}: ${bodyText.take(180)}"
+                                        else -> "Dịch vụ AI trả mã HTTP ${it.code}."
+                                    }
                                 )
                             }
                             val source = it.body.source()

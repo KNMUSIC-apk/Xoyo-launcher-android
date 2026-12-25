@@ -86,7 +86,7 @@ fun CrashAiPanel(logFile: File, content: @Composable (onAnalyze: () -> Unit, bus
                     scope.launch {
                         try {
                             val message = INSTRUCTION + (if (wasPartial) "Lưu ý: đây chỉ là phần cuối của log, có thể thiếu nguyên nhân.\n\n" else "") + snapshot
-                            val answer = AiClient.reply(AiProvider.OPENROUTER, "openrouter/auto", key, listOf(AiMessage(true, message)), maxTokens = 220)
+                            val answer = AiClient.reply(AiProvider.OPENROUTER, "openrouter/auto", key, listOf(AiMessage(true, message)), maxTokens = 1200)
                             report = "Phân tích AI (có thể sai; hãy kiểm tra bằng chứng):\n\n$answer"
                         } catch (e: CancellationException) { throw e }
                         catch (e: Exception) {

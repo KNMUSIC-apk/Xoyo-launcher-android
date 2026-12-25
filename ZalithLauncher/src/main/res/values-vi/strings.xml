@@ -837,6 +837,9 @@
     <string name="control_editor_edit_event_key_value">Mã phím: %s</string>
     <string name="control_editor_edit_event_sequence_hint">Nhấn giữ rồi kéo một mục để đổi thứ tự thực thi</string>
     <string name="control_editor_edit_event_sequence_empty">Chưa có phím hoặc nút chuột nào. Thêm ở phía trên.</string>
+    <string name="control_editor_edit_event_sequence_hold_repeat">Giữ để lặp lại chuỗi (tắt = nhấn một lần chạy hết một lượt)</string>
+    <string name="control_editor_edit_event_step_repeat">Số lần lặp</string>
+    <string name="control_editor_edit_event_step_delay">Độ trễ sau mỗi lần nhấn (ms)</string>
     <string name="control_editor_edit_event_swipple">Kéo thả</string>
     <string name="control_editor_edit_event_penetrable">Kéo chuột theo</string>
     <string name="control_editor_edit_event_toggleable">Bật/tắt được</string>

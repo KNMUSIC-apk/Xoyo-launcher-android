@@ -483,7 +483,9 @@ private fun KeyboardNavDialog(
                 //顶贴标签栏
                 SecondaryTabRow(
                     selectedTabIndex = selectedTabIndex,
-                    containerColor = cardTitleColor()
+                    containerColor = cardTitleColor(),
+                    indicator = {},
+                    divider = {}
                 ) {
                     tabs.forEachIndexed { index, item ->
                         Tab(
@@ -558,6 +560,48 @@ private fun EditingKeyboardArea(
                 refreshed = refreshed,
                 isSelected = isSelected
             )
+        }
+
+        if (isTapMode) {
+            // 鼠标左/中/右键：点选后由调用方决定绑定的事件类型
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                KeyButton(
+                    modifier = Modifier.weight(1f),
+                    name = stringResource(R.string.control_editor_edit_event_launcher_mouse_left),
+                    identifier = ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT,
+                    isTapMode = true,
+                    onTap = onTap,
+                    onSwitch = onSwitch,
+                    refreshed = refreshed,
+                    isSelected = isSelected,
+                    aspectRatio = 2f
+                )
+                KeyButton(
+                    modifier = Modifier.weight(1f),
+                    name = stringResource(R.string.control_editor_edit_event_launcher_mouse_middle),
+                    identifier = ControlEventKeycode.GLFW_MOUSE_BUTTON_MIDDLE,
+                    isTapMode = true,
+                    onTap = onTap,
+                    onSwitch = onSwitch,
+                    refreshed = refreshed,
+                    isSelected = isSelected,
+                    aspectRatio = 2f
+                )
+                KeyButton(
+                    modifier = Modifier.weight(1f),
+                    name = stringResource(R.string.control_editor_edit_event_launcher_mouse_right),
+                    identifier = ControlEventKeycode.GLFW_MOUSE_BUTTON_RIGHT,
+                    isTapMode = true,
+                    onTap = onTap,
+                    onSwitch = onSwitch,
+                    refreshed = refreshed,
+                    isSelected = isSelected,
+                    aspectRatio = 2f
+                )
+            }
         }
     }
 }

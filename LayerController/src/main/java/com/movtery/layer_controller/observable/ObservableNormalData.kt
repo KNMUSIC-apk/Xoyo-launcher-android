@@ -29,6 +29,12 @@ import com.movtery.layer_controller.data.cloneNew
 import com.movtery.layer_controller.data.filterValidEvent
 import com.movtery.layer_controller.event.ClickEvent
 import com.movtery.layer_controller.event.EventHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 可观察的NormalData包装类
@@ -48,6 +54,7 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
     var isSwipple by mutableStateOf(data.isSwipple)
     var isPenetrable by mutableStateOf(data.isPenetrable)
     var isToggleable by mutableStateOf(data.isToggleable)
+    var sequenceHoldRepeat by mutableStateOf(data.sequenceHoldRepeat)
 
     override val behavior: InteractionBehavior
         get() = InteractionBehavior.from(
@@ -60,6 +67,101 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
      */
     var isPressed by mutableStateOf(false)
         private set
+
+    /** 事件链（宏）的协程作用域，仅在需要重复/延迟/按住循环时使用 */
+    private val macroScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    private var macroJob: Job? = null
+
+    private fun ClickEvent.isTapStep(): Boolean =
+        type == ClickEvent.Type.Key ||
+            (type == ClickEvent.Type.LauncherEvent && key in MOUSE_BUTTON_KEYS)
+
+    /** 是否启用宏执行：任一步骤设了重复/延迟，或开启了按住循环 */
+    private fun isMacroEnabled(): Boolean =
+        sequenceHoldRepeat || clickEvents.any { it.repeatCount > 1 || it.delayMs > 0 }
+
+    private fun startMacro(
+        eventHandler: EventHandler,
+        allLayers: List<ObservableControlLayer>
+    ) {
+        if (macroJob?.isActive == true) return
+        macroJob = macroScope.launch {
+            runMacroSequence(eventHandler, allLayers)
+        }
+    }
+
+    /**
+     * 执行有序链：每个步骤按自己的重复次数"点击"（按下→抬起）；
+     * 同一步骤第 2 次起点击前，先把该步骤之前的所有步骤再执行一遍，
+     * 因此 "1 → 右键 → 2 → 左键×2" 等价于 "放置 → 打击" 整套动作重复 2 次。
+     * 每步 delayMs 为该步每次点击后等待的毫秒数。
+     * 开启 [sequenceHoldRepeat] 时整条链循环执行，放开按钮立刻停在当前一步。
+     */
+    private suspend fun runMacroSequence(
+        eventHandler: EventHandler,
+        allLayers: List<ObservableControlLayer>
+    ) {
+        val steps = clickEvents
+        if (steps.isEmpty()) return
+
+        suspend fun exec(upto: Int) {
+            for (index in 0..upto) {
+                val step = steps[index]
+                val repeats = step.repeatCount.coerceIn(1, 99)
+                for (round in 0 until repeats) {
+                    if (round > 0) exec(index - 1)
+                    tapMacroStep(step, eventHandler, allLayers)
+                    if (step.delayMs > 0) delay(step.delayMs.toLong())
+                    if (sequenceHoldRepeat && !isPressed) return
+                }
+            }
+        }
+
+        if (sequenceHoldRepeat) {
+            while (isPressed) {
+                exec(steps.lastIndex)
+            }
+        } else {
+            exec(steps.lastIndex)
+        }
+    }
+
+    private suspend fun tapMacroStep(
+        step: ClickEvent,
+        eventHandler: EventHandler,
+        allLayers: List<ObservableControlLayer>
+    ) {
+        if (step.isTapStep()) {
+            var downSent = false
+            try {
+                eventHandler.onKeyPressed(listOf(step), true)
+                downSent = true
+                delay(25)
+            } finally {
+                // 被取消（放开按钮/关闭切换）时也要补发抬起，避免按键卡住
+                if (downSent) eventHandler.onKeyPressed(listOf(step), false)
+            }
+        } else {
+            eventHandler.onKeyPressed(listOf(step), true) { event ->
+                eventHandler.onSwitchLayer(
+                    clickEvent = event,
+                    allLayers = allLayers,
+                    switch = { layer -> layer.hide = !layer.hide },
+                    show = { layer -> layer.hide = false },
+                    hide = { layer -> layer.hide = true }
+                )
+                true
+            }
+        }
+    }
+
+    private companion object {
+        val MOUSE_BUTTON_KEYS = setOf(
+            "GLFW_MOUSE_BUTTON_LEFT",
+            "GLFW_MOUSE_BUTTON_MIDDLE",
+            "GLFW_MOUSE_BUTTON_RIGHT"
+        )
+    }
 
     /**
      * 开始触摸事件处理
@@ -74,6 +176,15 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
                 if (isPressed) return
                 isPressed = true
             }
+        }
+        if (isMacroEnabled()) {
+            if (isPressed) {
+                startMacro(eventHandler, allLayers)
+            } else {
+                macroJob?.cancel()
+                macroJob = null
+            }
+            return
         }
         eventHandler.onKeyPressed(clickEvents, isPressed) { event ->
             eventHandler.onSwitchLayer(
@@ -115,6 +226,12 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
     }
 
     override fun onCompositionDispose(eventHandler: EventHandler?) {
+        if (isMacroEnabled()) {
+            isPressed = false
+            macroJob?.cancel()
+            macroJob = null
+            return
+        }
         if (isPressed) {
             //fix: 若本身未按下，不应该输出抬起事件
             isPressed = false
@@ -174,6 +291,16 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
         eventHandler: EventHandler,
         allLayers: List<ObservableControlLayer>
     ) {
+        if (isMacroEnabled()) {
+            if (behavior is InteractionBehavior.Toggle) return
+            isPressed = false
+            if (sequenceHoldRepeat) {
+                // 按住循环：放开即在当前步停下（job 取消后点击的抬起仍由 finally 补发）
+                macroJob?.cancel()
+                macroJob = null
+            }
+            return
+        }
         if (behavior is InteractionBehavior.Toggle || !isPressed) return
         isPressed = false
         eventHandler.onKeyPressed(clickEvents, isPressed)
@@ -218,6 +345,13 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
         }
     }
 
+    fun replaceEvent(oldEvent: ClickEvent, newEvent: ClickEvent) {
+        val index = clickEvents.indexOfFirst { it.type == oldEvent.type && it.key == oldEvent.key }
+        if (index >= 0) {
+            clickEvents = clickEvents.toMutableList().apply { this[index] = newEvent }
+        }
+    }
+
     fun packNormal(): NormalData {
         return NormalData(
             text = text.pack(),
@@ -233,7 +367,8 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
             _clickEvents = clickEvents.filterValidEvent(),
             isSwipple = isSwipple,
             isPenetrable = isPenetrable,
-            isToggleable = isToggleable
+            isToggleable = isToggleable,
+            sequenceHoldRepeat = sequenceHoldRepeat
         )
     }
 }

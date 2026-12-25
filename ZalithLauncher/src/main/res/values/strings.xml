@@ -2527,6 +2527,9 @@
     <string name="control_editor_edit_event_key_value">Trigger Key Value: %s</string>
     <string name="control_editor_edit_event_sequence_hint">Press and drag an item to change the execution order</string>
     <string name="control_editor_edit_event_sequence_empty">No keys or mouse buttons yet. Add one above.</string>
+    <string name="control_editor_edit_event_sequence_hold_repeat">Hold to repeat sequence (off = tap runs it once)</string>
+    <string name="control_editor_edit_event_step_repeat">Repeat count</string>
+    <string name="control_editor_edit_event_step_delay">Delay after press (ms)</string>
     <!-- Switch in the basic events tab, the control triggers on swipe -->
     <string name="control_editor_edit_event_swipple">Swipe Trigger</string>
     <!-- Switch in the basic events tab, touches on this control also move the game cursor -->

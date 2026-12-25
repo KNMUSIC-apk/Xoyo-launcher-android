@@ -351,7 +351,6 @@ fun SplashLoadingScreen(
             }
         }
         val sweepMatrix = remember { android.graphics.Matrix() }
-        val glyphPaths = remember { introGlyphs.mapValues { (_, glyph) -> buildGlyphPath(glyph) } }
         val logoBitmap = remember {
             BitmapFactory.decodeResource(context.resources, R.drawable.img_launcher).asImageBitmap()
         }
@@ -715,24 +714,44 @@ fun SplashLoadingScreen(
                     }
                 }
 
-                // Wordmark vẽ bằng nét vector của font đã chọn (xem IntroWordmarkGlyphs).
-                drawIntroWordmark(
-                    glyphPaths = glyphPaths,
-                    centerX = cx,
-                    wordmarkTopPx = wordmarkTopDp * pxPerDp,
-                    brandHeightPx = (if (compact) 26f else 34f) * pxPerDp,
-                    subHeightPx = (if (compact) 12f else 15f) * pxPerDp,
-                    t = t,
-                    pxPerDp = pxPerDp,
-                    exitT = exitT,
-                    // Đúng công thức + mốc của vệt sáng trên logo phía trên nên
-                    // chữ quét sáng cùng nhịp với logo (kể cả khi đang chờ tải).
-                    shineCycle = if (!reducedMotion && exitT < 0f && t >= IntroClock.LogoEnd) {
-                        ((t - IntroClock.LogoEnd) % 3200f) / 3200f
-                    } else {
-                        -1f
+            }
+
+            // Wordmark dưới logo: dùng Text hệ thống để luôn hiển thị rõ ràng
+            // trong lúc chờ (bản vector dễ bị chuỗi thoát làm mờ khi khởi tạo nhanh).
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = wordmarkTopDp)
+                    .graphicsLayer {
+                        val tt = animTimeMsState.longValue.toFloat()
+                        alpha = exitFadeState.floatValue *
+                            outCubic(seg(tt, IntroClock.BrandStart, IntroClock.BrandEnd))
                     },
-                    bandScratch = shineBandPath
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "XOYO",
+                    style = TextStyle(
+                        color = GlowColor,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Black,
+                        fontSize = if (compact) 28.sp else 36.sp,
+                        letterSpacing = 0.35.em,
+                        textAlign = TextAlign.Center
+                    )
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "LAUNCHER",
+                    style = TextStyle(
+                        color = RingColor,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 13.sp else 16.sp,
+                        letterSpacing = 0.55.em,
+                        textAlign = TextAlign.Center
+                    )
                 )
             }
 

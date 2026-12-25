@@ -30,9 +30,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +52,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -93,6 +97,7 @@ fun KeyEventEdit(
     contentColor: Color = onItemColor(),
 ) {
     var showKeyboard by remember { mutableStateOf(false) }
+    var editingEvent by remember { mutableStateOf<ClickEvent?>(null) }
     val scrollState = rememberLazyListState()
 
     // 执行链：保持 clickEvents 中的相对顺序
@@ -129,53 +134,6 @@ fun KeyEventEdit(
                     contentColor = contentColor,
                     showArrow = false
                 )
-
-                // 添加鼠标左右键
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    InfoLayoutItem(
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            provider.onAddEvent(
-                                ClickEvent(
-                                    type = ClickEvent.Type.LauncherEvent,
-                                    key = ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT
-                                )
-                            )
-                        },
-                        color = containerColor,
-                        contentColor = contentColor
-                    ) {
-                        Text(
-                            text = stringResource(R.string.control_editor_edit_event_launcher_mouse_left),
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    InfoLayoutItem(
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            provider.onAddEvent(
-                                ClickEvent(
-                                    type = ClickEvent.Type.LauncherEvent,
-                                    key = ControlEventKeycode.GLFW_MOUSE_BUTTON_RIGHT
-                                )
-                            )
-                        },
-                        color = containerColor,
-                        contentColor = contentColor
-                    ) {
-                        Text(
-                            text = stringResource(R.string.control_editor_edit_event_launcher_mouse_right),
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
 
                 Text(
                     text = stringResource(R.string.control_editor_edit_event_sequence_hint),
@@ -255,6 +213,9 @@ fun KeyEventEdit(
                 index = index,
                 event = event,
                 selected = isDragged,
+                onClick = {
+                    editingEvent = event
+                },
                 onDelete = {
                     provider.onRemoveEvent(event)
                 },
@@ -271,26 +232,83 @@ fun KeyEventEdit(
             },
             isTapMode = true,
             onTap = { selectedKey ->
-                val event = ClickEvent(type = ClickEvent.Type.Key, key = selectedKey)
+                val event = if (selectedKey in MOUSE_BUTTON_KEYS) {
+                    ClickEvent(type = ClickEvent.Type.LauncherEvent, key = selectedKey)
+                } else {
+                    ClickEvent(type = ClickEvent.Type.Key, key = selectedKey)
+                }
                 provider.onAddEvent(event)
                 showKeyboard = false
             }
+
+    editingEvent?.let { target ->
+        var repeatText by remember(target) { mutableStateOf(target.repeatCount.toString()) }
+        var delayText by remember(target) { mutableStateOf(target.delayMs.toString()) }
+        AlertDialog(
+            onDismissRequest = { editingEvent = null },
+            title = {
+                Text(text = sequenceEventLabel(target))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = repeatText,
+                        onValueChange = { value ->
+                            repeatText = value.filter { it.isDigit() }.take(3)
+                        },
+                        label = {
+                            Text(text = stringResource(R.string.control_editor_edit_event_step_repeat))
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = delayText,
+                        onValueChange = { value ->
+                            delayText = value.filter { it.isDigit() }.take(6)
+                        },
+                        label = {
+                            Text(text = stringResource(R.string.control_editor_edit_event_step_delay))
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val repeat = repeatText.toIntOrNull()?.coerceIn(1, 99) ?: 1
+                        val delay = delayText.toIntOrNull()?.coerceIn(0, 60000) ?: 0
+                        provider.onReplaceEvent(
+                            target,
+                            target.copy(repeatCount = repeat, delayMs = delay)
+                        )
+                        editingEvent = null
+                    }
+                ) {
+                    Text(text = stringResource(R.string.generic_save))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { editingEvent = null }
+                ) {
+                    Text(text = stringResource(R.string.generic_cancel))
+                }
+            }
+        )
+    }
         )
     }
 }
 
 @Composable
-private fun EditSequenceItem(
-    modifier: Modifier = Modifier,
-    index: Int,
-    event: ClickEvent,
-    selected: Boolean = false,
-    onDelete: () -> Unit,
-    color: Color = itemColor(false),
-    contentColor: Color = onItemColor(),
-) {
+private fun sequenceEventLabel(event: ClickEvent): String {
     val keyName = remember(event.key) { ControlEventKeyName.getNameByKey(event.key) }
-    val label = when {
+    return when {
         event.type == ClickEvent.Type.Key ->
             stringResource(R.string.control_editor_edit_event_key_value, keyName ?: event.key)
         event.key == ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT ->
@@ -301,10 +319,24 @@ private fun EditSequenceItem(
             stringResource(R.string.control_editor_edit_event_launcher_mouse_right)
         else -> event.key
     }
+}
+
+@Composable
+private fun EditSequenceItem(
+    modifier: Modifier = Modifier,
+    index: Int,
+    event: ClickEvent,
+    selected: Boolean = false,
+    onClick: () -> Unit = {},
+    onDelete: () -> Unit,
+    color: Color = itemColor(false),
+    contentColor: Color = onItemColor(),
+) {
+    val label = sequenceEventLabel(event)
 
     InfoLayoutItem(
         modifier = modifier,
-        onClick = {},
+        onClick = onClick,
         selected = selected,
         color = color,
         contentColor = contentColor
@@ -327,6 +359,20 @@ private fun EditSequenceItem(
             MarqueeText(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        if (event.repeatCount > 1) {
+            Text(
+                text = "×${event.repeatCount}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (event.delayMs > 0) {
+            Text(
+                text = "${event.delayMs}ms",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
             )
         }
         IconButton(

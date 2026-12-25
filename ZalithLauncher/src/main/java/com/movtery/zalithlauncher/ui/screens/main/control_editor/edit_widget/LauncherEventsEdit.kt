@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.movtery.inputmap.keycodes.ControlEventKeycode
 import com.movtery.layer_controller.event.ClickEvent
 import com.movtery.layer_controller.observable.ObservableClickEventsProvider
+import com.movtery.layer_controller.observable.ObservableNormalData
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_DOWN
@@ -102,7 +103,8 @@ private fun computeLauncherEventState(events: List<ClickEvent>): LauncherEventSt
 fun LauncherEventsEdit(
     provider: ObservableClickEventsProvider,
     onSendText: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    normalData: ObservableNormalData? = null
 ) {
     var eventData by remember { mutableStateOf(LauncherEventState()) }
 
@@ -135,6 +137,18 @@ fun LauncherEventsEdit(
             value = eventData.switchMenu,
             onValueChange = { toggleEvent(it, ClickEvent(ClickEvent.Type.LauncherEvent, LAUNCHER_EVENT_SWITCH_MENU)) }
         )
+
+        if (normalData != null) {
+            // 开启后按住按钮循环执行事件链；关闭时单击即完整执行一遍
+            InfoLayoutSwitchItem(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(R.string.control_editor_edit_event_sequence_hold_repeat),
+                value = normalData.sequenceHoldRepeat,
+                onValueChange = { value ->
+                    normalData.sequenceHoldRepeat = value
+                }
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
