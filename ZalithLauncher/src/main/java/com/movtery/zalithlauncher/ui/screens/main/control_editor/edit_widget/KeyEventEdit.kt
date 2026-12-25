@@ -240,6 +240,8 @@ fun KeyEventEdit(
                 provider.onAddEvent(event)
                 showKeyboard = false
             }
+        )
+    }
 
     editingEvent?.let { target ->
         var repeatText by remember(target) { mutableStateOf(target.repeatCount.toString()) }
@@ -299,8 +301,6 @@ fun KeyEventEdit(
                     Text(text = stringResource(R.string.generic_cancel))
                 }
             }
-        )
-    }
         )
     }
 }
