@@ -2525,6 +2525,8 @@
     <string name="control_editor_edit_event_key_new">Add New Trigger Key Value</string>
     <!-- List entry of a keyboard trigger in the event editor; %s is the trigger name -->
     <string name="control_editor_edit_event_key_value">Trigger Key Value: %s</string>
+    <string name="control_editor_edit_event_sequence_hint">Press and drag an item to change the execution order</string>
+    <string name="control_editor_edit_event_sequence_empty">No keys or mouse buttons yet. Add one above.</string>
     <!-- Switch in the basic events tab, the control triggers on swipe -->
     <string name="control_editor_edit_event_swipple">Swipe Trigger</string>
     <!-- Switch in the basic events tab, touches on this control also move the game cursor -->

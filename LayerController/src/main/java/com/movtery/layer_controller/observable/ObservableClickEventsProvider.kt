@@ -30,6 +30,7 @@ abstract class ObservableClickEventsProvider {
     abstract fun onRemoveAllEvents(type: ClickEvent.Type)
     abstract fun onAddEvent(event: ClickEvent)
     abstract fun onRemoveEvent(event: ClickEvent)
+    abstract fun onSwapEvents(first: ClickEvent, second: ClickEvent)
 }
 
 /**
@@ -50,6 +51,9 @@ fun clickEventsProvider(data: ObservableNormalData): ObservableClickEventsProvid
         }
         override fun onRemoveEvent(event: ClickEvent) {
             data.removeEvent(event)
+        }
+        override fun onSwapEvents(first: ClickEvent, second: ClickEvent) {
+            data.swapEvent(first, second)
         }
     }
 }
@@ -74,6 +78,9 @@ fun joystickLockEventsProvider(data: ObservableJoystickData): ObservableClickEve
         }
         override fun onRemoveEvent(event: ClickEvent) {
             data.removeLockEvent { it == event }
+        }
+        override fun onSwapEvents(first: ClickEvent, second: ClickEvent) {
+            data.swapLockEvent(first, second)
         }
     }
 }
@@ -101,6 +108,9 @@ fun joystickDirectionEventsProvider(
         }
         override fun onRemoveEvent(event: ClickEvent) {
             data.removeDirectionEvent(direction) { it == event }
+        }
+        override fun onSwapEvents(first: ClickEvent, second: ClickEvent) {
+            data.swapDirectionEvent(direction, first, second)
         }
     }
 }

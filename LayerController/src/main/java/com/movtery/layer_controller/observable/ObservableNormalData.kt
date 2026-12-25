@@ -205,6 +205,19 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
         clickEvents = clickEvents.filterNot { (it.type to it.key) in keysToRemove }
     }
 
+    /**
+     * 交换两个点击事件在列表中的位置（其余事件相对顺序不变）
+     */
+    fun swapEvent(first: ClickEvent, second: ClickEvent) {
+        val firstIndex = clickEvents.indexOf(first)
+        val secondIndex = clickEvents.indexOf(second)
+        if (firstIndex < 0 || secondIndex < 0 || firstIndex == secondIndex) return
+        clickEvents = clickEvents.toMutableList().apply {
+            this[firstIndex] = second
+            this[secondIndex] = first
+        }
+    }
+
     fun packNormal(): NormalData {
         return NormalData(
             text = text.pack(),

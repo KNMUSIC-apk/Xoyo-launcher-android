@@ -206,6 +206,19 @@ class ObservableJoystickData(data: JoystickData) : ObservableWidget() {
     }
 
     /**
+     * 为锁定状态交换两个触发事件的位置
+     */
+    fun swapLockEvent(first: ClickEvent, second: ClickEvent) {
+        val firstIndex = lockEvents.indexOf(first)
+        val secondIndex = lockEvents.indexOf(second)
+        if (firstIndex < 0 || secondIndex < 0 || firstIndex == secondIndex) return
+        lockEvents = lockEvents.toMutableList().apply {
+            this[firstIndex] = second
+            this[secondIndex] = first
+        }
+    }
+
+    /**
      * 为指定方向添加触发事件
      */
     fun addDirectionEvent(
@@ -230,6 +243,27 @@ class ObservableJoystickData(data: JoystickData) : ObservableWidget() {
         if (direction != null) {
             val current = directionEvents[direction] ?: emptyList()
             directionEvents += (direction to current.filterNot(filterNot))
+        }
+    }
+
+    /**
+     * 为指定方向交换两个触发事件的位置
+     */
+    fun swapDirectionEvent(
+        direction: JoystickDirection?,
+        first: ClickEvent,
+        second: ClickEvent
+    ) {
+        if (direction != null) {
+            val current = directionEvents[direction] ?: emptyList()
+            val firstIndex = current.indexOf(first)
+            val secondIndex = current.indexOf(second)
+            if (firstIndex >= 0 && secondIndex >= 0 && firstIndex != secondIndex) {
+                directionEvents += (direction to current.toMutableList().apply {
+                    this[firstIndex] = second
+                    this[secondIndex] = first
+                })
+            }
         }
     }
 
