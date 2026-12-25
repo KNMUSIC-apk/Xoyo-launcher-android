@@ -126,6 +126,8 @@ fun SettingsTitleAndSummary(
         R.string.settings_renderer_sustained_performance_title to R.drawable.ic_rocket_launch_filled,
         R.string.settings_renderer_vsync_in_zink_title to R.drawable.ic_autorenew,
         R.string.settings_renderer_vulkan_driver_system_title to R.drawable.ic_android_filled,
+        R.string.settings_xoyo_adaptive_performance_title to R.drawable.ic_bolt_filled,
+        R.string.settings_xoyo_affinity_policy_title to R.drawable.ic_memory_filled,
     ).map { (text, icon) -> context.getString(text) to icon } }
     val icon = icons.firstOrNull { it.first == title }?.second ?: R.drawable.ic_settings_filled
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {

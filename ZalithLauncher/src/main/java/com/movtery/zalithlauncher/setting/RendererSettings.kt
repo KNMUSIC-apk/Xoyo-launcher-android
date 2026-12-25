@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.setting
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.enums.XlpeSwapPolicy
+import com.movtery.zalithlauncher.setting.enums.XacsAffinityPolicy
 
 object RendererSettings : SettingsRegistry() {
     /**
@@ -101,6 +102,22 @@ object RendererSettings : SettingsRegistry() {
      * interval 1 khi máy nóng. Không áp cho renderer Vulkan thuần.
      */
     val xlpeSwapPolicy = enumSetting("xlpeSwapPolicy", XlpeSwapPolicy.DEFAULT)
+
+    /**
+     * XOYO: Xoyo Adaptive Performance (XACS) - tự động tối ưu phân bổ CPU cho
+     * Minecraft qua ADPF, theo dõi thời gian khung hình và bảo vệ nhiệt.
+     * Không thay đổi JVM args, RAM hay cài đặt đồ họa.
+     */
+    val xoyoAdaptivePerformance = boolSetting("xoyoAdaptivePerformance", true)
+
+    /**
+     * XOYO: chính sách CPU affinity của XACS. AUTO (mặc định) giữ nguyên
+     * hành vi hiện tại — ADPF là chính, affinity thử có cổng bằng chứng chỉ trên
+     * backend legacy không có ADPF. BALANCED tắt hẳn affinity,
+     * PERFORMANCE cho phép thử cả trên backend hiện đại, THERMAL_AWARE chỉ
+     * thử khi máy mát. Mọi trial đều rollback nếu tệ hơn baseline.
+     */
+    val xacsAffinityPolicy = enumSetting("xacsAffinityPolicy", XacsAffinityPolicy.AUTO)
 
     /**
      * 启用着色器日志输出

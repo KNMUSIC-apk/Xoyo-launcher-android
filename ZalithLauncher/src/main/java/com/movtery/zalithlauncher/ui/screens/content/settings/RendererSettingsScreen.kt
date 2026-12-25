@@ -66,6 +66,7 @@ import com.movtery.zalithlauncher.path.URL_GITHUB_RENDERER_PLUGINS
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.enums.XlpeSwapPolicy
+import com.movtery.zalithlauncher.setting.enums.XacsAffinityPolicy
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
@@ -415,6 +416,24 @@ fun RendererSettingsScreen(
                         items = XlpeSwapPolicy.entries,
                         title = stringResource(R.string.settings_xlpe_swap_policy_title),
                         summary = stringResource(R.string.settings_xlpe_swap_policy_summary),
+                        getItemText = { stringResource(it.textRes) }
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = RendererSettings.xoyoAdaptivePerformance,
+                        title = stringResource(R.string.settings_xoyo_adaptive_performance_title),
+                        summary = stringResource(R.string.settings_xoyo_adaptive_performance_summary)
+                    )
+
+                    ListSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = RendererSettings.xacsAffinityPolicy,
+                        items = XacsAffinityPolicy.entries,
+                        title = stringResource(R.string.settings_xoyo_affinity_policy_title),
+                        summary = stringResource(R.string.settings_xoyo_affinity_policy_summary),
                         getItemText = { stringResource(it.textRes) }
                     )
 

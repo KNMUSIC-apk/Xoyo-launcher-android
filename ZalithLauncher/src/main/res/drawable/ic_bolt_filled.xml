@@ -1,0 +1,12 @@
+<!--
+  ~ XOYO Launcher: biểu tượng tia sét cho mục Xoyo Native Performance Engine.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M7,2 v11 h3 v9 l7,-12 h-4 l4,-8 z"
+      android:fillColor="#1f1f1f"/>
+</vector>
