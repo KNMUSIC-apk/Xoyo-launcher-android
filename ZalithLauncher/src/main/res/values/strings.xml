@@ -2530,6 +2530,7 @@
     <string name="control_editor_edit_event_sequence_hold_repeat">Hold to repeat sequence (off = tap runs it once)</string>
     <string name="control_editor_edit_event_step_repeat">Repeat count</string>
     <string name="control_editor_edit_event_step_delay">Delay after press (ms)</string>
+    <string name="control_editor_edit_event_step_repeat_note">Repeats from this step to the end of the chain</string>
     <!-- Switch in the basic events tab, the control triggers on swipe -->
     <string name="control_editor_edit_event_swipple">Swipe Trigger</string>
     <!-- Switch in the basic events tab, touches on this control also move the game cursor -->

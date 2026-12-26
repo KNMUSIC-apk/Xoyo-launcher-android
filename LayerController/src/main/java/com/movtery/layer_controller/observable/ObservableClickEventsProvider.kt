@@ -31,7 +31,7 @@ abstract class ObservableClickEventsProvider {
     abstract fun onAddEvent(event: ClickEvent)
     abstract fun onRemoveEvent(event: ClickEvent)
     abstract fun onSwapEventsAt(firstIndex: Int, secondIndex: Int)
-    abstract fun onReplaceEvent(oldEvent: ClickEvent, newEvent: ClickEvent)
+    abstract fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent)
     abstract fun onAppendEvent(event: ClickEvent)
     abstract fun onRemoveEventOccurrence(event: ClickEvent, occurrence: Int)
 }
@@ -58,8 +58,8 @@ fun clickEventsProvider(data: ObservableNormalData): ObservableClickEventsProvid
         override fun onSwapEventsAt(firstIndex: Int, secondIndex: Int) {
             data.swapEventAt(firstIndex, secondIndex)
         }
-        override fun onReplaceEvent(oldEvent: ClickEvent, newEvent: ClickEvent) {
-            data.replaceEvent(oldEvent, newEvent)
+        override fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+            data.replaceEventOccurrence(event, occurrence, newEvent)
         }
         override fun onAppendEvent(event: ClickEvent) {
             data.appendEvent(event)
@@ -94,8 +94,8 @@ fun joystickLockEventsProvider(data: ObservableJoystickData): ObservableClickEve
         override fun onSwapEventsAt(firstIndex: Int, secondIndex: Int) {
             data.swapLockEventAt(firstIndex, secondIndex)
         }
-        override fun onReplaceEvent(oldEvent: ClickEvent, newEvent: ClickEvent) {
-            data.replaceLockEvent(oldEvent, newEvent)
+        override fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+            data.replaceLockEventOccurrence(event, occurrence, newEvent)
         }
         override fun onAppendEvent(event: ClickEvent) {
             data.appendLockEvent(event)
@@ -133,8 +133,8 @@ fun joystickDirectionEventsProvider(
         override fun onSwapEventsAt(firstIndex: Int, secondIndex: Int) {
             data.swapDirectionEventAt(direction, firstIndex, secondIndex)
         }
-        override fun onReplaceEvent(oldEvent: ClickEvent, newEvent: ClickEvent) {
-            data.replaceDirectionEvent(direction, oldEvent, newEvent)
+        override fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+            data.replaceDirectionEventOccurrence(direction, event, occurrence, newEvent)
         }
         override fun onAppendEvent(event: ClickEvent) {
             data.appendDirectionEvent(direction, event)

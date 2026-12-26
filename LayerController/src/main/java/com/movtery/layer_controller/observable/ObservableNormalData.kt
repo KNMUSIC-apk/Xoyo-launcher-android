@@ -97,11 +97,13 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
     }
 
     /**
-     * 执行有序链：每个步骤按自己的重复次数"点击"（按下→抬起）；
-     * 同一步骤第 2 次起点击前，先把该步骤之前的所有步骤再执行一遍，
-     * 因此 "1 → 右键 → 2 → 左键×2" 等价于 "放置 → 打击" 整套动作重复 2 次。
-     * 每步 delayMs 为该步每次点击后等待的毫秒数。
-     * 开启 [sequenceHoldRepeat] 时整条链循环执行，放开按钮立刻停在当前一步。
+     * 执行有序链：从第一个设了重复次数（>1）的步骤起，该步骤到链尾的整段
+     * 重复执行其设定的次数；该步骤之前的步骤只执行一遍。
+     * （例：3 → 右键 → 4×30 → 右键 → 左键：3、右键各执行一次，
+     * 然后 4 → 右键 → 左键 整段重复 30 次；段内后续步骤的重复次数以段首为准。）
+     * 每步 delayMs 为该步每次点击后等待的毫秒数（至少留一个游戏帧间隔）。
+     * 开启 [sequenceHoldRepeat] 时整条链循环执行，放开按钮立刻停在当前一步，
+     * 再次按住从头重新执行。
      */
     private suspend fun runMacroSequence(
         eventHandler: EventHandler,
@@ -110,27 +112,38 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
         val steps = clickEvents
         if (steps.isEmpty()) return
 
-        suspend fun exec(upto: Int) {
-            for (index in 0..upto) {
-                val step = steps[index]
-                val repeats = step.repeatCount.coerceIn(1, 99)
-                for (round in 0 until repeats) {
-                    if (round > 0) exec(index - 1)
-                    tapMacroStep(step, eventHandler, allLayers)
-                    // 步与步之间至少留一个游戏帧的间隔，否则同一帧内的
-                    // 选格与点击会被合并（选好下一格才扔出手中的物品）
-                    delay(maxOf(step.delayMs, MIN_STEP_GAP_MS).toLong())
-                    if (sequenceHoldRepeat && !isPressed) return
+        suspend fun tapStep(step: ClickEvent) {
+            tapMacroStep(step, eventHandler, allLayers)
+            // 步与步之间至少留一个游戏帧的间隔，否则同一帧内的
+            // 选格与点击会被合并（选好下一格才扔出手中的物品）
+            delay(maxOf(step.delayMs, MIN_STEP_GAP_MS).toLong())
+        }
+
+        suspend fun runPass() {
+            val repeatStart = steps.indexOfFirst { it.repeatCount > 1 }
+            if (repeatStart < 0) {
+                for (step in steps) tapStep(step)
+                return
+            }
+            for (index in 0 until repeatStart) {
+                tapStep(steps[index])
+            }
+            val repeats = steps[repeatStart].repeatCount.coerceIn(1, 999)
+            var round = 0
+            while (round < repeats) {
+                for (index in repeatStart until steps.size) {
+                    tapStep(steps[index])
                 }
+                round++
             }
         }
 
         if (sequenceHoldRepeat) {
             while (isPressed) {
-                exec(steps.lastIndex)
+                runPass()
             }
         } else {
-            exec(steps.lastIndex)
+            runPass()
         }
     }
 
@@ -376,8 +389,17 @@ class ObservableNormalData(data: NormalData) : ObservableWidget() {
         }
     }
 
-    fun replaceEvent(oldEvent: ClickEvent, newEvent: ClickEvent) {
-        val index = clickEvents.indexOfFirst { it.type == oldEvent.type && it.key == oldEvent.key }
+    /** 替换第 [occurrence] 次出现的匹配事件（保持位置不变） */
+    fun replaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+        var seen = -1
+        val index = clickEvents.indexOfFirst { candidate ->
+            if (candidate.type == event.type && candidate.key == event.key) {
+                seen++
+                seen == occurrence
+            } else {
+                false
+            }
+        }
         if (index >= 0) {
             clickEvents = clickEvents.toMutableList().apply { this[index] = newEvent }
         }

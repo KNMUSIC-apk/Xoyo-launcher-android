@@ -99,6 +99,7 @@ fun KeyEventEdit(
 ) {
     var showKeyboard by remember { mutableStateOf(false) }
     var editingEvent by remember { mutableStateOf<ClickEvent?>(null) }
+    var editingOccurrence by remember { mutableIntStateOf(0) }
     val scrollState = rememberLazyListState()
 
     // 执行链：保持 clickEvents 中的相对顺序
@@ -237,6 +238,7 @@ fun KeyEventEdit(
                 selected = isDragged,
                 onClick = {
                     editingEvent = event
+                    editingOccurrence = occurrence
                 },
                 onDelete = {
                     provider.onRemoveEventOccurrence(event, occurrence)
@@ -267,8 +269,13 @@ fun KeyEventEdit(
     }
 
     editingEvent?.let { target ->
-        var repeatText by remember(target) { mutableStateOf(target.repeatCount.toString()) }
-        var delayText by remember(target) { mutableStateOf(target.delayMs.toString()) }
+        // 用出现序号区分相同事件的每一行，避免两行弹窗状态串扰
+        var repeatText by remember(target, editingOccurrence) {
+            mutableStateOf(target.repeatCount.toString())
+        }
+        var delayText by remember(target, editingOccurrence) {
+            mutableStateOf(target.delayMs.toString())
+        }
         AlertDialog(
             onDismissRequest = { editingEvent = null },
             title = {
@@ -300,15 +307,21 @@ fun KeyEventEdit(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Text(
+                        text = stringResource(R.string.control_editor_edit_event_step_repeat_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val repeat = repeatText.toIntOrNull()?.coerceIn(1, 99) ?: 1
+                        val repeat = repeatText.toIntOrNull()?.coerceIn(1, 999) ?: 1
                         val delay = delayText.toIntOrNull()?.coerceIn(0, 60000) ?: 0
-                        provider.onReplaceEvent(
+                        provider.onReplaceEventOccurrence(
                             target,
+                            editingOccurrence,
                             target.copy(repeatCount = repeat, delayMs = delay)
                         )
                         editingEvent = null

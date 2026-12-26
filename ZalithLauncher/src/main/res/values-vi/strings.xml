@@ -840,6 +840,7 @@
     <string name="control_editor_edit_event_sequence_hold_repeat">Giữ để lặp lại chuỗi (tắt = nhấn một lần chạy hết một lượt)</string>
     <string name="control_editor_edit_event_step_repeat">Số lần lặp</string>
     <string name="control_editor_edit_event_step_delay">Độ trễ sau mỗi lần nhấn (ms)</string>
+    <string name="control_editor_edit_event_step_repeat_note">Lặp lại từ bước này đến cuối chuỗi</string>
     <string name="control_editor_edit_event_swipple">Kéo thả</string>
     <string name="control_editor_edit_event_penetrable">Kéo chuột theo</string>
     <string name="control_editor_edit_event_toggleable">Bật/tắt được</string>
