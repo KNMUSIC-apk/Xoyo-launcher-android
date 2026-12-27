@@ -648,7 +648,13 @@ private fun VersionAccountSelector(version: Version, forceLightContent: Boolean 
         else Toast.makeText(context, R.string.version_account_save_failed, Toast.LENGTH_LONG).show()
     }
     if (selectedId == null) {
-        IconButton(onClick = { expanded = true }) {
+        // Cùng nền + kích thước với nút Cài đặt và Sparkles hai bên:
+        // trước đây là IconButton trong suốt nên nút giữa trông như không có nền.
+        FilledTonalButton(
+            onClick = { expanded = true },
+            modifier = Modifier.width(56.dp).height(48.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+        ) {
             Icon(painterResource(R.drawable.ic_circle_user_round),
                 contentDescription = stringResource(R.string.version_account_title),
                 tint = if (forceLightContent) Color.White else LocalContentColor.current,
@@ -656,9 +662,9 @@ private fun VersionAccountSelector(version: Version, forceLightContent: Boolean 
         }
     } else {
         Row(
-            modifier = Modifier.widthIn(max = 130.dp).clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
-                .clickable { expanded = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.widthIn(max = 130.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.extraLarge)
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable { expanded = true }.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
