@@ -743,7 +743,7 @@ private fun VersionsFrame(
  * XOYO: thẻ phiên bản hiện tại kiểu Millida ở sảnh — logo phiên bản bên trái
  * (bấm vào mở danh sách phiên bản để đổi phiên bản), nút Chơi lớn bên phải,
  * các nút phụ (cài đặt phiên bản, tài khoản theo phiên bản, nút Sparkles
- * đổi nền thẻ) nằm ngay dưới nút Chơi.
+ * đổi nền thẻ) nằm cùng hàng với nút Chơi, căn giữa theo chiều dọc với tên phiên bản.
  */
 @Composable
 private fun CurrentVersionCard(
@@ -858,14 +858,14 @@ private fun CurrentVersionCard(
             VersionCardTheme.DEFAULT -> Unit
         }
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Ô logo phiên bản: bấm vào để mở danh sách phiên bản chọn phiên bản khác.
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(52.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .background(if (themed) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     .clickable(onClick = onOpenVersionList),
@@ -893,14 +893,53 @@ private fun CurrentVersionCard(
                     )
                 }
             }
-            Column(
-                modifier = Modifier.widthIn(min = 140.dp, max = 176.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Hàng điều khiển: ba nút phụ cùng hàng với nút Khởi động,
+            // căn giữa theo chiều dọc với tên phiên bản bên trái.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                FilledTonalButton(
+                    onClick = onSettings,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = painterResource(R.drawable.ic_settings_filled),
+                        contentDescription = stringResource(R.string.versions_manage_settings),
+                    )
+                }
+                Box(
+                    modifier = Modifier.height(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VersionAccountSelector(version, forceLightContent = themed)
+                }
+                // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
+                FilledTonalButton(
+                    onClick = {
+                        val themes = VersionCardTheme.entries
+                        LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
+                        sparkleSpins++
+                    },
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        modifier = Modifier.size(18.dp).rotate(sparkleRotation),
+                        painter = painterResource(R.drawable.ic_sparkles),
+                        contentDescription = stringResource(R.string.version_card_background),
+                    )
+                }
                 val launchText = stringResource(R.string.main_launch_game)
                 Button(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .widthIn(min = 148.dp, max = 176.dp)
                         .height(52.dp)
                         .clip(MaterialTheme.shapes.extraLarge),
                     onClick = onLaunch,
@@ -913,44 +952,6 @@ private fun CurrentVersionCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(text = launchText, maxLines = 1)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilledTonalButton(
-                        onClick = onSettings,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(18.dp),
-                            painter = painterResource(R.drawable.ic_settings_filled),
-                            contentDescription = stringResource(R.string.versions_manage_settings),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        VersionAccountSelector(version, forceLightContent = themed)
-                    }
-                    // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
-                    FilledTonalButton(
-                        onClick = {
-                            val themes = VersionCardTheme.entries
-                            LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
-                            sparkleSpins++
-                        },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(18.dp).rotate(sparkleRotation),
-                            painter = painterResource(R.drawable.ic_sparkles),
-                            contentDescription = stringResource(R.string.version_card_background),
-                        )
-                    }
                 }
             }
         }
