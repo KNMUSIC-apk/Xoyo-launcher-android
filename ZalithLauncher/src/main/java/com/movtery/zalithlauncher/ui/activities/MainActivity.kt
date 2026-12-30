@@ -71,7 +71,7 @@ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperation
-import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialog
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchInfoDialog
 import com.movtery.zalithlauncher.ui.screens.content.navigateToLogView
 import com.movtery.zalithlauncher.ui.screens.content.navigateToWeb
 import com.movtery.zalithlauncher.ui.screens.main.MainScreen
@@ -368,11 +368,12 @@ class MainActivity : BaseAppCompatActivity() {
 
                     //启动游戏流程展示
                     val launchFlow by launchGameViewModel.launchFlow.collectAsStateWithLifecycle()
+                    val launchInfo by launchGameViewModel.launchInfo.collectAsStateWithLifecycle()
                     val flow = launchFlow
                     if (flow != null) {
                         val launchTasks by flow.tasksFlow.collectAsStateWithLifecycle()
-                        TitleTaskFlowDialog(
-                            title = stringResource(R.string.main_launch_game),
+                        LaunchInfoDialog(
+                            info = launchInfo,
                             tasks = launchTasks,
                             onCancel = {
                                 launchGameViewModel.cancel()

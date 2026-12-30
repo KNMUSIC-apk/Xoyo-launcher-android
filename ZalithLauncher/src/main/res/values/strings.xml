@@ -328,6 +328,15 @@
     <string name="unpack_screen_jna">Enables Minecraft to directly call low-level OS functions</string>
     <!-- Launch button on the home screen; also the title of the final launch step -->
     <string name="main_launch_game">Launch</string>
+    <string name="launch_info_title">Game is starting</string>
+    <string name="launch_info_game_info">GAME INFO</string>
+    <string name="launch_info_version">Version</string>
+    <string name="launch_info_loader">Loader</string>
+    <string name="launch_info_renderer">Renderer</string>
+    <string name="launch_info_plugin">PLUGIN</string>
+    <string name="launch_info_preparing">PREPARING ENVIRONMENT</string>
+    <string name="launch_info_waiting">Preparing…</string>
+    <string name="launch_info_step">Step %1$d/%2$d</string>
     <!-- Title of the launch step that scans the installed mods -->
     <string name="launch_check_environment">Checking game environment</string>
     <string name="launch_task_duration">Done in %.1fs</string>

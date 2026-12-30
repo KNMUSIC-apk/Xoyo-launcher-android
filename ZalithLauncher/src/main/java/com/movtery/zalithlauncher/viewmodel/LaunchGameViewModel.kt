@@ -25,6 +25,7 @@ import com.movtery.zalithlauncher.game.launch.GameLaunchFlow
 import com.movtery.zalithlauncher.game.renderer.RendererInterface
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
+import com.movtery.zalithlauncher.setting.GameSettings
 import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.QuickPlay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,10 @@ class LaunchGameViewModel : ViewModel() {
      */
     val launchGameOperation = _launchGameOperation.asStateFlow()
 
+    private val _launchInfo = MutableStateFlow<LaunchInfoSnapshot?>(null)
+    /** Thông tin phiên bản thật của lượt khởi động hiện tại, cho hộp thoại tiến trình */
+    val launchInfo = _launchInfo.asStateFlow()
+
     /** 渲染器不兼容确认框的挂起续接 */
     private var rendererUnsupportedCont: Continuation<Boolean>? = null
 
@@ -59,6 +64,17 @@ class LaunchGameViewModel : ViewModel() {
         skipAccountRefresh: Boolean,
         ensureVulkanSupported: suspend (Version) -> Boolean = { true }
     ) {
+        val versionInfo = version.getVersionInfo()
+        val primaryLoader = versionInfo?.primaryLoader ?: versionInfo?.loaderInfos?.firstOrNull()
+        _launchInfo.update {
+            LaunchInfoSnapshot(
+                minecraftVersion = versionInfo?.minecraftVersion ?: version.getVersionName(),
+                loader = primaryLoader?.takeIf { it.version.isNotBlank() }
+                    ?.let { "${it.loader.displayName} - ${it.version}" },
+                rendererId = version.getRenderer(),
+                xmxMb = GameSettings.ramAllocationOrRecommended(activity),
+            )
+        }
         _launchFlow.update {
             GameLaunchFlow(viewModelScope).also {
                 it.launch(
@@ -90,6 +106,7 @@ class LaunchGameViewModel : ViewModel() {
                     },
                     onComplete = {
                         _launchFlow.update { null }
+                        _launchInfo.update { null }
                     },
                     skipAccountRefresh = skipAccountRefresh
                 )
@@ -100,6 +117,7 @@ class LaunchGameViewModel : ViewModel() {
     fun cancel() {
         _launchFlow.value?.cancel()
         _launchFlow.update { null }
+        _launchInfo.update { null }
     }
 
     /**
@@ -194,3 +212,11 @@ class LaunchGameViewModel : ViewModel() {
         updateOperation(LaunchGameOperation.None)
     }
 }
+
+/** Thông tin hiển thị trên hộp thoại tiến trình vào game (số liệu thật, không suy đoán). */
+data class LaunchInfoSnapshot(
+    val minecraftVersion: String,
+    val loader: String?,
+    val rendererId: String,
+    val xmxMb: Int,
+)

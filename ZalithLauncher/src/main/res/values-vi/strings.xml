@@ -122,6 +122,15 @@
     <string name="version_card_background">Nền thẻ phiên bản</string>
     <string name="unpack_screen_launcher">Thành phần cần thiết cho launcher</string>
     <string name="main_launch_game">Khởi động</string>
+    <string name="launch_info_title">Đang khởi động game</string>
+    <string name="launch_info_game_info">THÔNG TIN GAME</string>
+    <string name="launch_info_version">Phiên bản</string>
+    <string name="launch_info_loader">Loader</string>
+    <string name="launch_info_renderer">Trình kết xuất</string>
+    <string name="launch_info_plugin">PLUGIN</string>
+    <string name="launch_info_preparing">ĐANG CHUẨN BỊ MÔI TRƯỜNG</string>
+    <string name="launch_info_waiting">Đang chuẩn bị…</string>
+    <string name="launch_info_step">Bước %1$d/%2$d</string>
     <string name="main_task_menu">Menu tác vụ</string>
     <string name="download_category_game">Trò chơi</string>
     <string name="download_category_resource_pack">Gói tài nguyên</string>
