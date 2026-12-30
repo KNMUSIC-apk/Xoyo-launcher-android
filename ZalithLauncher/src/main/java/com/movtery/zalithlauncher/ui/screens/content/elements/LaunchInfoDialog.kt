@@ -187,10 +187,12 @@ fun LaunchInfoDialog(
         }
     }
     val rendererName = rendererObj?.getRendererName() ?: info?.rendererId ?: "—"
+    // Không dùng Class.getPackageName(): API đó chỉ có từ Android 13 nên
+    // máy Android cũ hơn văng NoSuchMethodError. Class.getName() an toàn mọi bản.
     val isPluginRenderer = rendererObj?.let {
-        it.javaClass.packageName?.startsWith(
-            "com.movtery.zalithlauncher.game.renderer.renderers"
-        ) != true
+        !it.javaClass.name.startsWith(
+            "com.movtery.zalithlauncher.game.renderer.renderers."
+        )
     } ?: false
 
     Dialog(
