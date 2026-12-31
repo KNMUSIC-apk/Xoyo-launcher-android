@@ -15,7 +15,7 @@ use std::io::{Read, Write};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
-use rayon::prelude;
+use rayon::prelude::*;
 
 const OK: i32 = 0;
 const ERR_INVALID_ZIP: i32 = 1;
