@@ -19,16 +19,23 @@
 package com.movtery.zalithlauncher.ui.screens.game
 
 import android.content.Context
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,18 +44,21 @@ import com.movtery.zalithlauncher.ui.components.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -56,7 +66,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -111,6 +123,15 @@ import com.movtery.zalithlauncher.ui.control.gyroscope.isGyroscopeAvailable
 import com.movtery.zalithlauncher.ui.control.hotbarPercentage
 import com.movtery.zalithlauncher.ui.control.input.TextInputMode
 import com.movtery.zalithlauncher.ui.control.mouse.SwitchableMouseLayout
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchCardBg
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchFaintText
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchInfoRow
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchPrimaryText
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchProgressTrack
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchSecondaryText
+import com.movtery.zalithlauncher.ui.screens.content.elements.RocketBadge
+import com.movtery.zalithlauncher.ui.screens.content.elements.currentPssMb
+import com.movtery.zalithlauncher.ui.screens.content.elements.formatElapsed
 import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableGameBall
 import com.movtery.zalithlauncher.ui.screens.game.elements.ForceCloseOperation
 import com.movtery.zalithlauncher.ui.screens.game.elements.GameMenuSubscreen
@@ -800,7 +821,11 @@ fun GameScreen(
                 .align(Alignment.Center)
                 .padding(all = 16.dp),
             versionName = version.getVersionName(),
-            versionInfo = version.getVersionInfo()?.getInfoString(),
+            versionInfo = version.getVersionInfo()?.let { info ->
+                (info.primaryLoader ?: info.loaderInfos.firstOrNull())
+                    ?.takeIf { it.version.isNotBlank() }
+                    ?.let { "${it.loader.displayName} - ${it.version}" }
+            },
             renderer = version.rendererInfo,
             visible = showGameInfo,
             onClose = onInfoBoxClose
@@ -962,13 +987,7 @@ fun GameScreen(
                     is EventViewModel.Event.Game.OnResume -> {
                         viewModel.clearState()
                     }
-                    else -> { /*忽略*/ }
-                }
-            }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    else -> { @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameInfoBox(
     versionName: String,
@@ -978,76 +997,141 @@ private fun GameInfoBox(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var elapsedSec by remember { mutableLongStateOf(0L) }
+    var ramMb by remember { mutableLongStateOf(currentPssMb()) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            val startedAt = SystemClock.elapsedRealtime()
+            while (true) {
+                elapsedSec = (SystemClock.elapsedRealtime() - startedAt) / 1000
+                ramMb = currentPssMb()
+                delay(500)
+            }
+        }
+    }
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(),
         exit = fadeOut(),
         modifier = modifier
     ) {
-        BackgroundCard(
-            modifier = modifier,
-            influencedByBackground = false,
-            shape = MaterialTheme.shapes.extraLarge
+        Surface(
+            modifier = Modifier.widthIn(max = 520.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = LaunchCardBg,
+            contentColor = LaunchPrimaryText,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+            shadowElevation = 8.dp
         ) {
-            Row {
-                Row(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .padding(vertical = 16.dp)
-                        .padding(start = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    LoadingIndicator(
-                        modifier = Modifier.align(Alignment.CenterVertically)
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.game_loading),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = LaunchPrimaryText,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    //提示信息
-                    Column(
-                        modifier = Modifier.weight(1f, fill = false),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    IconButton(
+                        modifier = Modifier.size(36.dp),
+                        onClick = onClose
                     ) {
-                        Text(
-                            text = stringResource(R.string.game_loading),
-                            style = MaterialTheme.typography.bodyLarge
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.generic_close),
+                            tint = LaunchSecondaryText
                         )
-                        Text(
-                            text = stringResource(R.string.game_loading_version_name, versionName),
-                            style = MaterialTheme.typography.labelLarge
+                    }
+                }
+
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(Color.White.copy(alpha = 0.07f))
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RocketBadge(modifier = Modifier.size(76.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LaunchInfoRow(
+                            iconRes = R.drawable.ic_box,
+                            label = stringResource(R.string.launch_info_version),
+                            value = versionName
                         )
                         versionInfo?.let { info ->
-                            Text(
-                                text = stringResource(R.string.game_loading_version_info, info),
-                                style = MaterialTheme.typography.labelLarge
+                            LaunchInfoRow(
+                                iconRes = R.drawable.ic_extension_outlined,
+                                label = stringResource(R.string.launch_info_loader),
+                                value = info
                             )
                         }
-                        renderer?.let {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.game_loading_renderer, it.name),
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                if (it.isPlugin) {
-                                    LittleTextLabel(
-                                        modifier = Modifier.padding(start = 6.dp),
-                                        text = stringResource(R.string.generic_plugin)
-                                    )
-                                }
-                            }
+                        renderer?.let { info ->
+                            LaunchInfoRow(
+                                iconRes = R.drawable.ic_memory_filled,
+                                label = stringResource(R.string.launch_info_renderer),
+                                value = info.name,
+                                showPlugin = info.isPlugin
+                            )
                         }
                     }
                 }
 
-                IconButton(
-                    modifier = Modifier.padding(top = 4.dp, end = 4.dp),
-                    onClick = onClose
-                ) {
-                    Icon(
-                        modifier = Modifier.size(18.dp),
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.generic_close)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.launch_info_preparing),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = LaunchSecondaryText,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 1.sp
+                            ),
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = formatElapsed(elapsedSec),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = LaunchFaintText
+                            )
+                        )
+                    }
+                    LaunchProgressTrack(0f, true)
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.launch_info_waiting),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = LaunchSecondaryText
+                        ),
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
                     )
+                    Text(
+                        text = "RAM $ramMb MB",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = LaunchFaintText
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
                 }
             }
         }
@@ -1060,7 +1144,7 @@ private fun PreviewGameInfoBox() {
     MaterialExpressiveTheme {
         GameInfoBox(
             versionName = "1.21.11",
-            versionInfo = "1.21.11",
+            versionInfo = "Fabric - 0.20.1",
             renderer = SimpleRendererInfo(
                 name = "Mobile Glues",
                 isPlugin = true,

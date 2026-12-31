@@ -211,6 +211,16 @@ abstract class Launcher(
 
         ZLBridge.setupExitMethod(context.applicationContext)
         ZLBridge.initializeGameExitHook()
+        // Bắt crash native (SIGSEGV...) khi vào world: JVM chạy trong cùng tiến
+        // trình nên process chết thẳng mà không qua handler Java nào — ghi log
+        // ra thư mục logs cạnh launcher_crash.log để lần sau còn truy được.
+        runCatching {
+            ZLBridge.installNativeCrashWatcher(
+                File(PathManager.DIR_LAUNCHER_LOGS, "native_crash.log").absolutePath
+            )
+        }.onFailure {
+            LoggerBridge.append("Native crash watcher install failed: $it")
+        }
         ZLBridge.chdir(chdir())
 
         val exitCode = VMLauncher.launchJVM(args.toTypedArray())

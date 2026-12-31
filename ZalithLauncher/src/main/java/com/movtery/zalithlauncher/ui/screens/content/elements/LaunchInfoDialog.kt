@@ -90,11 +90,11 @@ import kotlin.math.roundToInt
 // Bảng màu đen/xám/trắng cố định (không ăn theo theme): điểm nhấn mint rất nhỏ
 // chỉ dùng cho chấm trạng thái, cung quay của vòng ngắm, đầu thanh tiến trình
 // và nhãn PLUGIN — tránh neon loè.
-private val LaunchCardBg = Color(0xFF0D1013)
-private val LaunchPrimaryText = Color(0xFFF2F4F6)
-private val LaunchSecondaryText = Color(0xFF9AA3AD)
-private val LaunchFaintText = Color(0xFF6B747E)
-private val LaunchAccent = Color(0xFF5FBF9B)
+internal val LaunchCardBg = Color(0xFF0D1013)
+internal val LaunchPrimaryText = Color(0xFFF2F4F6)
+internal val LaunchSecondaryText = Color(0xFF9AA3AD)
+internal val LaunchFaintText = Color(0xFF6B747E)
+internal val LaunchAccent = Color(0xFF5FBF9B)
 
 private class LaunchTaskSnapshot(
     val stage: TaskStage,
@@ -120,10 +120,10 @@ private fun rememberLaunchTaskSnapshot(task: Task): LaunchTaskSnapshot {
 private fun formatXmx(mb: Int): String =
     if (mb >= 1024 && mb % 1024 == 0) "${mb / 1024} GB" else "$mb MB"
 
-private fun formatElapsed(totalSec: Long): String =
+internal fun formatElapsed(totalSec: Long): String =
     String.format(Locale.ROOT, "%02d:%02d", totalSec / 60, totalSec % 60)
 
-private fun currentPssMb(): Long {
+internal fun currentPssMb(): Long {
     val info = Debug.MemoryInfo()
     Debug.getMemoryInfo(info)
     return (info.totalPss / 1024).toLong().coerceAtLeast(0)
@@ -421,7 +421,7 @@ private fun LaunchInfoChip(text: String, highlight: Boolean) {
 }
 
 @Composable
-private fun LaunchInfoRow(
+internal fun LaunchInfoRow(
     iconRes: Int,
     label: String,
     value: String,
@@ -478,7 +478,7 @@ private fun LaunchInfoRow(
 
 /** Tên lửa trong vòng ngắm: 2 vòng xám, vạch căn 4 hướng, cung mint quay chậm. */
 @Composable
-private fun RocketBadge(modifier: Modifier = Modifier) {
+internal fun RocketBadge(modifier: Modifier = Modifier) {
     val loops = MotionPrefs.spec.loops
     val transition = rememberInfiniteTransition(label = "launchRocket")
     val arcRotation by transition.animateFloat(
@@ -587,7 +587,7 @@ private fun LaunchSegmentedBar(progress: Float) {
 }
 
 @Composable
-private fun LaunchProgressTrack(progress: Float, indeterminate: Boolean) {
+internal fun LaunchProgressTrack(progress: Float, indeterminate: Boolean) {
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(350),
