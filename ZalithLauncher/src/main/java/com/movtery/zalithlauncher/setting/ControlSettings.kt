@@ -99,18 +99,6 @@ object ControlSettings : SettingsRegistry() {
     val mouseCaptureSensitivity = intSetting("mouseCaptureSensitivity", 100, 25..300)
 
     /**
-     * Hỗ trợ ngắm khi đánh (bật/tắt ngay trong menu khi đang chơi): giảm độ nhạy
-     * camera trong lúc giữ nút chuột trái để lia tâm ổn định, bớt lố tay khi PvP.
-     */
-    val aimAssistFocus = boolSetting("aimAssistFocus", false)
-
-    /**
-     * Độ dính aim khi đang đánh (0.6x–5.0x, lưu x10): số càng cao camera càng bị
-     * ghìm chặt lúc giữ nút đánh. Chỉ có tác dụng khi aimAssistFocus bật.
-     */
-    val aimAssistStrength = intSetting("aimAssistStrength", 25, 6..50)
-
-    /**
      * 虚拟鼠标控制模式
      */
     val mouseControlMode = enumSetting("mouseControlMode", MouseControlMode.SLIDE)

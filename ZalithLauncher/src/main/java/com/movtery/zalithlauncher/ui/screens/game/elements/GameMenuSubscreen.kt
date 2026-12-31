@@ -60,8 +60,6 @@ import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.sdl.SdlBridge
 import com.movtery.zalithlauncher.setting.ControlSettings
-import kotlin.math.roundToInt
-import org.lwjgl.glfw.CallbackBridge
 import com.movtery.zalithlauncher.game.record.ScreenRecordController
 import com.movtery.zalithlauncher.setting.GameUiSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
@@ -336,44 +334,6 @@ private fun GameActionContent(
                 color = color,
                 contentColor = contentColor,
                 enabled = GameUiSettings.showMenuBall.state
-            )
-        }
-        //Hỗ trợ aim: giảm nhạy camera khi giữ nút đánh để lia tâm ổn định
-        item {
-            MenuSwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.game_menu_option_aim_assist),
-                icon = R.drawable.ic_center_focus_strong_outlined,
-                switch = ControlSettings.aimAssistFocus.state,
-                onSwitch = { value ->
-                    ControlSettings.aimAssistFocus.save(value)
-                    CallbackBridge.aimAssistEnabled = value
-                },
-                color = color,
-                contentColor = contentColor,
-            )
-        }
-        //Độ dính aim 0.6x–5.0x: càng cao aim càng chặt khi giữ nút đánh
-        item {
-            MenuSliderLayout(
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(R.string.game_menu_option_aim_strength),
-                icon = R.drawable.ic_center_focus_strong_outlined,
-                value = ControlSettings.aimAssistStrength.state / 10f,
-                valueRange = 0.6f..5.0f,
-                suffix = "×",
-                decimalFormat = "#0.0",
-                enabled = ControlSettings.aimAssistFocus.state,
-                onValueChange = { value ->
-                    ControlSettings.aimAssistStrength.updateState((value * 10).roundToInt())
-                    CallbackBridge.aimAssistStrength = value
-                },
-                onValueChangeFinished = { value ->
-                    ControlSettings.aimAssistStrength.save((value * 10).roundToInt())
-                    CallbackBridge.aimAssistStrength = value
-                },
-                color = color,
-                contentColor = contentColor,
             )
         }
         item {

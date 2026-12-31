@@ -743,8 +743,6 @@
     <string name="game_menu_option_ime_magnifier_auto_show">Mặc định hiện kính lúp khi nhập</string>
     <string name="game_magnifier_show">Hiện kính lúp trong game</string>
     <string name="game_menu_option_switch_fps">Hiện FPS</string>
-    <string name="game_menu_option_aim_assist">Hỗ trợ aim (aim ổn định khi đánh)</string>
-    <string name="game_menu_option_aim_strength">Độ dính aim</string>
     <string name="game_menu_option_fps_display_mode">Kiểu hiển thị FPS</string>
     <string name="game_menu_option_fps_display_mode_number">Số</string>
     <string name="game_menu_option_fps_display_mode_chart">Biểu đồ</string>

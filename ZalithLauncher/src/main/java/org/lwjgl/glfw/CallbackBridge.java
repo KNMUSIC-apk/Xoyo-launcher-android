@@ -149,25 +149,6 @@ public class CallbackBridge {
     public static float mouseX, mouseY, deltaX, deltaY;
     private static int sMouseButtonState = 0;
 
-    // Aim assist (bật/tắt từ menu trong game): khi đang giữ chuột trái (đánh),
-    // delta camera ở chế độ bắt chuột được giảm hệ số để chỉnh tâm mịn hơn,
-    // bớt lố tay kiểu ADS trên mobile — không can thiệp vào game/entity.
-    public static volatile boolean aimAssistEnabled = false;
-    public static volatile float aimAssistStrength = 2.5f;
-    private static volatile boolean aimLeftButtonDown = false;
-    // Bộ định hình aim (chỉ khi đang giữ nút đánh): đầu ra đã làm mượt và
-    // hướng lia gần nhất để ghìm các lần đảo hướng sửa tâm (flick quá đà).
-    private static float aimSmoothX = 0f, aimSmoothY = 0f;
-    private static float aimDirX = 0f, aimDirY = 0f;
-    private static boolean aimHasDir = false;
-
-    private static void aimResetShaping() {
-        aimSmoothX = 0f;
-        aimSmoothY = 0f;
-        aimDirX = 0f;
-        aimDirY = 0f;
-        aimHasDir = false;
-    }
     public volatile static boolean holdingAlt, holdingCapslock, holdingCtrl,
             holdingNumlock, holdingShift;
 
@@ -204,61 +185,6 @@ public class CallbackBridge {
     }
 
     public static void sendCursorDelta(float x, float y) {
-        if (aimAssistEnabled && aimLeftButtonDown) {
-            float strength = aimAssistStrength < 0.6f ? 0.6f
-                    : Math.min(aimAssistStrength, 5.0f);
-            float base = 1.0f / strength;
-            float sN = (strength - 0.6f) / 4.4f; // 0..1 theo thanh độ dính
-            float mag = (float) Math.sqrt(x * x + y * y);
-
-            // 1) Chống rung kiểu 1-euro: vuốt càng chậm càng được làm mượt mạnh,
-            //    vuốt nhanh thì đáp ứng gần như tức thì — đỡ rung tay lúc chỉnh
-            //    tâm mà không thêm độ trễ cho cú flick.
-            float speedT = Math.min(1.0f, mag / 70.0f);
-            float alphaLow = 0.75f - 0.35f * sN;
-            float alphaHigh = 0.95f - 0.10f * sN;
-            float alpha = alphaLow + (alphaHigh - alphaLow) * speedT;
-            aimSmoothX += (x - aimSmoothX) * alpha;
-            aimSmoothY += (y - aimSmoothY) * alpha;
-            float sx = aimSmoothX, sy = aimSmoothY;
-            float smag = (float) Math.sqrt(sx * sx + sy * sy);
-
-            // 2) Ghìm đảo hướng: quay ngược so với hướng lia gần nhất (thường là
-            //    flick quá đà đang sửa tâm) bị giảm thêm hệ số — tâm "dính" ở
-            //    người địch thay vì giật qua giật lại hai bên.
-            float revFactor = 1.0f;
-            if (aimHasDir && smag > 0.01f) {
-                float dot = (sx * aimDirX + sy * aimDirY) / smag;
-                if (dot < 0f) {
-                    revFactor = 1.0f + dot * (0.25f + 0.45f * sN);
-                }
-            }
-            if (smag > 0.5f) {
-                float ux = sx / smag, uy = sy / smag;
-                if (!aimHasDir) {
-                    aimDirX = ux;
-                    aimDirY = uy;
-                    aimHasDir = true;
-                } else {
-                    aimDirX = aimDirX * 0.85f + ux * 0.15f;
-                    aimDirY = aimDirY * 0.85f + uy * 0.15f;
-                    float dl = (float) Math.sqrt(aimDirX * aimDirX + aimDirY * aimDirY);
-                    if (dl > 0.0001f) {
-                        aimDirX /= dl;
-                        aimDirY /= dl;
-                    }
-                }
-            }
-
-            // 3) Đường cong phi tuyến theo độ lớn sau làm mượt: lia thừa nhỏ bị
-            //    triệt mạnh, flick lớn có chủ đích vẫn qua gần trọn.
-            float curve = 0.32f + 0.68f * Math.min(1.0f, smag / 28.0f);
-            float factor = base * curve * revFactor;
-            x = sx * factor;
-            y = sy * factor;
-        } else {
-            aimResetShaping();
-        }
         deltaX = x;
         deltaY = y;
         mouseX += x;
@@ -330,10 +256,6 @@ public class CallbackBridge {
     }
 
     public static void sendMouseKeycode(int button, int modifiers, boolean isDown) {
-        if (button == LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT) {
-            aimLeftButtonDown = isDown;
-            if (!isDown) aimResetShaping();
-        }
         // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
         nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
         // SDL 输入双路（按键状态累积后一次性上报，SDL 需要 MotionEvent.getButtonState()）
@@ -398,8 +320,6 @@ public class CallbackBridge {
         deltaX = 0f;
         deltaY = 0f;
         sMouseButtonState = 0;
-        aimLeftButtonDown = false;
-        aimResetShaping();
         holdingAlt = false;
         holdingCapslock = false;
         holdingCtrl = false;
@@ -515,8 +435,6 @@ public class CallbackBridge {
         sGamepadDirectInput = false;
         sDirectGamepadEnableHandler = null;
         sMouseButtonState = 0;
-        aimLeftButtonDown = false;
-        aimResetShaping();
         deltaX = 0f;
         deltaY = 0f;
     }
