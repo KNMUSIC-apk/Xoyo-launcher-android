@@ -57,6 +57,13 @@ object LauncherSettings : SettingsRegistry() {
     val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.FollowSystem)
 
     /**
+     * XOYO: dùng Rust tăng tốc bước load (giải nén gói runtime, sao chép và
+     * kiểm tra SHA-1 component song song) trong đoạn bấm Chơi -> mở JVM.
+     * Tắt thì rơi về đường Java/Kotlin cũ; thư viện chỉ nạp khi bật và cần dùng.
+     */
+    val rustLoadAccelerate = boolSetting("rustLoadAccelerate", true)
+
+    /**
      * 启动器语言
      */
     val launcherLanguage = enumSetting("launcherLanguage", AppLanguage.FOLLOW_SYSTEM)

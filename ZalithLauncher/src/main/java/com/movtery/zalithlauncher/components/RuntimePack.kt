@@ -7,6 +7,7 @@ package com.movtery.zalithlauncher.components
 import android.content.Context
 import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.game.download.engine.DownloadEngine
 import com.movtery.zalithlauncher.game.download.engine.DownloadRequest
@@ -258,7 +259,7 @@ object RuntimePack {
      * ZipInputStream bên dưới như bản cũ.
      */
     private fun extractZip(zipFile: File, destDir: File) {
-        if (XoyoLoadNative.isAvailable()) {
+        if (XoyoLoadNative.isAvailable() && LauncherSettings.rustLoadAccelerate.getValue()) {
             val code = XoyoLoadNative.extractZip(zipFile.absolutePath, destDir.absolutePath)
             if (code == 0) {
                 Logger.info(TAG, "Runtime zip extracted by Rust xoyoload (${zipFile.length()} bytes)")

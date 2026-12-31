@@ -1927,6 +1927,8 @@
     <!-- Summary of the shader logging switch in the Renderer settings tab -->
     <string name="settings_renderer_shader_dump_summary">Output the converted shader code during game runtime to a log file for easier debugging and graphics rendering analysis</string>
     <!-- Switch title in the Renderer settings tab to pre-warm game files after picking a version in the lobby -->
+    <string name="settings_rust_load_title">Rust load acceleration</string>
+    <string name="settings_rust_load_summary">Use the native Rust core to unpack the runtime pack and copy/verify components in parallel while loading, shortening the path from pressing Play to the Mojang logo. Turn off to fall back to the Java implementation.</string>
     <string name="settings_renderer_pre_warm_title">Pre-warm on version select</string>
     <!-- Summary of the pre-warm switch in the Renderer settings tab -->
     <string name="settings_renderer_pre_warm_summary">After you pick a version in the lobby, verify game files and scan mods in the background so pressing Play enters the game faster. Any changes are detected and re-checked automatically.</string>

@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.components
 
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.utils.file.calculateFileSha1
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -153,6 +154,20 @@ suspend fun verifyComponentDirectory(
     ignoredFiles: Set<String> = emptySet()
 ): Boolean {
     if (!verifyComponentFileSizesAndSet(directory, files, ignoredFiles)) return false
+
+    // XOYO: đường nhanh bằng Rust — hash SHA-1 song song nhiều file thay vì
+    // đọc tuần tự từng file trong Java. Mã khác 0 (lệch hoặc lỗi IO) xử lý
+    // đúng như vòng lặp cũ: không đạt kiểm chứng.
+    if (XoyoLoadNative.isAvailable() && LauncherSettings.rustLoadAccelerate.getValue()) {
+        val code = runCatching {
+            XoyoLoadNative.verifySha1(
+                directory.absolutePath,
+                files.map { it.outputPath }.toTypedArray(),
+                files.map { it.sha1 }.toTypedArray()
+            )
+        }.getOrNull()
+        if (code != null) return code == 0
+    }
 
     files.forEach { expected ->
         val file = File(directory, expected.outputPath)

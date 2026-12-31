@@ -49,4 +49,16 @@ public final class XoyoLoadNative {
      * Chỉ gọi khi {@link #isAvailable()} là true.
      */
     static native int extractZip(String zipPath, String destDir);
+
+    /**
+     * Sao chép song song một danh sách file từ srcRoot sang dstRoot (tự tạo
+     * thư mục cha). 0 = thành công, 2 = lỗi IO, 4 = lỗi nội bộ.
+     */
+    static native int copyFiles(String srcRoot, String dstRoot, String[] srcRels, String[] dstRels);
+
+    /**
+     * Kiểm tra SHA-1 song song: 0 = mọi file khớp expectedSha1; số dương =
+     * số file lệch; -1 = lỗi IO hoặc đầu vào lệch độ dài.
+     */
+    static native int verifySha1(String root, String[] rels, String[] expectedSha1);
 }

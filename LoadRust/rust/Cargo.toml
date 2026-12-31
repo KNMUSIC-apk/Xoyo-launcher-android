@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 # Chỉ cần deflate: gói runtime do Gradle Zip task đóng theo chuẩn deflate.
 zip = { version = "=2.2.0", default-features = false, features = ["deflate"] }
 rayon = "1.10"
+sha1 = "0.10"
 
 [profile.release]
 opt-level = 3
