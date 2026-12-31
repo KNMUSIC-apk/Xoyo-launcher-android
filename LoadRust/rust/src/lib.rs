@@ -90,11 +90,11 @@ fn extract_all(zip_path: &str, dest_dir: &Path) -> Result<(), i32> {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_movtery_zalithlauncher_components_XoyoLoadNative_extractZip(
-    mut env: jni::JNIEnv,
+pub extern "system" fn Java_com_movtery_zalithlauncher_components_XoyoLoadNative_extractZip<'local>(
+    mut env: jni::JNIEnv<'local>,
     _class: jni::objects::JClass,
-    zip_path: jni::objects::JString,
-    dest_dir: jni::objects::JString,
+    zip_path: jni::objects::JString<'local>,
+    dest_dir: jni::objects::JString<'local>,
 ) -> jni::sys::jint {
     let zip_path: String = match env.get_string(&zip_path) {
         Ok(s) => s.to_string_lossy().into_owned(),
