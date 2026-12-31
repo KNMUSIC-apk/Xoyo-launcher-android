@@ -22,6 +22,7 @@ import android.content.Context
 import com.movtery.zalithlauncher.components.Components
 import com.movtery.zalithlauncher.components.InstallableItem
 import com.movtery.zalithlauncher.components.UnpackComponentsTask
+import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.VersionAccountStore
@@ -29,6 +30,8 @@ import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.microsoft.validateAccessToken
 import com.movtery.zalithlauncher.game.account.refreshMicrosoft
+import com.movtery.zalithlauncher.game.multirt.RuntimesManager
+import com.movtery.zalithlauncher.game.path.getLibrariesHome
 import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -36,8 +39,10 @@ import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfoParser
 import com.movtery.zalithlauncher.game.version.mod.AllModReader
 import com.movtery.zalithlauncher.game.version.mod.LocalMod
+import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
+import com.movtery.zalithlauncher.utils.device.Architecture
 import com.movtery.zalithlauncher.utils.network.isNetworkAvailable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +51,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,6 +60,9 @@ import java.io.File
 import java.security.MessageDigest
 
 private const val TAG = "LaunchPrewarmer"
+
+/** 上限：预热预取最多读入的字节数，避免把整个游戏目录都读一遍 */
+private const val MAX_PREFETCH_BYTES = 512L * 1024 * 1024
 
 /**
  * 预热：用户在大厅选中版本时，先在后台扫描模组并校验游戏文件完整性
@@ -149,6 +158,7 @@ object LaunchPrewarmer {
 
         if (version.skipGameIntegrityCheck()) {
             Logger.info(TAG, "Pre-warm integrity check skipped by version setting: ${version.getVersionName()}")
+            prefetchLaunchFiles(version)
             return
         }
 
@@ -168,7 +178,85 @@ object LaunchPrewarmer {
                 downloadTask.task(this@coroutineScope, downloadTask)
             }
         }
+        prefetchLaunchFiles(version)
         Logger.info(TAG, "Pre-warm done in ${System.currentTimeMillis() - startAt}ms: ${version.getVersionName()}")
+    }
+
+    /**
+     * XOYO: 预热的最后一步——把 JVM 启动时会读的大文件提前读进系统页缓存：
+     * 版本 jar、依赖库 jar、LWJGL natives，以及每个已装 JRE 的 modules/rt.jar
+     * 与 libjvm.so。点开始后 JVM 从 RAM 读类文件而不是从闪存冷读，缩短
+     * 「按开始 -> 看到 Mojang 标志」这段的冷启动下限。纯读取丢弃，不写任何
+     * 文件；失败只记日志，绝不影响预热其余步骤。
+     */
+    private suspend fun prefetchLaunchFiles(version: Version) {
+        try {
+            val files = LinkedHashSet<File>()
+            val manifest = runCatching {
+                VersionInfoParser(version).setInheriting(skipIfNotExists = true).build()
+            }.getOrNull()
+            if (manifest != null) {
+                version.getClientJar().takeIf { it.isFile }?.let(files::add)
+                manifest.inheritsFrom?.let { parent ->
+                    version.getInheritedClientJar(parent)?.takeIf { it.isFile }?.let(files::add)
+                }
+                val librariesHome = getLibrariesHome(version.getGameHome())
+                manifest.libraries?.forEach { library ->
+                    library.downloads?.artifact?.path?.let { path ->
+                        files.add(File(librariesHome, path))
+                    }
+                }
+                // LWJGL native 库：JVM 启动时逐个 dlopen
+                val versionDir = lwjglVersionDir(detectLwjglVersion(manifest))
+                val arch = Architecture.archAsStringAndroid(Architecture.getDeviceArchitecture())
+                val nativesDir = File(PathManager.DIR_COMPONENTS, "lwjgl/$versionDir/natives/$arch")
+                nativesDir.listFiles()?.forEach { file ->
+                    if (file.isFile) files.add(file)
+                }
+            }
+            // 每个已安装 JRE 的大文件：模块镜像 / rt.jar 与 libjvm.so
+            Jre.entries.forEach { jre ->
+                val home = runCatching { RuntimesManager.getRuntimeHome(jre.jreName) }.getOrNull()
+                    ?: return@forEach
+                listOf("lib/modules", "jre/lib/rt.jar", "lib/rt.jar").forEach { rel ->
+                    File(home, rel).takeIf { it.isFile }?.let(files::add)
+                }
+                home.walkTopDown().maxDepth(4)
+                    .firstOrNull { it.isFile && it.name == "libjvm.so" }
+                    ?.let(files::add)
+            }
+
+            var totalBytes = 0L
+            for (file in files) {
+                if (totalBytes > MAX_PREFETCH_BYTES) break
+                totalBytes += prefetchFile(file)
+            }
+            Logger.info(
+                TAG,
+                "Pre-warm file prefetch done: ${files.size} files, ${totalBytes / (1024 * 1024)}MB: ${version.getVersionName()}"
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.warning(TAG, "Pre-warm file prefetch failed: ${version.getVersionName()}", e)
+        }
+    }
+
+    private suspend fun prefetchFile(file: File): Long {
+        if (!file.isFile) return 0L
+        var total = 0L
+        val buffer = ByteArray(256 * 1024)
+        file.inputStream().buffered(256 * 1024).use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total % (8 * 1024 * 1024) < read) {
+                    currentCoroutineContext().ensureActive()
+                }
+            }
+        }
+        return total
     }
 
     /**
