@@ -110,10 +110,10 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
                         Logger.error("AppCrash", "Previous native crash captured: ${prev.absolutePath}")
                         // Đưa luôn vào launcher_crash.log để gửi kèm log quen thuộc là đủ bằng chứng
                         runCatching {
-                            File(PathManager.FILE_CRASH_REPORT).appendText(
-                                "\n\n===== Previous native crash (${prev.name}) =====\n" +
-                                    prev.readText() + "\n"
-                            )
+                            val header = "\n\n===== Previous native crash (${prev.name}) =====\n"
+                            java.io.FileOutputStream(PathManager.FILE_CRASH_REPORT, true).use { out ->
+                                out.write((header + prev.readText() + "\n").toByteArray(Charsets.UTF_8))
+                            }
                         }
                     }
                 }
