@@ -987,7 +987,13 @@ fun GameScreen(
                     is EventViewModel.Event.Game.OnResume -> {
                         viewModel.clearState()
                     }
-                    else -> { @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    else -> { /*忽略*/ }
+                }
+            }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameInfoBox(
     versionName: String,
@@ -1127,11 +1133,6 @@ private fun GameInfoBox(
                         ),
                         maxLines = 1
                     )
-                }
-            }
-        }
-    }
-}
                 }
             }
         }
