@@ -294,7 +294,8 @@ class GameLauncher(
             readAssetsFile = { path -> activity.readAssetFile(path) },
             getCacioJavaArgs = { isJava8 ->
                 getCacioJavaArgs(screenSize, isJava8)
-            }
+            },
+            allowOfflineSkinServer = !version.offlineAccountLogin
         ).getAllArgs()
 
         tryStartTouchProxy()

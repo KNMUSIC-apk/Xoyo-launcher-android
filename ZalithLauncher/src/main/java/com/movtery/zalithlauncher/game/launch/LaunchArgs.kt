@@ -63,7 +63,10 @@ class LaunchArgs(
     private val lwjglVersion: Int,
     private val runtime: Runtime,
     private val readAssetsFile: (path: String) -> String,
-    private val getCacioJavaArgs: (isJava8: Boolean) -> List<String>
+    private val getCacioJavaArgs: (isJava8: Boolean) -> List<String>,
+    // Tài khoản online bị ép offline khi mất mạng: không bật máy chủ skin cục bộ
+    // (đường injector/Ktor chỉ chạy lúc vào world) để về offline thuần như vanilla.
+    private val allowOfflineSkinServer: Boolean = true
 ) {
     fun getAllArgs(): List<String> {
         val argsList: MutableList<String> = ArrayList()
@@ -185,7 +188,7 @@ class LaunchArgs(
 
         if (account.isLocalAccount()) {
             // XOYO: có skin hoặc cape tự chọn thì cần máy chủ Yggdrasil cục bộ
-            if (account.hasSkinFile || account.getCapeFile().exists()) {
+            if (allowOfflineSkinServer && (account.hasSkinFile || account.getCapeFile().exists())) {
                 //该离线账号拥有本地皮肤，启用离线yggdrasil服务器
                 offlineServer.start()
                 offlineServer.addCharacter(account)

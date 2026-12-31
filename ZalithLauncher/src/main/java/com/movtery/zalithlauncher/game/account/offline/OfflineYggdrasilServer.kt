@@ -78,11 +78,12 @@ class OfflineYggdrasilServer(
 
     private val serverStartedLatch = CountDownLatch(1)
     private var isServerRunning = false
+    private var startFailed = false
 
     private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
 
     fun start() {
-        server = embeddedServer(CIO, port = port) {
+        server = embeddedServer(CIO, host = "127.0.0.1", port = port) {
             install(ContentNegotiation) {
                 json(Json {
                     prettyPrint = true
@@ -131,7 +132,12 @@ class OfflineYggdrasilServer(
             }
         }
 
-        server?.start(wait = false)
+        runCatching { server?.start(wait = false) }
+            .onFailure { e ->
+                Logger.error(TAG, "Failed to start offline Yggdrasil server", e)
+                startFailed = true
+                serverStartedLatch.countDown()
+            }
 
         //等待服务器启动完成
         val startTimeout = 10L //10秒超时
@@ -147,7 +153,7 @@ class OfflineYggdrasilServer(
     }
 
     fun getPort(): Int? {
-        if (!isServerRunning) {
+        if (!isServerRunning || startFailed) {
             return null
         }
 
