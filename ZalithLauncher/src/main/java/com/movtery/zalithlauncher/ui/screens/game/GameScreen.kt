@@ -1201,7 +1201,11 @@ private fun MouseControlLayout(
     ) {
 
         val aimAssistEnabled = ControlSettings.aimAssistFocus.state
-        SideEffect { CallbackBridge.aimAssistEnabled = aimAssistEnabled }
+        val aimAssistStrength = ControlSettings.aimAssistStrength.state / 10f
+        SideEffect {
+            CallbackBridge.aimAssistEnabled = aimAssistEnabled
+            CallbackBridge.aimAssistStrength = aimAssistStrength
+        }
 
         val capturedSpeedFactor = ControlSettings.mouseCaptureSensitivity.state / 100f
         val capturedTapMouseAction = ControlSettings.gestureTapMouseAction.state.toAction()

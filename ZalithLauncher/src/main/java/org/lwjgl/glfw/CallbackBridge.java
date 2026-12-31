@@ -153,7 +153,7 @@ public class CallbackBridge {
     // delta camera ở chế độ bắt chuột được giảm hệ số để chỉnh tâm mịn hơn,
     // bớt lố tay kiểu ADS trên mobile — không can thiệp vào game/entity.
     public static volatile boolean aimAssistEnabled = false;
-    public static volatile float aimAssistFactor = 0.6f;
+    public static volatile float aimAssistStrength = 2.5f;
     private static volatile boolean aimLeftButtonDown = false;
     public volatile static boolean holdingAlt, holdingCapslock, holdingCtrl,
             holdingNumlock, holdingShift;
@@ -192,8 +192,15 @@ public class CallbackBridge {
 
     public static void sendCursorDelta(float x, float y) {
         if (aimAssistEnabled && aimLeftButtonDown) {
-            x *= aimAssistFactor;
-            y *= aimAssistFactor;
+            float strength = aimAssistStrength < 0.6f ? 0.6f : aimAssistStrength;
+            float base = 1.0f / strength;
+            float mag = (float) Math.sqrt(x * x + y * y);
+            // Đường cong phi tuyến: dao động nhỏ (rung tay/lia thừa) bị triệt mạnh,
+            // cú flick lớn có chủ đích vẫn qua gần trọn — aim chặt mà không lờ camera.
+            float curve = 0.32f + 0.68f * Math.min(1.0f, mag / 28.0f);
+            float factor = base * curve;
+            x *= factor;
+            y *= factor;
         }
         deltaX = x;
         deltaY = y;

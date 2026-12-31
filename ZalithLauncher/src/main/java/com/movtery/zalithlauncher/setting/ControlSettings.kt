@@ -105,6 +105,12 @@ object ControlSettings : SettingsRegistry() {
     val aimAssistFocus = boolSetting("aimAssistFocus", false)
 
     /**
+     * Độ dính aim khi đang đánh (0.6x–5.0x, lưu x10): số càng cao camera càng bị
+     * ghìm chặt lúc giữ nút đánh. Chỉ có tác dụng khi aimAssistFocus bật.
+     */
+    val aimAssistStrength = intSetting("aimAssistStrength", 25, 6..50)
+
+    /**
      * 虚拟鼠标控制模式
      */
     val mouseControlMode = enumSetting("mouseControlMode", MouseControlMode.SLIDE)
