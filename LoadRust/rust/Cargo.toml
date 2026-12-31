@@ -1,0 +1,24 @@
+[package]
+name = "xoyoload"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "xoyoload"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Chỉ cần deflate: gói runtime do Gradle Zip task đóng theo chuẩn deflate.
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# Giữ unwind (mặc định): JNI dùng catch_unwind bọc ngoài, panic trong Rust
+# không bao giờ được thoát qua ranh giới FFI giết cả tiến trình launcher.
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"

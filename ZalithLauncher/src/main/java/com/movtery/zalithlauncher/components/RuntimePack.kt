@@ -248,8 +248,24 @@ object RuntimePack {
         updateMessage(null)
     }
 
-    /** Giải nén zip kèm chốt chặn zip-slip: entry phải nằm gọn trong thư mục đích. */
+    /**
+     * Giải nén zip kèm chốt chặn zip-slip: entry phải nằm gọn trong thư mục đích.
+     *
+     * Đường nhanh lúc load: Rust (libxoyoload, module LoadRust) giải nén song
+     * song tối đa 4 luồng với buffer 256KB và giữ quyền unix; thư viện chỉ
+     * được nạp ở bước load này (lớp XoyoLoadNative chỉ chạm tới khi giải nén)
+     * chứ không chạy trong lúc chơi. Thiếu .so của ABI hiện tại thì rơi về
+     * ZipInputStream bên dưới như bản cũ.
+     */
     private fun extractZip(zipFile: File, destDir: File) {
+        if (XoyoLoadNative.isAvailable()) {
+            val code = XoyoLoadNative.extractZip(zipFile.absolutePath, destDir.absolutePath)
+            if (code == 0) {
+                Logger.info(TAG, "Runtime zip extracted by Rust xoyoload (${zipFile.length()} bytes)")
+                return
+            }
+            throw IOException("Rust xoyoload failed to extract runtime zip (code=$code)")
+        }
         val destCanonical = destDir.canonicalPath
         ZipInputStream(zipFile.inputStream().buffered()).use { zis ->
             var entry = zis.nextEntry
