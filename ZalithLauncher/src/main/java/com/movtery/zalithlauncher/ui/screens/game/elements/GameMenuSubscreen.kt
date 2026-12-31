@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.sdl.SdlBridge
 import com.movtery.zalithlauncher.setting.ControlSettings
+import org.lwjgl.glfw.CallbackBridge
 import com.movtery.zalithlauncher.game.record.ScreenRecordController
 import com.movtery.zalithlauncher.setting.GameUiSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
@@ -334,6 +335,21 @@ private fun GameActionContent(
                 color = color,
                 contentColor = contentColor,
                 enabled = GameUiSettings.showMenuBall.state
+            )
+        }
+        //Hỗ trợ aim: giảm nhạy camera khi giữ nút đánh để lia tâm ổn định
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.game_menu_option_aim_assist),
+                icon = R.drawable.ic_center_focus_strong_outlined,
+                switch = ControlSettings.aimAssistFocus.state,
+                onSwitch = { value ->
+                    ControlSettings.aimAssistFocus.save(value)
+                    CallbackBridge.aimAssistEnabled = value
+                },
+                color = color,
+                contentColor = contentColor,
             )
         }
         item {

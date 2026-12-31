@@ -148,6 +148,13 @@ public class CallbackBridge {
     public static volatile int physicalWidth, physicalHeight;
     public static float mouseX, mouseY, deltaX, deltaY;
     private static int sMouseButtonState = 0;
+
+    // Aim assist (bật/tắt từ menu trong game): khi đang giữ chuột trái (đánh),
+    // delta camera ở chế độ bắt chuột được giảm hệ số để chỉnh tâm mịn hơn,
+    // bớt lố tay kiểu ADS trên mobile — không can thiệp vào game/entity.
+    public static volatile boolean aimAssistEnabled = false;
+    public static volatile float aimAssistFactor = 0.6f;
+    private static volatile boolean aimLeftButtonDown = false;
     public volatile static boolean holdingAlt, holdingCapslock, holdingCtrl,
             holdingNumlock, holdingShift;
 
@@ -184,6 +191,10 @@ public class CallbackBridge {
     }
 
     public static void sendCursorDelta(float x, float y) {
+        if (aimAssistEnabled && aimLeftButtonDown) {
+            x *= aimAssistFactor;
+            y *= aimAssistFactor;
+        }
         deltaX = x;
         deltaY = y;
         mouseX += x;
@@ -255,6 +266,9 @@ public class CallbackBridge {
     }
 
     public static void sendMouseKeycode(int button, int modifiers, boolean isDown) {
+        if (button == LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT) {
+            aimLeftButtonDown = isDown;
+        }
         // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
         nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
         // SDL 输入双路（按键状态累积后一次性上报，SDL 需要 MotionEvent.getButtonState()）
@@ -319,6 +333,7 @@ public class CallbackBridge {
         deltaX = 0f;
         deltaY = 0f;
         sMouseButtonState = 0;
+        aimLeftButtonDown = false;
         holdingAlt = false;
         holdingCapslock = false;
         holdingCtrl = false;
@@ -434,6 +449,7 @@ public class CallbackBridge {
         sGamepadDirectInput = false;
         sDirectGamepadEnableHandler = null;
         sMouseButtonState = 0;
+        aimLeftButtonDown = false;
         deltaX = 0f;
         deltaY = 0f;
     }

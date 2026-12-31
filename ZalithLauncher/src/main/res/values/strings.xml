@@ -840,6 +840,7 @@
     <string name="game_magnifier_show">Show Game Magnifier</string>
     <!-- Switch in the in-game menu to show the FPS overlay -->
     <string name="game_menu_option_switch_fps">FPS Display</string>
+    <string name="game_menu_option_aim_assist">Aim assist (steady aim while attacking)</string>
     <!-- Selector in the in-game menu choosing how the FPS overlay is displayed -->
     <string name="game_menu_option_fps_display_mode">FPS Display Mode</string>
     <!-- FPS display mode option in the in-game menu, showing the frame rate as a number -->

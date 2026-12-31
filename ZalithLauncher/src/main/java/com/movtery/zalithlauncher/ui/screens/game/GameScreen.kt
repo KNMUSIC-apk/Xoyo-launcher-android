@@ -52,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1198,6 +1199,9 @@ private fun MouseControlLayout(
                 } else Modifier
             )
     ) {
+
+        val aimAssistEnabled = ControlSettings.aimAssistFocus.state
+        SideEffect { CallbackBridge.aimAssistEnabled = aimAssistEnabled }
 
         val capturedSpeedFactor = ControlSettings.mouseCaptureSensitivity.state / 100f
         val capturedTapMouseAction = ControlSettings.gestureTapMouseAction.state.toAction()
