@@ -395,9 +395,19 @@ private fun MinecraftVersion.groupKey(): String = when (type) {
     MinecraftVersion.Type.OldAlpha -> GROUP_OLD_ALPHA
     else -> {
         val id = version.id
-        VERSION_NUMBER_REGEX.find(id)?.value
-            ?: SNAPSHOT_YEAR_REGEX.find(id)?.groupValues?.getOrNull(1)?.let { year -> "20$year" }
-            ?: id.substringBefore('-', id)
+        val match = VERSION_NUMBER_REGEX.find(id)
+        if (match != null) {
+            // Từ 26.x, Mojang bỏ số thứ tự drop trong năm (26.1, 26.2, 26.3, 26.4...)
+            // nên gom cả năm thành một nhóm "26" thay vì mỗi drop một thẻ.
+            val major = match.groupValues[1].toIntOrNull() ?: 0
+            if (major >= 26) match.groupValues[1] else match.value
+        } else {
+            SNAPSHOT_YEAR_REGEX.find(id)?.groupValues?.getOrNull(1)?.let { year ->
+                // Snapshot cũ (21w..) gom theo năm 2021; từ 26w.. gom cùng nhóm năm như release 26.x
+                val y = year.toIntOrNull() ?: 0
+                if (y >= 26) year else "20$year"
+            } ?: id.substringBefore('-', id)
+        }
     }
 }
 
@@ -582,13 +592,18 @@ private fun VersionGroupCard(
         contentColor = onCardColor()
     ) {
         Column {
-            Box(
+            // Chiều cao suy từ bề ngang trong một lần đo duy nhất. Việc đổi
+            // aspectRatio đúng lúc item mở rộng (span 1 -> full hàng) từng khiến
+            // LazyGrid đặt lại cùng một node trong một frame và văng crash
+            // "Place was called on a node which was placed already".
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(if (expanded) 3.2f else 1.9f)
                     .clip(shape)
                     .clickable(role = Role.Button, onClick = onToggle)
             ) {
+                val bannerHeight = if (expanded) maxWidth / 3.2f else maxWidth / 1.9f
+                Box(Modifier.size(width = maxWidth, height = bannerHeight)) {
                 Image(
                     modifier = Modifier.matchParentSize(),
                     painter = banner,
@@ -642,6 +657,7 @@ private fun VersionGroupCard(
                     contentDescription = null,
                     tint = Color.White
                 )
+                }
             }
 
             if (expanded) {
@@ -674,10 +690,8 @@ private fun VersionItemLayout(
     color: Color = cardColor(influencedByBackground),
     blur: Int = LauncherSettings.backgroundBlur.state,
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
+    // Không animate scale bằng graphicsLayer ở đây: animation chạy ngay khi
+    // lưới đo lại (đổi span/mở rộng) từng gây crash đặt-trùng-node trong LazyGrid.
 
     val (icon, versionType, wikiUrl, summary) = getVersionComponents(version)
     val banner = versionBanner(version)
@@ -685,7 +699,7 @@ private fun VersionItemLayout(
     val textColor = Color.White
 
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier,
         onClick = onClick,
         shape = shape,
         color = color,
