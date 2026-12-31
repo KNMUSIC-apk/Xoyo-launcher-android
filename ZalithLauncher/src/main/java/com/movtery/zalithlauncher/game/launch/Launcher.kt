@@ -387,11 +387,6 @@ abstract class Launcher(
 
         // Some phones are not using the right number of cores, fix that
         args.add("-XX:ActiveProcessorCount=${java.lang.Runtime.getRuntime().availableProcessors()}")
-
-        args.purgeArg("-Djava.security.egd")
-        // XOYO: seed SecureRandom bằng urandom thay vì /dev/random để JVM
-        // không đứng chờ entropy lúc khởi động trên các máy Android.
-        args.add("-Djava.security.egd=file:/dev/./urandom")
     }
 
     protected fun MutableList<String>.purgeArg(argStart: String) {
