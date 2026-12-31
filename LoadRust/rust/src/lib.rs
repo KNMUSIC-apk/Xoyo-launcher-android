@@ -129,7 +129,7 @@ fn make_pool() -> Result<rayon::ThreadPool, i32> {
         .map_err(|_| ERR_INTERNAL)
 }
 
-fn read_string_array(env: &mut jni::JNIEnv, arr: &jni::objects::JObject) -> Result<Vec<String>, i32> {
+fn read_string_array(env: &mut jni::JNIEnv, arr: &jni::objects::JObjectArray) -> Result<Vec<String>, i32> {
     let len = env.get_array_length(arr).map_err(|_| ERR_INTERNAL)? as usize;
     let mut out = Vec::with_capacity(len);
     for i in 0..len {
@@ -243,8 +243,8 @@ pub extern "system" fn Java_com_movtery_zalithlauncher_components_XoyoLoadNative
     _class: jni::objects::JClass,
     src_root: jni::objects::JString<'local>,
     dst_root: jni::objects::JString<'local>,
-    src_rels: jni::objects::JObject<'local>,
-    dst_rels: jni::objects::JObject<'local>,
+    src_rels: jni::objects::JObjectArray<'local>,
+    dst_rels: jni::objects::JObjectArray<'local>,
 ) -> jni::sys::jint {
     let src_root = match env.get_string(&src_root) {
         Ok(s) => s.to_string_lossy().into_owned(),
@@ -277,8 +277,8 @@ pub extern "system" fn Java_com_movtery_zalithlauncher_components_XoyoLoadNative
     mut env: jni::JNIEnv<'local>,
     _class: jni::objects::JClass,
     root: jni::objects::JString<'local>,
-    rels: jni::objects::JObject<'local>,
-    expected: jni::objects::JObject<'local>,
+    rels: jni::objects::JObjectArray<'local>,
+    expected: jni::objects::JObjectArray<'local>,
 ) -> jni::sys::jint {
     let root_str = match env.get_string(&root) {
         Ok(s) => s.to_string_lossy().into_owned(),
