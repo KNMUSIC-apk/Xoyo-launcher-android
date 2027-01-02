@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -58,11 +57,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -88,17 +85,14 @@ import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.Button
 import com.movtery.zalithlauncher.ui.components.LittleTextLabel
-import com.movtery.zalithlauncher.ui.components.CheckChip
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.ShimmerBox
-import com.movtery.zalithlauncher.ui.components.SimpleTextInputField
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.AddonIcon
-import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.AddonVersionItemLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ClassesIdentifier
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DependencyEntry
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DownloadAddonState
@@ -111,7 +105,6 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Scr
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.VersionInfoMap
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.initAll
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.mapWithVersions
-import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.formatNumberByLocale
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import io.ktor.client.plugins.ClientRequestException
@@ -478,39 +471,6 @@ fun DownloadAddonScreen(
                     contentPadding = PaddingValues(all = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    //筛选行：只看正式版 MC + 搜索 MC 版本
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            CheckChip(
-                                selected = viewModel.showOnlyMCRelease,
-                                onClick = {
-                                    viewModel.filterWith(showOnlyMCRelease = viewModel.showOnlyMCRelease.not())
-                                },
-                                label = {
-                                    Text(text = stringResource(R.string.download_addon_show_only_mc_release))
-                                },
-                            )
-
-                            SimpleTextInputField(
-                                modifier = Modifier.weight(1f),
-                                value = viewModel.searchMCVersion,
-                                onValueChange = { viewModel.filterWith(searchMCVersion = it) },
-                                singleLine = true,
-                                textStyle = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
-                                hint = {
-                                    Text(
-                                        text = stringResource(R.string.download_addon_search_mc_versions),
-                                        style = TextStyle(color = onCardColor()).copy(fontSize = 12.sp)
-                                    )
-                                }
-                            )
-                        }
-                    }
-
                     //项目头：图标、名称、简介、统计与下载/收藏
                     when (val projectState = viewModel.projectResult) {
                         is DownloadAddonState.Getting -> {
@@ -565,38 +525,18 @@ fun DownloadAddonScreen(
                                     screenshot = screenshot
                                 )
                             }
+
+                            //XOYO: 项目信息（取代原版本列表位置）
+                            item {
+                                ProjectInfoSection(
+                                    project = project,
+                                    classes = viewModel.classes
+                                )
+                            }
                         }
                         is DownloadAddonState.Error -> {}
                     }
 
-                    if (versions.result.isNotEmpty()) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                                )
-                                Text(
-                                    text = stringResource(R.string.download_addon_versions_title),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                            }
-                        }
-
-                        items(
-                            items = versions.result,
-                            key = { "grp_${it.gameVersion}_${it.loader?.getDisplayName()}" }
-                        ) { info ->
-                            AddonVersionItemLayout(
-                                modifier = Modifier.fillMaxWidth(),
-                                infoMap = info,
-                                installedChecker = installedChecker,
-                                onItemClicked = { version ->
-                                    chooserInitial = version
-                                    showChooser = true
-                                }
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -673,7 +613,6 @@ private fun ProjectHeader(
                 iconSize = 16.dp,
                 textStyle = MaterialTheme.typography.labelMedium
             )
-            Spacer(Modifier.weight(1f))
             IconButton(
                 modifier = Modifier
                     .clip(shape = CircleShape)
@@ -757,6 +696,68 @@ private fun ProjectHeaderShimmer() {
                 modifier = Modifier.fillMaxWidth(0.4f).height(14.dp)
                     .clip(RoundedCornerShape(4.dp))
             )
+        }
+    }
+}
+
+/**
+ * XOYO: 项目信息区——作者、下载量、跟随数、分类与平台，
+ * 位于截图下方（原版本列表的位置）。
+ */
+@Composable
+private fun ProjectInfoSection(
+    project: PlatformProject,
+    classes: PlatformClasses
+) {
+    val context = LocalContext.current
+    val rows = buildList {
+        project.platformAuthors()?.takeIf { it.isNotEmpty() }?.let { authors ->
+            add(R.string.download_addon_info_authors to authors.joinToString(", "))
+        }
+        add(
+            R.string.download_addon_info_downloads to
+                formatNumberByLocale(context, project.platformDownloadCount())
+        )
+        project.platformFollows()?.let { follows ->
+            add(
+                R.string.download_addon_info_followers to
+                    formatNumberByLocale(context, follows)
+            )
+        }
+        project.platformCategories(classes)?.takeIf { it.isNotEmpty() }?.let { codes ->
+            add(
+                R.string.download_addon_info_categories to
+                    codes.joinToString(" • ") { stringResource(it.getDisplayName()) }
+            )
+        }
+        add(R.string.download_addon_info_platform to project.platform().displayName)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.download_addon_info_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        rows.forEach { (labelRes, value) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    modifier = Modifier.width(112.dp),
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

@@ -526,6 +526,12 @@
     <string name="download_chooser_loader">Loader</string>
     <string name="download_chooser_mod_version">Mod version</string>
     <string name="download_chooser_no_matching_file">No file matches the selected Minecraft version and loader</string>
+    <string name="download_addon_info_title">Information</string>
+    <string name="download_addon_info_authors">Authors</string>
+    <string name="download_addon_info_downloads">Downloads</string>
+    <string name="download_addon_info_followers">Followers</string>
+    <string name="download_addon_info_categories">Categories</string>
+    <string name="download_addon_info_platform">Platform</string>
     <!-- Button opening the project page on Modrinth or CurseForge -->
     <string name="download_addon_project_link">Project Page</string>
     <!-- Button opening the source code page of a project -->

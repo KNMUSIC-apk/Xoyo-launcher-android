@@ -211,6 +211,12 @@
     <string name="download_chooser_loader">Trình nạp mod</string>
     <string name="download_chooser_mod_version">Phiên bản của mod</string>
     <string name="download_chooser_no_matching_file">Không có file nào khớp với phiên bản Minecraft và trình nạp đã chọn</string>
+    <string name="download_addon_info_title">Thông tin</string>
+    <string name="download_addon_info_authors">Tác giả</string>
+    <string name="download_addon_info_downloads">Lượt tải</string>
+    <string name="download_addon_info_followers">Lượt theo dõi</string>
+    <string name="download_addon_info_categories">Phân loại</string>
+    <string name="download_addon_info_platform">Nền tảng</string>
     <string name="download_addon_project_link">Trang dự án</string>
     <string name="download_addon_source_link">Xem code nguồn</string>
     <string name="download_addon_issues_link">Báo lỗi</string>

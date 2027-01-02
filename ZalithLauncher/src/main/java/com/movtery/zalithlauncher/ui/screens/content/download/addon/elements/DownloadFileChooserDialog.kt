@@ -331,11 +331,13 @@ private fun ChooserDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
+        modifier = modifier,
         expanded = expanded && enabled,
         onExpandedChange = { if (enabled) expanded = it }
     ) {
         OutlinedTextField(
-            modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            modifier = Modifier.fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             value = options.getOrNull(selectedIndex).orEmpty(),
             onValueChange = {},
             readOnly = true,
