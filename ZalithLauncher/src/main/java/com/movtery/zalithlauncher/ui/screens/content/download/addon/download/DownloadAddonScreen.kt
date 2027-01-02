@@ -725,10 +725,12 @@ private fun ProjectInfoSection(
             )
         }
         project.platformCategories(classes)?.takeIf { it.isNotEmpty() }?.let { codes ->
-            add(
-                R.string.download_addon_info_categories to
-                    codes.joinToString(" • ") { stringResource(it.getDisplayName()) }
-            )
+            var categoriesText = ""
+            for ((index, code) in codes.withIndex()) {
+                if (index > 0) categoriesText += " • "
+                categoriesText += stringResource(code.getDisplayName())
+            }
+            add(R.string.download_addon_info_categories to categoriesText)
         }
         add(R.string.download_addon_info_platform to project.platform().displayName)
     }
