@@ -520,6 +520,12 @@
     <string name="download_addon_loading_dep_project">Loading and caching dependency project, ID: %s</string>
     <!-- Title of the related links section on a project detail page -->
     <string name="download_addon_links">Related Links</string>
+    <string name="download_addon_versions_title">Versions</string>
+    <string name="download_chooser_title">Download %1$s</string>
+    <string name="download_chooser_mc_version">Minecraft version</string>
+    <string name="download_chooser_loader">Loader</string>
+    <string name="download_chooser_mod_version">Mod version</string>
+    <string name="download_chooser_no_matching_file">No file matches the selected Minecraft version and loader</string>
     <!-- Button opening the project page on Modrinth or CurseForge -->
     <string name="download_addon_project_link">Project Page</string>
     <!-- Button opening the source code page of a project -->

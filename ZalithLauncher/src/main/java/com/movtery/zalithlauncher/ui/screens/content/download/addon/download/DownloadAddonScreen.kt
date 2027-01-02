@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,9 +34,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,9 +56,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -79,6 +86,8 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
+import com.movtery.zalithlauncher.ui.components.Button
+import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.CheckChip
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.ShimmerBox
@@ -95,12 +104,14 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Dep
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DownloadAddonState
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DownloadAddonVersionLoading
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FavoriteIdentifier
+import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.favoriteStateText
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ProjectUrlsContent
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ScreenshotItemLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.VersionInfoMap
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.initAll
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.mapWithVersions
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.utils.formatNumberByLocale
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import io.ktor.client.plugins.ClientRequestException
 import kotlinx.coroutines.CancellationException
@@ -132,6 +143,9 @@ private class DownloadScreenViewModel(
     var versionsResult by mutableStateOf<DownloadAddonState<List<VersionInfoMap>>>(DownloadAddonState.Getting())
     var versionsLoading by mutableStateOf<DownloadAddonVersionLoading>(DownloadAddonVersionLoading.None)
         private set
+
+    /** 原始版本列表（已初始化文件），供下载选择对话框使用 */
+    val projectVersions: List<PlatformVersion> get() = rawVersions
 
     var showOnlyMCRelease by mutableStateOf(true)
     var searchMCVersion by mutableStateOf("")
@@ -351,6 +365,45 @@ fun DownloadAddonScreen(
 ) {
     val viewModel: DownloadScreenViewModel = rememberDownloadAddonViewModel(key)
 
+    // XOYO: 下载文件选择对话框——先选 MC 版本/加载器/模组版本，确认后走原来的
+    // 安装流程（目标版本与依赖选择）。从页首下载按钮或点任一版本行打开。
+    var showChooser by remember { mutableStateOf(false) }
+    var chooserInitial by remember { mutableStateOf<PlatformVersion?>(null) }
+
+    fun confirmChosen(version: PlatformVersion) {
+        val deps = version.platformDependencies().mapNotNull { dep ->
+            val depKey = dep.cacheKey()
+            val project = viewModel.cachedDependencyProject[depKey]
+            when {
+                project != null -> DependencyEntry(dep, project)
+                viewModel.notFoundDependencyProjects.contains(depKey) ->
+                    DependencyEntry(dep, null, notFound = true)
+                viewModel.failedDependencyProjects.contains(depKey) ->
+                    DependencyEntry(dep, null)
+                //依赖项目信息仍在获取中
+                else -> null
+            }
+        }
+        onItemClicked(viewModel.classes, version, key.iconUrl, deps)
+    }
+
+    val projectTitle = (viewModel.projectResult as? DownloadAddonState.Success)
+        ?.result?.first?.platformTitle()
+
+    if (showChooser) {
+        DownloadFileChooserDialog(
+            title = stringResource(R.string.download_chooser_title, projectTitle.orEmpty()),
+            iconUrl = key.iconUrl,
+            versions = viewModel.projectVersions,
+            initialVersion = chooserInitial,
+            onDismiss = { showChooser = false },
+            onConfirm = { version ->
+                showChooser = false
+                confirmChosen(version)
+            }
+        )
+    }
+
     BaseScreen(
         levels1 = listOf(
             Pair(nestedNavKeyClass ?: NestedNavKey.Download::class.java, mainScreenKey)
@@ -358,400 +411,351 @@ fun DownloadAddonScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(key, currentKey, false),
     ) { isVisible ->
-        Row(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val versionCtx = rememberAnimatedContext(isVisible = isVisible)
-            Versions(
-                modifier = Modifier
-                    .weight(versionsUIWeight)
-                    .fillMaxHeight()
-                    .animated(versionCtx),
-                viewModel = viewModel,
-                installedChecker = installedChecker,
-                onReload = { viewModel.getVersions() },
-                onItemClicked = { version ->
-                    val deps = version.platformDependencies().mapNotNull { dep ->
-                        val key = dep.cacheKey()
-                        val project = viewModel.cachedDependencyProject[key]
-                        when {
-                            project != null -> DependencyEntry(dep, project)
-                            viewModel.notFoundDependencyProjects.contains(key) ->
-                                DependencyEntry(dep, null, notFound = true)
-                            viewModel.failedDependencyProjects.contains(key) ->
-                                DependencyEntry(dep, null)
-                            //依赖项目信息仍在获取中
-                            else -> null
-                        }
-                    }
-                    onItemClicked(viewModel.classes, version, key.iconUrl, deps)
-                },
-            )
-
-            val projectCtx = rememberAnimatedContext(isVisible = isVisible)
-            ProjectInfo(
-                modifier = Modifier
-                    .weight(projectUIWeight)
-                    .fillMaxHeight()
-                    .padding(vertical = 12.dp)
-                    .padding(end = 12.dp)
-                    .animated(projectCtx, from = AnimatedDirection.Right),
-                projectResult = viewModel.projectResult,
-                platform = key.platform,
-                projectId = key.projectId,
-                classes = viewModel.classes,
-                onReload = { viewModel.getProject() },
-                openLink = { url ->
-                    eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
-                }
-            )
-        }
-    }
-}
-
-/**
- * 所有版本列表
- */
-@Composable
-private fun Versions(
-    modifier: Modifier = Modifier,
-    viewModel: DownloadScreenViewModel,
-    installedChecker: ((PlatformVersion) -> InstalledMod?)? = null,
-    onReload: () -> Unit = {},
-    onItemClicked: (PlatformVersion) -> Unit = {}
-) {
-    when (val versions = viewModel.versionsResult) {
-        is DownloadAddonState.Getting -> {
-            Box(
-                modifier.padding(all = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+        val pageCtx = rememberAnimatedContext(isVisible = isVisible)
+        when (val versions = viewModel.versionsResult) {
+            is DownloadAddonState.Getting -> {
+                Box(
+                    Modifier.fillMaxSize().padding(all = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Column(
-                        modifier = Modifier.animateContentSize()
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        when (val state = viewModel.versionsLoading) {
-                            is DownloadAddonVersionLoading.None -> {}
-                            is DownloadAddonVersionLoading.StartLoadPage -> {
-                                Text(
-                                    text = stringResource(R.string.download_addon_loading_page_data),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                            is DownloadAddonVersionLoading.LoadingPage -> {
-                                Text(
-                                    text = stringResource(R.string.download_addon_loaded_chunk_page, state.chunk, state.page),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
+                        Column(
+                            modifier = Modifier.animateContentSize()
+                        ) {
+                            when (val state = viewModel.versionsLoading) {
+                                is DownloadAddonVersionLoading.None -> {}
+                                is DownloadAddonVersionLoading.StartLoadPage -> {
+                                    Text(
+                                        text = stringResource(R.string.download_addon_loading_page_data),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                is DownloadAddonVersionLoading.LoadingPage -> {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.download_addon_loaded_chunk_page,
+                                            state.chunk, state.page
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
+                        LinearWavyProgressIndicator(
+                            modifier = Modifier.width(168.dp),
+                            wavelength = 32.dp
+                        )
                     }
-                    LinearWavyProgressIndicator(
-                        modifier = Modifier.width(168.dp),
-                        wavelength = 32.dp
+                }
+            }
+            is DownloadAddonState.Error -> {
+                Box(Modifier.fillMaxSize().padding(all = 12.dp)) {
+                    ScalingLabel(
+                        modifier = Modifier.align(Alignment.Center),
+                        text = {
+                            AndroidStringText(
+                                text = androidText(
+                                    R.string.download_addon_failed_to_get_versions,
+                                    versions.message
+                                )
+                            )
+                        },
+                        onClick = { viewModel.getVersions() }
                     )
                 }
             }
-        }
-        is DownloadAddonState.Success -> {
-            Column(modifier = modifier) {
-                //简单过滤条件
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CheckChip(
-                        selected = viewModel.showOnlyMCRelease,
-                        onClick = {
-                            viewModel.filterWith(showOnlyMCRelease = viewModel.showOnlyMCRelease.not())
-                        },
-                        label = {
-                            Text(text = stringResource(R.string.download_addon_show_only_mc_release))
-                        },
-                    )
-
-                    SimpleTextInputField(
-                        modifier = Modifier.weight(1f),
-                        value = viewModel.searchMCVersion,
-                        onValueChange = { viewModel.filterWith(searchMCVersion = it) },
-                        singleLine = true,
-                        textStyle = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
-                        hint = {
-                            Text(
-                                text = stringResource(R.string.download_addon_search_mc_versions),
-                                style = TextStyle(color = onCardColor()).copy(fontSize = 12.sp)
-                            )
-                        }
-                    )
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                )
-
-                val scrollState = rememberLazyListState()
-
-                LaunchedEffect(Unit) {
-                    delay(100L.milliseconds)
-                    runCatching {
-                        val result = versions.result
-                        val index = versions.result.indexOfFirst { it.isAdapt }
-                        if (index >= 0 && index < result.size) {
-                            //自动滚动到适配的资源版本
-                            scrollState.animateScrollToItem(index)
-                        }
-                    }
-                }
-
+            is DownloadAddonState.Success -> {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    state = scrollState
+                    modifier = Modifier.fillMaxSize().animated(pageCtx),
+                    contentPadding = PaddingValues(all = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(
-                        items = versions.result,
-                        key = { "${it.gameVersion}_${it.loader?.getDisplayName()}" }
-                    ) { info ->
-                        AddonVersionItemLayout(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            infoMap = info,
-                            installedChecker = installedChecker,
-                            onItemClicked = onItemClicked
-                        )
+                    //筛选行：只看正式版 MC + 搜索 MC 版本
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CheckChip(
+                                selected = viewModel.showOnlyMCRelease,
+                                onClick = {
+                                    viewModel.filterWith(showOnlyMCRelease = viewModel.showOnlyMCRelease.not())
+                                },
+                                label = {
+                                    Text(text = stringResource(R.string.download_addon_show_only_mc_release))
+                                },
+                            )
+
+                            SimpleTextInputField(
+                                modifier = Modifier.weight(1f),
+                                value = viewModel.searchMCVersion,
+                                onValueChange = { viewModel.filterWith(searchMCVersion = it) },
+                                singleLine = true,
+                                textStyle = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
+                                hint = {
+                                    Text(
+                                        text = stringResource(R.string.download_addon_search_mc_versions),
+                                        style = TextStyle(color = onCardColor()).copy(fontSize = 12.sp)
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    //项目头：图标、名称、简介、统计与下载/收藏
+                    when (val projectState = viewModel.projectResult) {
+                        is DownloadAddonState.Getting -> {
+                            item { ProjectHeaderShimmer() }
+                        }
+                        is DownloadAddonState.Success -> {
+                            val (project, mcmod) = projectState.result
+                            item {
+                                ProjectHeader(
+                                    project = project,
+                                    mcmod = mcmod,
+                                    classes = viewModel.classes,
+                                    platform = key.platform,
+                                    projectId = key.projectId,
+                                    downloadEnabled = viewModel.projectVersions.isNotEmpty(),
+                                    onDownloadClick = {
+                                        chooserInitial = null
+                                        showChooser = true
+                                    }
+                                )
+                            }
+
+                            //相关链接
+                            val urls = project.platformUrls(viewModel.classes)
+                            if (!urls.isAllNull()) {
+                                item {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.download_addon_links),
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+
+                                        ProjectUrlsContent(
+                                            platform = project.platform(),
+                                            urls = urls,
+                                            mcmod = mcmod,
+                                            openLink = { url ->
+                                                eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+
+                            //屏幕截图
+                            items(project.platformScreenshots()) { screenshot ->
+                                ScreenshotItemLayout(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    screenshot = screenshot
+                                )
+                            }
+                        }
+                        is DownloadAddonState.Error -> {}
+                    }
+
+                    if (versions.result.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                                )
+                                Text(
+                                    text = stringResource(R.string.download_addon_versions_title),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
+                        }
+
+                        items(
+                            items = versions.result,
+                            key = { "grp_${it.gameVersion}_${it.loader?.getDisplayName()}" }
+                        ) { info ->
+                            AddonVersionItemLayout(
+                                modifier = Modifier.fillMaxWidth(),
+                                infoMap = info,
+                                installedChecker = installedChecker,
+                                onItemClicked = { version ->
+                                    chooserInitial = version
+                                    showChooser = true
+                                }
+                            )
+                        }
                     }
                 }
-            }
-        }
-        is DownloadAddonState.Error -> {
-            Box(modifier.padding(all = 12.dp)) {
-                ScalingLabel(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = {
-                        AndroidStringText(
-                            text = androidText(
-                                R.string.download_addon_failed_to_get_versions,
-                                versions.message
-                            )
-                        )
-                    },
-                    onClick = onReload
-                )
             }
         }
     }
 }
 
 /**
- * 项目信息板块
+ * XOYO: 项目头——图标、标题、简介、统计行（下载量/跟随/分类），
+ * 右下角类型标识、收藏按钮与下载按钮（打开文件选择对话框）。
  */
 @Composable
-private fun ProjectInfo(
-    modifier: Modifier = Modifier,
-    projectResult: DownloadAddonState<Pair<PlatformProject, AddonProjectInfo?>>,
+private fun ProjectHeader(
+    project: PlatformProject,
+    mcmod: AddonProjectInfo?,
+    classes: PlatformClasses,
     platform: Platform,
     projectId: String,
-    classes: PlatformClasses,
-    onReload: () -> Unit = {},
-    openLink: (url: String) -> Unit = {}
+    downloadEnabled: Boolean,
+    onDownloadClick: () -> Unit
 ) {
     val context = LocalContext.current
-    BackgroundCard(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge
-    ) {
-        Box(modifier = Modifier) {
-            when (projectResult) {
-                is DownloadAddonState.Getting -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(all = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        //图标、标题、简介的骨架
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                ShimmerBox(
-                                    modifier = Modifier
-                                        .clip(shape = RoundedCornerShape(10.dp))
-                                        .size(72.dp)
-                                )
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    //标题
-                                    ShimmerBox(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.6f)
-                                            .height(20.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                    )
-                                    //简介
-                                    ShimmerBox(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.9f)
-                                            .height(16.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                is DownloadAddonState.Success -> {
-                    val (project, mcmod) = projectResult.result
-                    //项目基本信息
-                    val platform = remember { project.platform() }
-                    val iconUrl = remember { project.platformIconUrl() }
-                    val title = remember { project.platformTitle() }
-                    val summary = remember { project.platformSummary() }
-                    val urls = remember(classes) { project.platformUrls(classes) }
-                    val screenshots = remember { project.platformScreenshots() }
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(all = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        //图标、标题、简介
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                AddonIcon(
-                                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
-                                    size = 72.dp,
-                                    iconUrl = iconUrl
-                                )
-                                //标题、简介
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = mcmod.getMcmodTitle(title, context),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = summary,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-
-                        //相关链接
-                        if (!urls.isAllNull()) {
-                            item {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.download_addon_links),
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-
-                                    ProjectUrlsContent(
-                                        platform = platform,
-                                        urls = urls,
-                                        mcmod = mcmod,
-                                        openLink = openLink,
-                                    )
-                                }
-                            }
-                        }
-
-                        //屏幕截图
-                        items(screenshots) { screenshot ->
-                            ScreenshotItemLayout(
-                                modifier = Modifier.fillMaxWidth(),
-                                screenshot = screenshot
-                            )
-                        }
-                    }
-                }
-                is DownloadAddonState.Error -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(all = 12.dp)
-                    ) {
-                        ScalingLabel(
-                            modifier = Modifier.align(Alignment.Center),
-                            text = {
-                                AndroidStringText(
-                                    text = androidText(
-                                        R.string.download_addon_failed_to_get_project,
-                                        projectResult.message
-                                    )
-                                )
-                            },
-                            onClick = onReload
+    var isFavorite by remember(platform, projectId) {
+        mutableStateOf(FavoriteProjectsRepository.isFavorite(platform, projectId))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AddonIcon(
+                modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)),
+                size = 56.dp,
+                iconUrl = project.platformIconUrl()
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = mcmod.getMcmodTitle(project.platformTitle(), context),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = project.platformSummary(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HeaderStat(
+                        iconRes = R.drawable.ic_download_2_outlined,
+                        text = formatNumberByLocale(context, project.platformDownloadCount())
+                    )
+                    project.platformFollows()?.let { follows ->
+                        HeaderStat(
+                            iconRes = R.drawable.ic_favorite_outlined,
+                            text = formatNumberByLocale(context, follows)
                         )
                     }
+                    project.platformCategories(classes)?.take(2)?.forEach { code ->
+                        LittleTextLabel(text = stringResource(code.getDisplayName()))
+                    }
                 }
             }
+        }
 
-            // 资源类型、收藏开关
-            Row(
-                modifier = Modifier.padding(all = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClassesIdentifier(
-                    classes = classes,
-                    iconSize = 16.dp,
-                    textStyle = MaterialTheme.typography.labelMedium
-                )
-
-                val isFavorite = FavoriteProjectsRepository.isFavorite(platform, projectId)
-                FavoriteIdentifier(
-                    isFavorite = isFavorite,
-                    iconSize = 16.dp,
-                    textStyle = MaterialTheme.typography.labelMedium,
-                    onClick = {
-                        if (isFavorite) {
-                            FavoriteProjectsRepository.unfavorite(platform, projectId)
-                        } else {
-                            //项目数据未就绪时无法生成收藏缓存，忽略此次操作
-                            (projectResult as? DownloadAddonState.Success)
-                                ?.result?.first?.let { project ->
-                                    FavoriteProjectsRepository.favorite(project, classes)
-                                }
-                        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ClassesIdentifier(
+                classes = classes,
+                iconSize = 16.dp,
+                textStyle = MaterialTheme.typography.labelMedium
+            )
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                modifier = Modifier
+                    .clip(shape = CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                onClick = {
+                    if (isFavorite) {
+                        FavoriteProjectsRepository.unfavorite(platform, projectId)
+                        isFavorite = false
+                    } else {
+                        FavoriteProjectsRepository.favorite(project, classes)
+                        isFavorite = true
                     }
+                }
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (isFavorite) R.drawable.ic_favorite_filled
+                        else R.drawable.ic_favorite_outlined
+                    ),
+                    contentDescription = favoriteStateText(isFavorite),
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Button(
+                onClick = onDownloadClick,
+                enabled = downloadEnabled
+            ) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    painter = painterResource(R.drawable.ic_download_2_outlined),
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(text = stringResource(R.string.generic_download))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderStat(iconRes: Int, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            modifier = Modifier.size(16.dp),
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** 项目信息加载中的骨架：图标与标题/简介占位 */
+@Composable
+private fun ProjectHeaderShimmer() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ShimmerBox(
+            modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)).size(56.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ShimmerBox(
+                modifier = Modifier.fillMaxWidth(0.6f).height(22.dp)
+                    .clip(RoundedCornerShape(4.dp))
+            )
+            ShimmerBox(
+                modifier = Modifier.fillMaxWidth(0.9f).height(15.dp)
+                    .clip(RoundedCornerShape(4.dp))
+            )
+            ShimmerBox(
+                modifier = Modifier.fillMaxWidth(0.4f).height(14.dp)
+                    .clip(RoundedCornerShape(4.dp))
+            )
         }
     }
 }
