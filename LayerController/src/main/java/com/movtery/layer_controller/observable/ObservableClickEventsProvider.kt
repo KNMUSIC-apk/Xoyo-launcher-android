@@ -30,6 +30,10 @@ abstract class ObservableClickEventsProvider {
     abstract fun onRemoveAllEvents(type: ClickEvent.Type)
     abstract fun onAddEvent(event: ClickEvent)
     abstract fun onRemoveEvent(event: ClickEvent)
+    abstract fun onSwapEventsAt(firstIndex: Int, secondIndex: Int)
+    abstract fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent)
+    abstract fun onAppendEvent(event: ClickEvent)
+    abstract fun onRemoveEventOccurrence(event: ClickEvent, occurrence: Int)
 }
 
 /**
@@ -50,6 +54,18 @@ fun clickEventsProvider(data: ObservableNormalData): ObservableClickEventsProvid
         }
         override fun onRemoveEvent(event: ClickEvent) {
             data.removeEvent(event)
+        }
+        override fun onSwapEventsAt(firstIndex: Int, secondIndex: Int) {
+            data.swapEventAt(firstIndex, secondIndex)
+        }
+        override fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+            data.replaceEventOccurrence(event, occurrence, newEvent)
+        }
+        override fun onAppendEvent(event: ClickEvent) {
+            data.appendEvent(event)
+        }
+        override fun onRemoveEventOccurrence(event: ClickEvent, occurrence: Int) {
+            data.removeEventOccurrence(event, occurrence)
         }
     }
 }
@@ -73,7 +89,19 @@ fun joystickLockEventsProvider(data: ObservableJoystickData): ObservableClickEve
             data.addLockEvent(event)
         }
         override fun onRemoveEvent(event: ClickEvent) {
-            data.removeLockEvent { it == event }
+            data.removeLockEvent { it.type == event.type && it.key == event.key }
+        }
+        override fun onSwapEventsAt(firstIndex: Int, secondIndex: Int) {
+            data.swapLockEventAt(firstIndex, secondIndex)
+        }
+        override fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+            data.replaceLockEventOccurrence(event, occurrence, newEvent)
+        }
+        override fun onAppendEvent(event: ClickEvent) {
+            data.appendLockEvent(event)
+        }
+        override fun onRemoveEventOccurrence(event: ClickEvent, occurrence: Int) {
+            data.removeLockEventOccurrence(event, occurrence)
         }
     }
 }
@@ -100,7 +128,19 @@ fun joystickDirectionEventsProvider(
             data.addDirectionEvent(direction, event)
         }
         override fun onRemoveEvent(event: ClickEvent) {
-            data.removeDirectionEvent(direction) { it == event }
+            data.removeDirectionEvent(direction) { it.type == event.type && it.key == event.key }
+        }
+        override fun onSwapEventsAt(firstIndex: Int, secondIndex: Int) {
+            data.swapDirectionEventAt(direction, firstIndex, secondIndex)
+        }
+        override fun onReplaceEventOccurrence(event: ClickEvent, occurrence: Int, newEvent: ClickEvent) {
+            data.replaceDirectionEventOccurrence(direction, event, occurrence, newEvent)
+        }
+        override fun onAppendEvent(event: ClickEvent) {
+            data.appendDirectionEvent(direction, event)
+        }
+        override fun onRemoveEventOccurrence(event: ClickEvent, occurrence: Int) {
+            data.removeDirectionEventOccurrence(direction, event, occurrence)
         }
     }
 }

@@ -122,6 +122,15 @@
     <string name="version_card_background">Nền thẻ phiên bản</string>
     <string name="unpack_screen_launcher">Thành phần cần thiết cho launcher</string>
     <string name="main_launch_game">Khởi động</string>
+    <string name="launch_info_title">Đang khởi động game</string>
+    <string name="launch_info_game_info">THÔNG TIN GAME</string>
+    <string name="launch_info_version">Phiên bản</string>
+    <string name="launch_info_loader">Loader</string>
+    <string name="launch_info_renderer">Trình kết xuất</string>
+    <string name="launch_info_plugin">PLUGIN</string>
+    <string name="launch_info_preparing">ĐANG CHUẨN BỊ MÔI TRƯỜNG</string>
+    <string name="launch_info_waiting">Đang chuẩn bị…</string>
+    <string name="launch_info_step">Bước %1$d/%2$d</string>
     <string name="main_task_menu">Menu tác vụ</string>
     <string name="download_category_game">Trò chơi</string>
     <string name="download_category_resource_pack">Gói tài nguyên</string>
@@ -195,6 +204,19 @@
     <string name="download_addon_dependency_projects">Phụ thuộc</string>
     <string name="download_addon_optional_projects">Không bắt buộc</string>
     <string name="download_addon_links">Liên kết liên quan</string>
+    <!-- XOYO: Trang chi tiết tài nguyên & hộp thoại chọn file -->
+    <string name="download_addon_versions_title">Phiên bản</string>
+    <string name="download_chooser_title">Tải xuống %1$s</string>
+    <string name="download_chooser_mc_version">Phiên bản Minecraft</string>
+    <string name="download_chooser_loader">Trình nạp mod</string>
+    <string name="download_chooser_mod_version">Phiên bản của mod</string>
+    <string name="download_chooser_no_matching_file">Không có file nào khớp với phiên bản Minecraft và trình nạp đã chọn</string>
+    <string name="download_addon_info_title">Thông tin</string>
+    <string name="download_addon_info_authors">Tác giả</string>
+    <string name="download_addon_info_downloads">Lượt tải</string>
+    <string name="download_addon_info_followers">Lượt theo dõi</string>
+    <string name="download_addon_info_categories">Phân loại</string>
+    <string name="download_addon_info_platform">Nền tảng</string>
     <string name="download_addon_project_link">Trang dự án</string>
     <string name="download_addon_source_link">Xem code nguồn</string>
     <string name="download_addon_issues_link">Báo lỗi</string>
@@ -619,6 +641,8 @@
     <string name="settings_renderer_max_refresh_rate_summary">Yêu cầu màn hình chuyển sang tần số quét cao nhất hỗ trợ ở độ phân giải hiện tại, giúp bỏ giới hạn khung hình trên một số thiết bị</string>
     <string name="settings_renderer_shader_dump_title">Xuất log shader</string>
     <string name="settings_renderer_shader_dump_summary">Ghi shader đã chuyển đổi ra log, dành cho debug đồ họa</string>
+    <string name="settings_rust_load_title">Tăng tốc load bằng Rust</string>
+    <string name="settings_rust_load_summary">Dùng lõi Rust native để giải nén gói runtime và sao chép/kiểm tra component song song lúc load, rút ngắn đoạn từ lúc bấm Chơi tới logo Mojang. Tắt để quay về cách làm bằng Java.</string>
     <string name="settings_renderer_pre_warm_title">Kiểm tra trước khi chọn phiên bản</string>
     <string name="settings_renderer_pre_warm_summary">Sau khi bạn chọn phiên bản ở sảnh, launcher kiểm tra trước file game và quét mods ở nền để bấm Chơi vào game nhanh hơn. Mọi thay đổi đều được phát hiện và kiểm tra lại tự động.</string>
     <string name="settings_renderer_vulkan_driver_system_title">Dùng driver Vulkan hệ thống</string>
@@ -835,6 +859,12 @@
     <string name="control_editor_edit_event_launcher_mouse_right">Chuột phải</string>
     <string name="control_editor_edit_event_key">Phím</string>
     <string name="control_editor_edit_event_key_value">Mã phím: %s</string>
+    <string name="control_editor_edit_event_sequence_hint">Nhấn giữ rồi kéo một mục để đổi thứ tự thực thi</string>
+    <string name="control_editor_edit_event_sequence_empty">Chưa có phím hoặc nút chuột nào. Thêm ở phía trên.</string>
+    <string name="control_editor_edit_event_sequence_hold_repeat">Giữ để lặp lại chuỗi (tắt = nhấn một lần chạy hết một lượt)</string>
+    <string name="control_editor_edit_event_step_repeat">Số lần lặp</string>
+    <string name="control_editor_edit_event_step_delay">Độ trễ sau mỗi lần nhấn (ms)</string>
+    <string name="control_editor_edit_event_step_repeat_note">Lặp lại từ bước này đến cuối chuỗi</string>
     <string name="control_editor_edit_event_swipple">Kéo thả</string>
     <string name="control_editor_edit_event_penetrable">Kéo chuột theo</string>
     <string name="control_editor_edit_event_toggleable">Bật/tắt được</string>

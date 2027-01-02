@@ -31,7 +31,7 @@ internal class HomeLayout(
     val maxListHeight = rowHeight * (listBudget / rowHeight).toInt().coerceAtLeast(2)
 
     companion object {
-        val DividerHeight = 24.dp
+        val DividerHeight = 16.dp
         val TitleGap = 4.dp
     }
 }

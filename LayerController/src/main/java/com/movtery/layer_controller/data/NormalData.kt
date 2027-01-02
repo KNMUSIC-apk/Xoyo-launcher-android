@@ -61,7 +61,10 @@ data class NormalData(
     @SerialName("isPenetrable")
     val isPenetrable: Boolean,
     @SerialName("isToggleable")
-    val isToggleable: Boolean
+    val isToggleable: Boolean,
+    /** 按住按钮时循环执行事件链；关闭时单击完整执行一遍 */
+    @SerialName("sequenceHoldRepeat")
+    val sequenceHoldRepeat: Boolean = false
 ): Widget, Modifiable<NormalData> {
     val clickEvents: List<ClickEvent> get() = _clickEvents
 
@@ -83,7 +86,8 @@ data class NormalData(
                 this._clickEvents.isModified(other._clickEvents) ||
                 this.isSwipple != other.isSwipple ||
                 this.isPenetrable != other.isPenetrable ||
-                this.isToggleable != other.isToggleable
+                this.isToggleable != other.isToggleable ||
+                this.sequenceHoldRepeat != other.sequenceHoldRepeat
     }
 }
 
@@ -123,5 +127,6 @@ fun NormalData.cloneNew(): NormalData = NormalData(
     _clickEvents = clickEvents,
     isSwipple = isSwipple,
     isPenetrable = isPenetrable,
-    isToggleable = isToggleable
+    isToggleable = isToggleable,
+    sequenceHoldRepeat = sequenceHoldRepeat
 )

@@ -26,11 +26,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.rotate
 import com.movtery.zalithlauncher.game.account.VersionAccountStore
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +44,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -80,7 +79,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -148,8 +146,6 @@ import com.movtery.zalithlauncher.utils.video.isVideoFile
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -194,7 +190,7 @@ fun LauncherScreen(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .fillMaxSize()
-                    .padding(top = 12.dp, bottom = 12.dp, start = 16.dp, end = 16.dp),
+                    .padding(16.dp),
                 isVisible = isVisible,
                 onLaunchGame = onLaunchGame,
                 onAccounts = { loginMenu ->
@@ -253,7 +249,7 @@ private fun ProfilePanel(
                 .padding(horizontal = 8.dp)
                 .width(328.dp)
                 .height(layout.accountHeight + layout.accountBottomInset + 6.dp)
-                .background(Color(0xFF1A0E22).copy(alpha = 0.38f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(Color(0xFF101216).copy(alpha = 0.38f), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
         )
         AccountBar(
             modifier = Modifier
@@ -346,9 +342,11 @@ private fun PetModelContent(
         }
     }
 
-    // PetLib tính tỉ lệ theo chiều rộng: bề ngang view càng lớn model càng to.
-    // Phóng view vượt khung banner một chút (banner tự cắt theo góc bo ở
-    // SkinPanel) và dịch khung xuống để đầu không chạm viền trên của banner.
+    // Model phóng lớn lấp đầy banner theo hình mẫu: PetLib fit hai trục
+    // requiredHeight/Width bắt buộc kích thước vượt constraint của khung
+    // cha (height thường bị clamp về maxHeight nên các hệ số >1 vô hiệu).
+    // giữ đầu không bị cắt (cách viền trên ~9dp); offset lớn để mép bệ
+    // tài khoản cắt ngang đùi, phần dưới bị che tự nhiên sau bệ.
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center
@@ -356,9 +354,9 @@ private fun PetModelContent(
         val modelHeight = maxHeight
         PetModelView(
             modifier = Modifier
-                .height(modelHeight * 1.28f)
-                .width(modelHeight * 1.86f)
-                .offset(y = modelHeight * 0.12f),
+                .requiredHeight(modelHeight * 2.33f)
+                .requiredWidth(modelHeight * 2.8f)
+                .offset(y = modelHeight * 0.58f),
             skin = skinBytes,
             cape = capeBytes,
             arm = armModel,
@@ -417,7 +415,7 @@ private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean,
     BoxWithConstraints(
         modifier = modifier
             .clip(frameShape)
-            .border(2.dp, Color.White.copy(alpha = 0.3f), frameShape),
+            .border(1.dp, Color.White.copy(alpha = 0.25f), frameShape),
         contentAlignment = Alignment.Center,
     ) {
         val file = bgViewModel?.skinBackgroundFile
@@ -452,7 +450,7 @@ private fun SkinPanel(modifier: Modifier, account: Account?, isVisible: Boolean,
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(10.dp)
+                .padding(12.dp)
         ) {
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(
@@ -504,6 +502,7 @@ private fun AccountLabel(account: Account?) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -529,7 +528,7 @@ private fun AccountBar(
         shape = MaterialTheme.shapes.large,
         influencedByBackground = false,
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1A0E22).copy(alpha = 0.78f),
+            containerColor = Color(0xFF101216).copy(alpha = 0.82f),
             contentColor = Color.White,
         ),
         border = null,
@@ -545,7 +544,7 @@ private fun AccountBar(
                         onAccounts(if (account == null) FirstLoginMenu.NORMAL else FirstLoginMenu.NONE)
                     }
                     .heightIn(min = height)
-                    .padding(start = 14.dp, end = 4.dp),
+                    .padding(start = 16.dp, end = 8.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (account != null) {
@@ -558,7 +557,7 @@ private fun AccountBar(
                     )
                 }
                 Text(
-                    modifier = Modifier.fillMaxWidth().padding(start = 38.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 40.dp),
                     text = account?.username ?: stringResource(R.string.account_add_new_account),
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -613,58 +612,21 @@ private fun AccountBar(
     }
 }
 
-/** Đường ngăn cách có hình thoi ở giữa, như mẫu máy tính. */
+/** Đường kẻ ngang mảnh, yên tĩnh giữa vùng tài khoản và thẻ phiên bản. */
 @Composable
 private fun OrnamentDivider(modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(modifier = modifier.fillMaxWidth().height(HomeLayout.DividerHeight)) {
-        val cy = size.height / 2f
-        val cx = size.width / 2f
-        val gap = 36.dp.toPx()
-        val line = color.copy(alpha = 0.55f)
-        val stroke = 1.5.dp.toPx()
-        drawLine(line, Offset(0f, cy), Offset(cx - gap, cy), strokeWidth = stroke)
-        drawLine(line, Offset(cx + gap, cy), Offset(size.width, cy), strokeWidth = stroke)
-
-        fun diamond(x: Float, r: Float) = Path().apply {
-            moveTo(x, cy - r)
-            lineTo(x + r, cy)
-            lineTo(x, cy + r)
-            lineTo(x - r, cy)
-            close()
-        }
-        drawPath(diamond(cx, 7.dp.toPx()), color)
-        drawPath(diamond(cx - gap, 3.dp.toPx()), line)
-        drawPath(diamond(cx + gap, 3.dp.toPx()), line)
-    }
-}
-
-/** Một vệt sáng ngắn, nghỉ giữa các lần và không chạy khi giảm chuyển động. */
-@Composable
-private fun Modifier.launchShimmer(active: Boolean): Modifier {
-    val position = remember { Animatable(-1f) }
-    val enabled = active && MotionPrefs.spec.loops
-    LaunchedEffect(enabled) {
-        if (enabled) {
-            while (isActive) {
-                delay(5000)
-                position.snapTo(-1f)
-                position.animateTo(2f, tween(durationMillis = 850, easing = LinearEasing))
-            }
-        } else {
-            position.snapTo(-1f)
-        }
-    }
-    return drawWithContent {
-        drawContent()
-        if (enabled && position.value >= 0f && position.value <= 1.5f) {
-            val x = position.value * size.width
-            drawRect(brush = Brush.linearGradient(
-                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
-                start = Offset(x - size.width * 0.25f, size.height),
-                end = Offset(x + size.width * 0.25f, 0f),
-            ))
-        }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(HomeLayout.DividerHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        )
     }
 }
 
@@ -686,19 +648,25 @@ private fun VersionAccountSelector(version: Version, forceLightContent: Boolean 
         else Toast.makeText(context, R.string.version_account_save_failed, Toast.LENGTH_LONG).show()
     }
     if (selectedId == null) {
-        IconButton(onClick = { expanded = true }) {
+        // Cùng nền + kích thước với nút Cài đặt và Sparkles hai bên:
+        // trước đây là IconButton trong suốt nên nút giữa trông như không có nền.
+        FilledTonalButton(
+            onClick = { expanded = true },
+            modifier = Modifier.width(56.dp).height(48.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+        ) {
             Icon(painterResource(R.drawable.ic_circle_user_round),
                 contentDescription = stringResource(R.string.version_account_title),
                 tint = if (forceLightContent) Color.White else LocalContentColor.current,
-                modifier = Modifier.size(22.dp).rotate(rotation))
+                modifier = Modifier.size(20.dp).rotate(rotation))
         }
     } else {
         Row(
-            modifier = Modifier.widthIn(max = 130.dp).clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
-                .clickable { expanded = true }.padding(horizontal = 6.dp, vertical = 5.dp),
+            modifier = Modifier.widthIn(max = 130.dp).heightIn(min = 48.dp).clip(MaterialTheme.shapes.extraLarge)
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable { expanded = true }.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (chosen != null) PlayerFace(account = chosen, avatarSize = 24.dp)
             else Icon(painterResource(R.drawable.ic_circle_user_round), null, Modifier.size(24.dp))
@@ -781,7 +749,7 @@ private fun VersionsFrame(
  * XOYO: thẻ phiên bản hiện tại kiểu Millida ở sảnh — logo phiên bản bên trái
  * (bấm vào mở danh sách phiên bản để đổi phiên bản), nút Chơi lớn bên phải,
  * các nút phụ (cài đặt phiên bản, tài khoản theo phiên bản, nút Sparkles
- * đổi nền thẻ) nằm ngay dưới nút Chơi.
+ * đổi nền thẻ) nằm cùng hàng với nút Chơi, căn giữa theo chiều dọc với tên phiên bản.
  */
 @Composable
 private fun CurrentVersionCard(
@@ -866,8 +834,8 @@ private fun CurrentVersionCard(
             .fillMaxWidth()
             .clip(shape)
             .border(
-                width = 1.5.dp,
-                color = MaterialTheme.colorScheme.primary,
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
                 shape = shape,
             ),
     ) {
@@ -896,14 +864,14 @@ private fun CurrentVersionCard(
             VersionCardTheme.DEFAULT -> Unit
         }
         Row(
-            modifier = Modifier.padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Ô logo phiên bản: bấm vào để mở danh sách phiên bản chọn phiên bản khác.
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(52.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .background(if (themed) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     .clickable(onClick = onOpenVersionList),
@@ -931,17 +899,55 @@ private fun CurrentVersionCard(
                     )
                 }
             }
-            Column(
-                modifier = Modifier.widthIn(min = 140.dp, max = 176.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Hàng điều khiển: ba nút phụ cùng hàng với nút Khởi động,
+            // căn giữa theo chiều dọc với tên phiên bản bên trái.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                FilledTonalButton(
+                    onClick = onSettings,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = painterResource(R.drawable.ic_settings_filled),
+                        contentDescription = stringResource(R.string.versions_manage_settings),
+                    )
+                }
+                Box(
+                    modifier = Modifier.height(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VersionAccountSelector(version, forceLightContent = themed)
+                }
+                // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
+                FilledTonalButton(
+                    onClick = {
+                        val themes = VersionCardTheme.entries
+                        LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
+                        sparkleSpins++
+                    },
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                ) {
+                    Icon(
+                        modifier = Modifier.size(18.dp).rotate(sparkleRotation),
+                        painter = painterResource(R.drawable.ic_sparkles),
+                        contentDescription = stringResource(R.string.version_card_background),
+                    )
+                }
                 val launchText = stringResource(R.string.main_launch_game)
                 Button(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .widthIn(min = 148.dp, max = 176.dp)
                         .height(52.dp)
-                        .clip(MaterialTheme.shapes.extraLarge)
-                        .launchShimmer(isVisible),
+                        .clip(MaterialTheme.shapes.extraLarge),
                     onClick = onLaunch,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 ) {
@@ -950,46 +956,8 @@ private fun CurrentVersionCard(
                         painter = painterResource(R.drawable.ic_play_arrow_filled),
                         contentDescription = null,
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(text = launchText, maxLines = 1)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FilledTonalButton(
-                        onClick = onSettings,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(18.dp),
-                            painter = painterResource(R.drawable.ic_settings_filled),
-                            contentDescription = stringResource(R.string.versions_manage_settings),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        VersionAccountSelector(version, forceLightContent = themed)
-                    }
-                    // XOYO: nút Sparkles — bấm để đổi nền thẻ phiên bản ngay tại chỗ.
-                    FilledTonalButton(
-                        onClick = {
-                            val themes = VersionCardTheme.entries
-                            LauncherSettings.versionCardTheme.save(themes[(cardTheme.ordinal + 1) % themes.size])
-                            sparkleSpins++
-                        },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(18.dp).rotate(sparkleRotation),
-                            painter = painterResource(R.drawable.ic_sparkles),
-                            contentDescription = stringResource(R.string.version_card_background),
-                        )
-                    }
                 }
             }
         }
@@ -1050,7 +1018,7 @@ private fun ActionMenu(
             if (layout.sideBySide) {
                 Row(
                     modifier = body,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ProfilePanel(Modifier.weight(0.42f).fillMaxHeight(), layout, onAccounts, isVisible)
@@ -1068,11 +1036,10 @@ private fun ActionMenu(
         Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp)
-                .alpha(0.6f),
+                .padding(top = 8.dp),
             text = stringResource(R.string.launcher_official_label, BuildKeys.LAUNCHER_NAME),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }

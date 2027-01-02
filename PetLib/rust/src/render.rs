@@ -21,7 +21,10 @@ pub fn project(v: Vec3, width: f32, height: f32) -> Vec3 {
     let right = Vec3::Y.cross(forward).normalize();
     let up = forward.cross(right);
     let v = v - Vec3::new(0., 15., 0.);
-    let scale = width / 44.;
+    // XOYO: 双轴适配。旧实现仅按宽度缩放，宽矮视图（如大厅横幅 1.45:1）下
+    // 模型竖直跨度（约 36.3，头顶 17.8/脚底 16.3，含翅膀）超过画布高度，
+    // 头顶会被光栅器裁掉——看起来像被什么遮住。38 留有摆动/呼吸余量。
+    let scale = (width / 44.).min(height / 38.);
     Vec3::new(
         width / 2. + v.dot(right) * scale,
         height / 2. - v.dot(up) * scale,

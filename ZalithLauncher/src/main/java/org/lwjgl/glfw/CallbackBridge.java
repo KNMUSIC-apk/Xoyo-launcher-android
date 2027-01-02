@@ -148,6 +148,7 @@ public class CallbackBridge {
     public static volatile int physicalWidth, physicalHeight;
     public static float mouseX, mouseY, deltaX, deltaY;
     private static int sMouseButtonState = 0;
+
     public volatile static boolean holdingAlt, holdingCapslock, holdingCtrl,
             holdingNumlock, holdingShift;
 

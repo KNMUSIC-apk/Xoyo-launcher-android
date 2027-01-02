@@ -86,10 +86,13 @@ fun CrashAiPanel(logFile: File, content: @Composable (onAnalyze: () -> Unit, bus
                     scope.launch {
                         try {
                             val message = INSTRUCTION + (if (wasPartial) "Lưu ý: đây chỉ là phần cuối của log, có thể thiếu nguyên nhân.\n\n" else "") + snapshot
-                            val answer = AiClient.reply(AiProvider.OPENROUTER, "openrouter/auto", key, listOf(AiMessage(true, message)), maxTokens = 220)
+                            val answer = AiClient.reply(AiProvider.OPENROUTER, "openrouter/auto", key, listOf(AiMessage(true, message)), maxTokens = 1200)
                             report = "Phân tích AI (có thể sai; hãy kiểm tra bằng chứng):\n\n$answer"
                         } catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { report = "Không nhận được kết quả AI. Kiểm tra mạng, key và hạn mức OpenRouter; log không được phân tích." }
+                        catch (e: Exception) {
+                            val detail = e.message?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() } ?: "lỗi không xác định"
+                            report = "Không nhận được kết quả AI ($detail). Kiểm tra mạng, key và hạn mức OpenRouter; log không được phân tích."
+                        }
                         finally { busy = false }
                     }
                 }

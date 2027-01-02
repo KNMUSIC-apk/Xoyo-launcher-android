@@ -63,9 +63,11 @@ import com.movtery.zalithlauncher.path.URL_CLOUD_DRIVE_DRIVER_PLUGINS
 import com.movtery.zalithlauncher.path.URL_CLOUD_RENDERER_PLUGINS
 import com.movtery.zalithlauncher.path.URL_GITHUB_DRIVER_PLUGINS
 import com.movtery.zalithlauncher.path.URL_GITHUB_RENDERER_PLUGINS
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.enums.XlpeSwapPolicy
+import com.movtery.zalithlauncher.setting.enums.XacsAffinityPolicy
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedColumn
@@ -421,9 +423,35 @@ fun RendererSettingsScreen(
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
+                        unit = RendererSettings.xoyoAdaptivePerformance,
+                        title = stringResource(R.string.settings_xoyo_adaptive_performance_title),
+                        summary = stringResource(R.string.settings_xoyo_adaptive_performance_summary)
+                    )
+
+                    ListSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = RendererSettings.xacsAffinityPolicy,
+                        items = XacsAffinityPolicy.entries,
+                        title = stringResource(R.string.settings_xoyo_affinity_policy_title),
+                        summary = stringResource(R.string.settings_xoyo_affinity_policy_summary),
+                        getItemText = { stringResource(it.textRes) }
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
                         unit = RendererSettings.dumpShaders,
                         title = stringResource(R.string.settings_renderer_shader_dump_title),
                         summary = stringResource(R.string.settings_renderer_shader_dump_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = LauncherSettings.rustLoadAccelerate,
+                        title = stringResource(R.string.settings_rust_load_title),
+                        summary = stringResource(R.string.settings_rust_load_summary)
                     )
 
                     SwitchSettingsCard(

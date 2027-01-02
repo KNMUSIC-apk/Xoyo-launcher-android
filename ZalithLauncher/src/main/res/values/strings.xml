@@ -328,6 +328,15 @@
     <string name="unpack_screen_jna">Enables Minecraft to directly call low-level OS functions</string>
     <!-- Launch button on the home screen; also the title of the final launch step -->
     <string name="main_launch_game">Launch</string>
+    <string name="launch_info_title">Game is starting</string>
+    <string name="launch_info_game_info">GAME INFO</string>
+    <string name="launch_info_version">Version</string>
+    <string name="launch_info_loader">Loader</string>
+    <string name="launch_info_renderer">Renderer</string>
+    <string name="launch_info_plugin">PLUGIN</string>
+    <string name="launch_info_preparing">PREPARING ENVIRONMENT</string>
+    <string name="launch_info_waiting">Preparing…</string>
+    <string name="launch_info_step">Step %1$d/%2$d</string>
     <!-- Title of the launch step that scans the installed mods -->
     <string name="launch_check_environment">Checking game environment</string>
     <string name="launch_task_duration">Done in %.1fs</string>
@@ -511,6 +520,18 @@
     <string name="download_addon_loading_dep_project">Loading and caching dependency project, ID: %s</string>
     <!-- Title of the related links section on a project detail page -->
     <string name="download_addon_links">Related Links</string>
+    <string name="download_addon_versions_title">Versions</string>
+    <string name="download_chooser_title">Download %1$s</string>
+    <string name="download_chooser_mc_version">Minecraft version</string>
+    <string name="download_chooser_loader">Loader</string>
+    <string name="download_chooser_mod_version">Mod version</string>
+    <string name="download_chooser_no_matching_file">No file matches the selected Minecraft version and loader</string>
+    <string name="download_addon_info_title">Information</string>
+    <string name="download_addon_info_authors">Authors</string>
+    <string name="download_addon_info_downloads">Downloads</string>
+    <string name="download_addon_info_followers">Followers</string>
+    <string name="download_addon_info_categories">Categories</string>
+    <string name="download_addon_info_platform">Platform</string>
     <!-- Button opening the project page on Modrinth or CurseForge -->
     <string name="download_addon_project_link">Project Page</string>
     <!-- Button opening the source code page of a project -->
@@ -1918,6 +1939,8 @@
     <!-- Summary of the shader logging switch in the Renderer settings tab -->
     <string name="settings_renderer_shader_dump_summary">Output the converted shader code during game runtime to a log file for easier debugging and graphics rendering analysis</string>
     <!-- Switch title in the Renderer settings tab to pre-warm game files after picking a version in the lobby -->
+    <string name="settings_rust_load_title">Rust load acceleration</string>
+    <string name="settings_rust_load_summary">Use the native Rust core to unpack the runtime pack and copy/verify components in parallel while loading, shortening the path from pressing Play to the Mojang logo. Turn off to fall back to the Java implementation.</string>
     <string name="settings_renderer_pre_warm_title">Pre-warm on version select</string>
     <!-- Summary of the pre-warm switch in the Renderer settings tab -->
     <string name="settings_renderer_pre_warm_summary">After you pick a version in the lobby, verify game files and scan mods in the background so pressing Play enters the game faster. Any changes are detected and re-checked automatically.</string>
@@ -2525,6 +2548,12 @@
     <string name="control_editor_edit_event_key_new">Add New Trigger Key Value</string>
     <!-- List entry of a keyboard trigger in the event editor; %s is the trigger name -->
     <string name="control_editor_edit_event_key_value">Trigger Key Value: %s</string>
+    <string name="control_editor_edit_event_sequence_hint">Press and drag an item to change the execution order</string>
+    <string name="control_editor_edit_event_sequence_empty">No keys or mouse buttons yet. Add one above.</string>
+    <string name="control_editor_edit_event_sequence_hold_repeat">Hold to repeat sequence (off = tap runs it once)</string>
+    <string name="control_editor_edit_event_step_repeat">Repeat count</string>
+    <string name="control_editor_edit_event_step_delay">Delay after press (ms)</string>
+    <string name="control_editor_edit_event_step_repeat_note">Repeats from this step to the end of the chain</string>
     <!-- Switch in the basic events tab, the control triggers on swipe -->
     <string name="control_editor_edit_event_swipple">Swipe Trigger</string>
     <!-- Switch in the basic events tab, touches on this control also move the game cursor -->

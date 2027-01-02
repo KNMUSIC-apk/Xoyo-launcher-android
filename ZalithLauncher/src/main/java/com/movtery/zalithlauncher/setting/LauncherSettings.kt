@@ -29,7 +29,6 @@ import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
 import com.movtery.zalithlauncher.setting.enums.PreviewWing
 import com.movtery.zalithlauncher.setting.enums.VersionCardTheme
-import com.movtery.zalithlauncher.setting.enums.XacsAffinityPolicy
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 
 object LauncherSettings : SettingsRegistry() {
@@ -56,6 +55,13 @@ object LauncherSettings : SettingsRegistry() {
      * 启动器UI深色主题
      */
     val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.FollowSystem)
+
+    /**
+     * XOYO: dùng Rust tăng tốc bước load (giải nén gói runtime, sao chép và
+     * kiểm tra SHA-1 component song song) trong đoạn bấm Chơi -> mở JVM.
+     * Tắt thì rơi về đường Java/Kotlin cũ; thư viện chỉ nạp khi bật và cần dùng.
+     */
+    val rustLoadAccelerate = boolSetting("rustLoadAccelerate", true)
 
     /**
      * 启动器语言
@@ -111,22 +117,6 @@ object LauncherSettings : SettingsRegistry() {
      * XOYO：giảm chuyển động (sidebar, số liệu trên Hero). Dành cho máy cấu hình yếu.
      */
     val launcherReducedMotion = boolSetting("launcherReducedMotion", false)
-
-    /**
-     * XOYO: Xoyo Adaptive Performance (XACS) - tự động tối ưu phân bổ CPU cho
-     * Minecraft qua ADPF, theo dõi thời gian khung hình và bảo vệ nhiệt.
-     * Không thay đổi JVM args, RAM hay cài đặt đồ họa.
-     */
-    val xoyoAdaptivePerformance = boolSetting("xoyoAdaptivePerformance", true)
-
-    /**
-     * XOYO: chính sách CPU affinity của XACS. AUTO (mặc định) giữ nguyên
-     * hành vi hiện tại — ADPF là chính, affinity thử có cổng bằng chứng chỉ
-     * chạy trên backend legacy không có ADPF. BALANCED tắt hẳn affinity,
-     * PERFORMANCE cho phép thử cả trên backend hiện đại, THERMAL_AWARE chỉ
-     * thử khi máy mát. Mọi trial đều rollback nếu tệ hơn baseline.
-     */
-    val xacsAffinityPolicy = enumSetting("xacsAffinityPolicy", XacsAffinityPolicy.AUTO)
 
     /**
      * XOYO: chất lượng chuyển động. AUTO chọn theo máy (máy RAM thấp dùng Cân bằng).

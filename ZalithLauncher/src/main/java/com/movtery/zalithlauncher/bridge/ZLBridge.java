@@ -60,6 +60,7 @@ public final class ZLBridge {
 
     //Game
     @Keep public static native void initializeGameExitHook();
+    @Keep public static native void installNativeCrashWatcher(String path);
     @Keep public static native void setupExitMethod(Context context);
 
     //Launch

@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
-import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.utils.logging.Logger
 
 /**
@@ -37,7 +37,7 @@ object XoyoPerformanceManager {
 
     fun init(context: Context) {
         if (initialized) return
-        if (!LauncherSettings.xoyoAdaptivePerformance.getValue()) {
+        if (!RendererSettings.xoyoAdaptivePerformance.getValue()) {
             Logger.info(TAG, "Xoyo Adaptive Performance disabled by user setting")
             return
         }
@@ -56,7 +56,7 @@ object XoyoPerformanceManager {
         initialized = true
         runCatching {
             XoyoPerformanceNative.nativeSetAffinityPolicy(
-                LauncherSettings.xacsAffinityPolicy.getValue().nativeId
+                RendererSettings.xacsAffinityPolicy.getValue().nativeId
             )
             Logger.info(TAG, "XACS lifecycle=${XoyoPerformanceNative.nativeGetLifecycleState()}")
         }

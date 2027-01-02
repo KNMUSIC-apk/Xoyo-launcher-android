@@ -32,7 +32,13 @@ data class ClickEvent(
     @SerialName("type")
     val type: Type,
     @SerialName("key")
-    val key: String
+    val key: String,
+    /** 该步骤在链中点击的次数（默认 1 次） */
+    @SerialName("repeatCount")
+    val repeatCount: Int = 1,
+    /** 该步骤每次点击后等待的毫秒数（默认 0） */
+    @SerialName("delayMs")
+    val delayMs: Int = 0
 ): Modifiable<ClickEvent> {
     @Serializable
     enum class Type {
@@ -88,6 +94,8 @@ data class ClickEvent(
 
     override fun isModified(other: ClickEvent): Boolean {
         return this.type != other.type ||
-                this.key != other.key
+                this.key != other.key ||
+                this.repeatCount != other.repeatCount ||
+                this.delayMs != other.delayMs
     }
 }

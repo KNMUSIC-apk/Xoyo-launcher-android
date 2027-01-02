@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.components
 
 import android.content.Context
 import com.movtery.zalithlauncher.context.copyAssetFile
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.utils.file.ensureDirectory
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.string.getMessageOrToString
@@ -135,14 +136,39 @@ abstract class UnpackSingleTask(
     ) {
         try {
             if (!staging.mkdir()) throw IOException("Failed to create staging directory: $staging")
-            files.forEach { componentFile ->
-                val output = File(staging, componentFile.outputPath)
-                context.copyAssetFile(
-                    fileName = "$assetsDirName/${componentFile.assetPath}",
-                    output = output,
-                    overwrite = false
-                )
-                moreProgress(output)
+            // XOYO: bản lite có sẵn cây file trong packDir trên đĩa thật nên
+            // sao chép hàng loạt bằng Rust song song được; bản full (asset
+            // trong APK) và khi tắt tăng tốc Rust thì giữ đường copy cũ.
+            val rustSrcRoot = RuntimePack.packDir(context)
+            val useRustCopy = XoyoLoadNative.isAvailable() &&
+                LauncherSettings.rustLoadAccelerate.getValue() &&
+                RuntimePack.isLiteBuild() &&
+                File(rustSrcRoot, assetsDirName).isDirectory
+            if (useRustCopy) {
+                val code = runCatching {
+                    XoyoLoadNative.copyFiles(
+                        rustSrcRoot.absolutePath,
+                        staging.absolutePath,
+                        files.map { "$assetsDirName/${it.assetPath}" }.toTypedArray(),
+                        files.map { it.outputPath }.toTypedArray()
+                    )
+                }.getOrNull()
+                if (code != 0) {
+                    throw IOException("Rust copyFiles failed for $fileDirName (code=$code)")
+                }
+                files.forEach { componentFile ->
+                    moreProgress(File(staging, componentFile.outputPath))
+                }
+            } else {
+                files.forEach { componentFile ->
+                    val output = File(staging, componentFile.outputPath)
+                    context.copyAssetFile(
+                        fileName = "$assetsDirName/${componentFile.assetPath}",
+                        output = output,
+                        overwrite = false
+                    )
+                    moreProgress(output)
+                }
             }
 
             if (!verifyComponentDirectory(staging, files)) {

@@ -50,6 +50,7 @@ import com.movtery.zalithlauncher.utils.network.TLSSecurity
 import com.movtery.zalithlauncher.utils.writeCrashFile
 import com.tencent.mmkv.MMKV
 import dagger.hilt.android.HiltAndroidApp
+import java.io.File
 import okio.Path.Companion.toOkioPath
 import kotlin.properties.Delegates
 
@@ -97,6 +98,26 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             Logger.initialize(this)
 
             initializeData()
+
+            // Native crash của phiên trước (nếu có) được giữ lại thành
+            // native_crash_prev.log trong thư mục logs để người dùng gửi lại được.
+            runCatching {
+                val nativeCrash = File(PathManager.DIR_LAUNCHER_LOGS, "native_crash.log")
+                if (nativeCrash.isFile && nativeCrash.length() > 0) {
+                    val prev = File(PathManager.DIR_LAUNCHER_LOGS, "native_crash_prev.log")
+                    if (prev.exists()) prev.delete()
+                    if (nativeCrash.renameTo(prev)) {
+                        Logger.error("AppCrash", "Previous native crash captured: ${prev.absolutePath}")
+                        // Đưa luôn vào launcher_crash.log để gửi kèm log quen thuộc là đủ bằng chứng
+                        runCatching {
+                            val header = "\n\n===== Previous native crash (${prev.name}) =====\n"
+                            java.io.FileOutputStream(PathManager.FILE_CRASH_REPORT, true).use { out ->
+                                out.write((header + prev.readText() + "\n").toByteArray(Charsets.UTF_8))
+                            }
+                        }
+                    }
+                }
+            }
             PathManager.DIR_FILES_PRIVATE = getDir("files", MODE_PRIVATE)
             DEVICE_ARCHITECTURE = Architecture.getDeviceArchitecture()
             //Force x86 lib directory for Asus x86 based zenfones

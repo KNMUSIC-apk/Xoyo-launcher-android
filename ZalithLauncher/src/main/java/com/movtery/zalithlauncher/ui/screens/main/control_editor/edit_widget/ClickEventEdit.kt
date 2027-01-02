@@ -123,6 +123,7 @@ fun EditWidgetClickEvent(
                         val provider = clickEventsProvider(data)
                         LauncherEventsEdit(
                             provider = provider,
+                            normalData = data,
                             onSendText = {
                                 sendText(provider)
                             },
