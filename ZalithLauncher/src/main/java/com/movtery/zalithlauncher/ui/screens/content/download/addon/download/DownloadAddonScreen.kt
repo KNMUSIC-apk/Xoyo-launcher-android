@@ -19,25 +19,36 @@
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.download
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,20 +60,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.download.addon.favorites.FavoriteProjectsRepository
 import com.movtery.zalithlauncher.game.download.addon.platform.Platform
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
+import com.movtery.zalithlauncher.game.download.addon.platform.PlatformDisplayLabel
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformProject
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformVersion
 import com.movtery.zalithlauncher.game.download.addon.platform.cacheKey
@@ -72,12 +92,12 @@ import com.movtery.zalithlauncher.game.download.addon.platform.getVersions
 import com.movtery.zalithlauncher.game.download.addon.platform.isAllNull
 import com.movtery.zalithlauncher.game.download.addon.utils.getMcmodTitle
 import com.movtery.zalithlauncher.game.download.addon.utils.getTranslations
+import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.game.version.mod.InstalledMod
 import com.movtery.zalithlauncher.game.versioninfo.filterRelease
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
-import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CheckChip
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
@@ -100,19 +120,22 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Scr
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.VersionInfoMap
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.initAll
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.mapWithVersions
+import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.utils.file.formatFileSize
+import com.movtery.zalithlauncher.utils.formatNumberByLocale
+import com.movtery.zalithlauncher.utils.getTimeAgo
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import io.ktor.client.plugins.ClientRequestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.jackhuang.hmcl.addon.AddonProjectInfo
-import kotlin.time.Duration.Companion.milliseconds
+import org.jackhuang.hmcl.util.versioning.GameVersionNumber
 
 private class DownloadScreenViewModel(
     private val platform: Platform,
@@ -128,7 +151,8 @@ private class DownloadScreenViewModel(
     //版本
     private var _versionsList by mutableStateOf<List<VersionInfoMap>>(emptyList())
     //未经映射的原始版本数据，类型修正后用于重新映射
-    private var rawVersions: List<PlatformVersion> = emptyList()
+    var rawVersions by mutableStateOf<List<PlatformVersion>>(emptyList())
+        private set
     var versionsResult by mutableStateOf<DownloadAddonState<List<VersionInfoMap>>>(DownloadAddonState.Getting())
     var versionsLoading by mutableStateOf<DownloadAddonVersionLoading>(DownloadAddonVersionLoading.None)
         private set
@@ -335,6 +359,7 @@ private fun rememberDownloadAddonViewModel(
  * @param currentKey 当前的Key
  * @param installedChecker 查询版本本地是否已安装，null 则不进行已安装标注
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DownloadAddonScreen(
     mainScreenKey: TitledNavKey?,
@@ -345,11 +370,30 @@ fun DownloadAddonScreen(
     eventViewModel: EventViewModel,
     onItemClicked: (PlatformClasses, PlatformVersion, iconUrl: String?, deps: List<DependencyEntry>) -> Unit,
     nestedNavKeyClass: Class<out TitledNavKey>? = null,
-    versionsUIWeight: Float = 6.5f,
-    projectUIWeight: Float = 3.5f,
+    @Suppress("UNUSED_PARAMETER") versionsUIWeight: Float = 6.5f,
+    @Suppress("UNUSED_PARAMETER") projectUIWeight: Float = 3.5f,
     installedChecker: ((PlatformVersion) -> InstalledMod?)? = null,
 ) {
     val viewModel: DownloadScreenViewModel = rememberDownloadAddonViewModel(key)
+    val context = LocalContext.current
+
+    var showDownloadPicker by remember { mutableStateOf(false) }
+
+    val resolveDepsAndClick: (PlatformVersion) -> Unit = { version ->
+        val deps = version.platformDependencies().mapNotNull { dep ->
+            val depKey = dep.cacheKey()
+            val project = viewModel.cachedDependencyProject[depKey]
+            when {
+                project != null -> DependencyEntry(dep, project)
+                viewModel.notFoundDependencyProjects.contains(depKey) ->
+                    DependencyEntry(dep, null, notFound = true)
+                viewModel.failedDependencyProjects.contains(depKey) ->
+                    DependencyEntry(dep, null)
+                else -> null
+            }
+        }
+        onItemClicked(viewModel.classes, version, key.iconUrl, deps)
+    }
 
     BaseScreen(
         levels1 = listOf(
@@ -358,399 +402,994 @@ fun DownloadAddonScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(key, currentKey, false),
     ) { isVisible ->
-        Row(
-            modifier = Modifier.fillMaxSize()
+        val contentCtx = rememberAnimatedContext(isVisible = isVisible)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .animated(contentCtx)
         ) {
-            val versionCtx = rememberAnimatedContext(isVisible = isVisible)
-            Versions(
-                modifier = Modifier
-                    .weight(versionsUIWeight)
-                    .fillMaxHeight()
-                    .animated(versionCtx),
+            // Top filter & metadata bar (matches Image 2 top row)
+            TopFilterBar(
                 viewModel = viewModel,
-                installedChecker = installedChecker,
-                onReload = { viewModel.getVersions() },
-                onItemClicked = { version ->
-                    val deps = version.platformDependencies().mapNotNull { dep ->
-                        val key = dep.cacheKey()
-                        val project = viewModel.cachedDependencyProject[key]
-                        when {
-                            project != null -> DependencyEntry(dep, project)
-                            viewModel.notFoundDependencyProjects.contains(key) ->
-                                DependencyEntry(dep, null, notFound = true)
-                            viewModel.failedDependencyProjects.contains(key) ->
-                                DependencyEntry(dep, null)
-                            //依赖项目信息仍在获取中
-                            else -> null
-                        }
-                    }
-                    onItemClicked(viewModel.classes, version, key.iconUrl, deps)
-                },
-            )
-
-            val projectCtx = rememberAnimatedContext(isVisible = isVisible)
-            ProjectInfo(
-                modifier = Modifier
-                    .weight(projectUIWeight)
-                    .fillMaxHeight()
-                    .padding(vertical = 12.dp)
-                    .padding(end = 12.dp)
-                    .animated(projectCtx, from = AnimatedDirection.Right),
-                projectResult = viewModel.projectResult,
                 platform = key.platform,
-                projectId = key.projectId,
-                classes = viewModel.classes,
-                onReload = { viewModel.getProject() },
-                openLink = { url ->
-                    eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
-                }
+                projectId = key.projectId
             )
-        }
-    }
-}
 
-/**
- * 所有版本列表
- */
-@Composable
-private fun Versions(
-    modifier: Modifier = Modifier,
-    viewModel: DownloadScreenViewModel,
-    installedChecker: ((PlatformVersion) -> InstalledMod?)? = null,
-    onReload: () -> Unit = {},
-    onItemClicked: (PlatformVersion) -> Unit = {}
-) {
-    when (val versions = viewModel.versionsResult) {
-        is DownloadAddonState.Getting -> {
-            Box(
-                modifier.padding(all = 12.dp),
-                contentAlignment = Alignment.Center
+            HorizontalDivider(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .fillMaxWidth(),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+            )
+
+            val listState = rememberLazyListState()
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.animateContentSize()
-                    ) {
-                        when (val state = viewModel.versionsLoading) {
-                            is DownloadAddonVersionLoading.None -> {}
-                            is DownloadAddonVersionLoading.StartLoadPage -> {
-                                Text(
-                                    text = stringResource(R.string.download_addon_loading_page_data),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
+                // 1. Project Header Card (Image 2)
+                item(key = "project_header") {
+                    ProjectHeaderSection(
+                        projectResult = viewModel.projectResult,
+                        platform = key.platform,
+                        projectId = key.projectId,
+                        classes = viewModel.classes,
+                        fallbackIconUrl = key.iconUrl,
+                        onDownloadClick = { showDownloadPicker = true },
+                        onReload = { viewModel.getProject() },
+                        openLink = { url ->
+                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                        }
+                    )
+                }
+
+                // 2. Related Links + Screenshots (Image 2)
+                val successProject = (viewModel.projectResult as? DownloadAddonState.Success)?.result
+                if (successProject != null) {
+                    val (project, mcmod) = successProject
+                    val urls = project.platformUrls(viewModel.classes)
+                    val screenshots = project.platformScreenshots()
+
+                    if (!urls.isAllNull()) {
+                        item(key = "project_links") {
+                            BackgroundCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = "${stringResource(R.string.download_addon_links)}:",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = onCardColor().copy(alpha = 0.8f)
+                                    )
+                                    FlowRow(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        ProjectUrlsContent(
+                                            platform = project.platform(),
+                                            urls = urls,
+                                            mcmod = mcmod,
+                                            openLink = { url ->
+                                                eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (screenshots.isNotEmpty()) {
+                        items(
+                            items = screenshots,
+                            key = { "screenshot_${it.imageUrl}" }
+                        ) { screenshot ->
+                            BackgroundCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large
+                            ) {
+                                ScreenshotItemLayout(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(8.dp),
+                                    screenshot = screenshot,
+                                    shape = RoundedCornerShape(10.dp)
                                 )
                             }
-                            is DownloadAddonVersionLoading.LoadingPage -> {
-                                Text(
-                                    text = stringResource(R.string.download_addon_loaded_chunk_page, state.chunk, state.page),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
+                        }
+                    }
+                }
+
+                // 3. Versions list section (filtered by top bar, scrollable below screenshots)
+                item(key = "versions_header") {
+                    Text(
+                        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+                        text = stringResource(R.string.download_addon_versions_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                when (val versions = viewModel.versionsResult) {
+                    is DownloadAddonState.Getting -> {
+                        item(key = "versions_loading") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    when (val state = viewModel.versionsLoading) {
+                                        is DownloadAddonVersionLoading.None -> {}
+                                        is DownloadAddonVersionLoading.StartLoadPage -> {
+                                            Text(
+                                                text = stringResource(R.string.download_addon_loading_page_data),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                        is DownloadAddonVersionLoading.LoadingPage -> {
+                                            Text(
+                                                text = stringResource(R.string.download_addon_loaded_chunk_page, state.chunk, state.page),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                    LinearWavyProgressIndicator(
+                                        modifier = Modifier.width(168.dp),
+                                        wavelength = 32.dp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    is DownloadAddonState.Success -> {
+                        items(
+                            items = versions.result,
+                            key = { "ver_${it.gameVersion}_${it.loader?.getDisplayName()}" }
+                        ) { info ->
+                            AddonVersionItemLayout(
+                                modifier = Modifier.fillMaxWidth(),
+                                infoMap = info,
+                                installedChecker = installedChecker,
+                                onItemClicked = resolveDepsAndClick
+                            )
+                        }
+                    }
+                    is DownloadAddonState.Error -> {
+                        item(key = "versions_error") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ScalingLabel(
+                                    text = {
+                                        AndroidStringText(
+                                            text = androidText(
+                                                R.string.download_addon_failed_to_get_versions,
+                                                versions.message
+                                            )
+                                        )
+                                    },
+                                    onClick = { viewModel.getVersions() }
                                 )
                             }
                         }
                     }
-                    LinearWavyProgressIndicator(
-                        modifier = Modifier.width(168.dp),
-                        wavelength = 32.dp
-                    )
                 }
-            }
-        }
-        is DownloadAddonState.Success -> {
-            Column(modifier = modifier) {
-                //简单过滤条件
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CheckChip(
-                        selected = viewModel.showOnlyMCRelease,
-                        onClick = {
-                            viewModel.filterWith(showOnlyMCRelease = viewModel.showOnlyMCRelease.not())
-                        },
-                        label = {
-                            Text(text = stringResource(R.string.download_addon_show_only_mc_release))
-                        },
-                    )
-
-                    SimpleTextInputField(
-                        modifier = Modifier.weight(1f),
-                        value = viewModel.searchMCVersion,
-                        onValueChange = { viewModel.filterWith(searchMCVersion = it) },
-                        singleLine = true,
-                        textStyle = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
-                        hint = {
-                            Text(
-                                text = stringResource(R.string.download_addon_search_mc_versions),
-                                style = TextStyle(color = onCardColor()).copy(fontSize = 12.sp)
-                            )
-                        }
-                    )
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                )
-
-                val scrollState = rememberLazyListState()
-
-                LaunchedEffect(Unit) {
-                    delay(100L.milliseconds)
-                    runCatching {
-                        val result = versions.result
-                        val index = versions.result.indexOfFirst { it.isAdapt }
-                        if (index >= 0 && index < result.size) {
-                            //自动滚动到适配的资源版本
-                            scrollState.animateScrollToItem(index)
-                        }
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    state = scrollState
-                ) {
-                    items(
-                        items = versions.result,
-                        key = { "${it.gameVersion}_${it.loader?.getDisplayName()}" }
-                    ) { info ->
-                        AddonVersionItemLayout(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            infoMap = info,
-                            installedChecker = installedChecker,
-                            onItemClicked = onItemClicked
-                        )
-                    }
-                }
-            }
-        }
-        is DownloadAddonState.Error -> {
-            Box(modifier.padding(all = 12.dp)) {
-                ScalingLabel(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = {
-                        AndroidStringText(
-                            text = androidText(
-                                R.string.download_addon_failed_to_get_versions,
-                                versions.message
-                            )
-                        )
-                    },
-                    onClick = onReload
-                )
             }
         }
     }
+
+    if (showDownloadPicker) {
+        val successProject = (viewModel.projectResult as? DownloadAddonState.Success)?.result
+        val projectTitle = successProject?.let { (project, mcmod) ->
+            mcmod.getMcmodTitle(project.platformTitle(), context)
+        } ?: key.projectId
+        val projectIconUrl = successProject?.first?.platformIconUrl() ?: key.iconUrl
+
+        AddonDownloadPickerDialog(
+            title = projectTitle,
+            iconUrl = projectIconUrl,
+            rawVersions = viewModel.rawVersions,
+            versionsState = viewModel.versionsResult,
+            versionsLoading = viewModel.versionsLoading,
+            showOnlyMCRelease = viewModel.showOnlyMCRelease,
+            onReloadVersions = { viewModel.getVersions() },
+            onDismiss = { showDownloadPicker = false },
+            onDownload = { selectedVersion ->
+                showDownloadPicker = false
+                resolveDepsAndClick(selectedVersion)
+            }
+        )
+    }
 }
 
-/**
- * 项目信息板块
- */
 @Composable
-private fun ProjectInfo(
-    modifier: Modifier = Modifier,
+private fun TopFilterBar(
+    viewModel: DownloadScreenViewModel,
+    platform: Platform,
+    projectId: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        CheckChip(
+            selected = viewModel.showOnlyMCRelease,
+            onClick = {
+                viewModel.filterWith(showOnlyMCRelease = viewModel.showOnlyMCRelease.not())
+            },
+            label = {
+                Text(text = stringResource(R.string.download_addon_show_only_mc_release))
+            },
+        )
+
+        SimpleTextInputField(
+            modifier = Modifier.weight(1f),
+            value = viewModel.searchMCVersion,
+            onValueChange = { viewModel.filterWith(searchMCVersion = it) },
+            singleLine = true,
+            textStyle = TextStyle(color = onCardColor()).copy(fontSize = 12.sp),
+            hint = {
+                Text(
+                    text = stringResource(R.string.download_addon_search_mc_versions),
+                    style = TextStyle(color = onCardColor()).copy(fontSize = 12.sp)
+                )
+            }
+        )
+
+        ClassesIdentifier(
+            classes = viewModel.classes,
+            iconSize = 14.dp,
+            textStyle = MaterialTheme.typography.labelSmall
+        )
+
+        val isFavorite = FavoriteProjectsRepository.isFavorite(platform, projectId)
+        FavoriteIdentifier(
+            isFavorite = isFavorite,
+            iconSize = 14.dp,
+            textStyle = MaterialTheme.typography.labelSmall,
+            onClick = {
+                if (isFavorite) {
+                    FavoriteProjectsRepository.unfavorite(platform, projectId)
+                } else {
+                    (viewModel.projectResult as? DownloadAddonState.Success)
+                        ?.result?.first?.let { project ->
+                            FavoriteProjectsRepository.favorite(project, viewModel.classes)
+                        }
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ProjectHeaderSection(
     projectResult: DownloadAddonState<Pair<PlatformProject, AddonProjectInfo?>>,
     platform: Platform,
     projectId: String,
     classes: PlatformClasses,
-    onReload: () -> Unit = {},
-    openLink: (url: String) -> Unit = {}
+    fallbackIconUrl: String?,
+    onDownloadClick: () -> Unit,
+    onReload: () -> Unit,
+    openLink: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val modrinthGreen = Color(0xFF1BD96A)
+    val modrinthOnGreen = Color(0xFF072314)
+
     BackgroundCard(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge
     ) {
-        Box(modifier = Modifier) {
-            when (projectResult) {
-                is DownloadAddonState.Getting -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(all = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        //图标、标题、简介的骨架
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                ShimmerBox(
-                                    modifier = Modifier
-                                        .clip(shape = RoundedCornerShape(10.dp))
-                                        .size(72.dp)
-                                )
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    //标题
-                                    ShimmerBox(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.6f)
-                                            .height(20.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                    )
-                                    //简介
-                                    ShimmerBox(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.9f)
-                                            .height(16.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                    )
-                                }
-                            }
-                        }
+        when (projectResult) {
+            is DownloadAddonState.Getting -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (fallbackIconUrl != null) {
+                        AddonIcon(
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)),
+                            size = 68.dp,
+                            iconUrl = fallbackIconUrl
+                        )
+                    } else {
+                        ShimmerBox(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                        )
                     }
-                }
-                is DownloadAddonState.Success -> {
-                    val (project, mcmod) = projectResult.result
-                    //项目基本信息
-                    val platform = remember { project.platform() }
-                    val iconUrl = remember { project.platformIconUrl() }
-                    val title = remember { project.platformTitle() }
-                    val summary = remember { project.platformSummary() }
-                    val urls = remember(classes) { project.platformUrls(classes) }
-                    val screenshots = remember { project.platformScreenshots() }
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(all = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        //图标、标题、简介
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                AddonIcon(
-                                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
-                                    size = 72.dp,
-                                    iconUrl = iconUrl
-                                )
-                                //标题、简介
-                                Column(
-                                    modifier = Modifier.padding(top = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = mcmod.getMcmodTitle(title, context),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = summary,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-
-                        //相关链接
-                        if (!urls.isAllNull()) {
-                            item {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.download_addon_links),
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-
-                                    ProjectUrlsContent(
-                                        platform = platform,
-                                        urls = urls,
-                                        mcmod = mcmod,
-                                        openLink = openLink,
-                                    )
-                                }
-                            }
-                        }
-
-                        //屏幕截图
-                        items(screenshots) { screenshot ->
-                            ScreenshotItemLayout(
-                                modifier = Modifier.fillMaxWidth(),
-                                screenshot = screenshot
-                            )
-                        }
-                    }
-                }
-                is DownloadAddonState.Error -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(all = 12.dp)
-                    ) {
-                        ScalingLabel(
-                            modifier = Modifier.align(Alignment.Center),
-                            text = {
-                                AndroidStringText(
-                                    text = androidText(
-                                        R.string.download_addon_failed_to_get_project,
-                                        projectResult.message
-                                    )
-                                )
-                            },
-                            onClick = onReload
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.4f)
+                                .height(20.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.85f)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.55f)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(4.dp))
                         )
                     }
                 }
             }
-
-            // 资源类型、收藏开关
-            Row(
-                modifier = Modifier.padding(all = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClassesIdentifier(
-                    classes = classes,
-                    iconSize = 16.dp,
-                    textStyle = MaterialTheme.typography.labelMedium
-                )
-
+            is DownloadAddonState.Success -> {
+                val (project, mcmod) = projectResult.result
+                val iconUrl = remember(project) { project.platformIconUrl() ?: fallbackIconUrl }
+                val title = remember(project) { project.platformTitle() }
+                val summary = remember(project) { project.platformSummary() }
+                val downloads = remember(project) { project.platformDownloadCount() }
+                val follows = remember(project) { project.platformFollows() }
+                val categories = remember(project, classes) { project.platformCategories(classes).orEmpty() }
+                val urls = remember(project, classes) { project.platformUrls(classes) }
                 val isFavorite = FavoriteProjectsRepository.isFavorite(platform, projectId)
-                FavoriteIdentifier(
-                    isFavorite = isFavorite,
-                    iconSize = 16.dp,
-                    textStyle = MaterialTheme.typography.labelMedium,
-                    onClick = {
-                        if (isFavorite) {
-                            FavoriteProjectsRepository.unfavorite(platform, projectId)
-                        } else {
-                            //项目数据未就绪时无法生成收藏缓存，忽略此次操作
-                            (projectResult as? DownloadAddonState.Success)
-                                ?.result?.first?.let { project ->
-                                    FavoriteProjectsRepository.favorite(project, classes)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    AddonIcon(
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)),
+                        size = 68.dp,
+                        iconUrl = iconUrl
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = mcmod.getMcmodTitle(title, context),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = onCardColor().copy(alpha = 0.8f),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        FlowRow(
+                            modifier = Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .alpha(0.75f),
+                                    painter = painterResource(R.drawable.ic_download_2_outlined),
+                                    contentDescription = null
+                                )
+                                Text(
+                                    text = "${formatNumberByLocale(context, downloads)} ${stringResource(R.string.download_addon_downloads_suffix)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = onCardColor().copy(alpha = 0.8f)
+                                )
+                            }
+
+                            if (follows != null) {
+                                Text(
+                                    text = "•",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = onCardColor().copy(alpha = 0.5f)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .alpha(0.75f),
+                                        painter = painterResource(R.drawable.ic_favorite_outlined),
+                                        contentDescription = null
+                                    )
+                                    Text(
+                                        text = "${formatNumberByLocale(context, follows)} ${stringResource(R.string.download_addon_followers_suffix)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = onCardColor().copy(alpha = 0.8f)
+                                    )
                                 }
+                            }
+
+                            categories.take(3).forEach { category ->
+                                Surface(
+                                    shape = CircleShape,
+                                    color = onCardColor().copy(alpha = 0.08f),
+                                    contentColor = onCardColor().copy(alpha = 0.85f),
+                                    border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.14f))
+                                ) {
+                                    Text(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        text = stringResource(category.getDisplayName()),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
-                )
+
+                    // Right action buttons (Download, Favorite, Project link)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = modrinthGreen,
+                            contentColor = modrinthOnGreen,
+                            onClick = onDownloadClick
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    modifier = Modifier.size(18.dp),
+                                    painter = painterResource(R.drawable.ic_download_2_outlined),
+                                    contentDescription = null
+                                )
+                                Text(
+                                    text = stringResource(R.string.generic_download),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = onCardColor().copy(alpha = 0.08f),
+                            contentColor = if (isFavorite) MaterialTheme.colorScheme.tertiary else onCardColor(),
+                            border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.14f)),
+                            onClick = {
+                                if (isFavorite) {
+                                    FavoriteProjectsRepository.unfavorite(platform, projectId)
+                                } else {
+                                    FavoriteProjectsRepository.favorite(project, classes)
+                                }
+                            }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    modifier = Modifier.size(18.dp),
+                                    painter = painterResource(
+                                        if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_outlined
+                                    ),
+                                    contentDescription = null
+                                )
+                            }
+                        }
+
+                        urls.projectUrl?.takeIf { it.isNotBlank() }?.let { projectUrl ->
+                            Surface(
+                                modifier = Modifier.size(40.dp),
+                                shape = CircleShape,
+                                color = onCardColor().copy(alpha = 0.08f),
+                                contentColor = onCardColor(),
+                                border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.14f)),
+                                onClick = { openLink(projectUrl) }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        modifier = Modifier.size(18.dp),
+                                        painter = painterResource(R.drawable.ic_link),
+                                        contentDescription = null
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            is DownloadAddonState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(all = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ScalingLabel(
+                        text = {
+                            AndroidStringText(
+                                text = androidText(
+                                    R.string.download_addon_failed_to_get_project,
+                                    projectResult.message
+                                )
+                            )
+                        },
+                        onClick = onReload
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Image 1-style Download Picker Dialog:
+ * - Pre-selects MC version & Mod loader matching the currently selected launcher version
+ * - Includes a 3rd selector to pick the specific mod/resource version
+ */
+@Composable
+private fun AddonDownloadPickerDialog(
+    title: String,
+    iconUrl: String?,
+    rawVersions: List<PlatformVersion>,
+    versionsState: DownloadAddonState<List<VersionInfoMap>>,
+    versionsLoading: DownloadAddonVersionLoading,
+    showOnlyMCRelease: Boolean,
+    onReloadVersions: () -> Unit,
+    onDismiss: () -> Unit,
+    onDownload: (PlatformVersion) -> Unit
+) {
+    val context = LocalContext.current
+    val currentVersion by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+    val preferredMcVersion = remember(currentVersion) {
+        currentVersion?.getVersionInfo()?.minecraftVersion
+    }
+    val preferredLoaders = remember(currentVersion) {
+        currentVersion?.getVersionInfo()?.loaderInfos.orEmpty().map { it.loader.displayName }
+    }
+
+    val modrinthGreen = Color(0xFF1BD96A)
+    val modrinthOnGreen = Color(0xFF072314)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 580.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = cardColor(influencedByBackground = false),
+            contentColor = onCardColor(),
+            tonalElevation = 6.dp,
+            border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.1f))
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    AddonIcon(
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                        size = 30.dp,
+                        iconUrl = iconUrl
+                    )
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.download_addon_dialog_title, title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        modifier = Modifier.size(34.dp),
+                        shape = CircleShape,
+                        color = onCardColor().copy(alpha = 0.08f),
+                        contentColor = onCardColor(),
+                        border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.16f)),
+                        onClick = onDismiss
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                modifier = Modifier.size(18.dp),
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.generic_cancel)
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = onCardColor().copy(alpha = 0.12f))
+
+                when (versionsState) {
+                    is DownloadAddonState.Getting -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            when (versionsLoading) {
+                                is DownloadAddonVersionLoading.None -> {}
+                                is DownloadAddonVersionLoading.StartLoadPage -> {
+                                    Text(
+                                        text = stringResource(R.string.download_addon_loading_page_data),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                is DownloadAddonVersionLoading.LoadingPage -> {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.download_addon_loaded_chunk_page,
+                                            versionsLoading.chunk,
+                                            versionsLoading.page
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                            LinearWavyProgressIndicator(
+                                modifier = Modifier.width(180.dp),
+                                wavelength = 32.dp
+                            )
+                        }
+                    }
+                    is DownloadAddonState.Error -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ScalingLabel(
+                                text = {
+                                    AndroidStringText(
+                                        text = androidText(
+                                            R.string.download_addon_failed_to_get_versions,
+                                            versionsState.message
+                                        )
+                                    )
+                                },
+                                onClick = onReloadVersions
+                            )
+                        }
+                    }
+                    is DownloadAddonState.Success -> {
+                        val availableMcVersions = remember(rawVersions, showOnlyMCRelease) {
+                            val all = rawVersions
+                                .flatMap { it.platformGameVersion().toList() }
+                                .distinct()
+                            val filtered = if (showOnlyMCRelease) {
+                                all.filter { filterRelease(it) }.ifEmpty { all }
+                            } else {
+                                all
+                            }
+                            filtered.sortedWith { a, b -> -GameVersionNumber.compare(a, b) }
+                        }
+
+                        var selectedMcVersion by remember(availableMcVersions, preferredMcVersion) {
+                            mutableStateOf(
+                                if (preferredMcVersion != null && preferredMcVersion in availableMcVersions) {
+                                    preferredMcVersion
+                                } else {
+                                    availableMcVersions.firstOrNull()
+                                }
+                            )
+                        }
+
+                        val availableLoaders = remember(rawVersions, selectedMcVersion) {
+                            rawVersions
+                                .filter { ver ->
+                                    selectedMcVersion == null || ver.platformGameVersion().contains(selectedMcVersion)
+                                }
+                                .flatMap { it.platformLoaders() }
+                                .distinctBy { it.getDisplayName().lowercase() }
+                                .sortedBy { it.getDisplayName() }
+                        }
+
+                        var selectedLoader by remember(availableLoaders, preferredLoaders) {
+                            mutableStateOf<PlatformDisplayLabel?>(
+                                availableLoaders.firstOrNull { loader ->
+                                    preferredLoaders.any { it.equals(loader.getDisplayName(), ignoreCase = true) }
+                                } ?: availableLoaders.firstOrNull()
+                            )
+                        }
+
+                        val matchingVersions = remember(rawVersions, selectedMcVersion, selectedLoader) {
+                            rawVersions.filter { ver ->
+                                val mcMatch = selectedMcVersion == null ||
+                                    ver.platformGameVersion().contains(selectedMcVersion)
+                                val loaderMatch = selectedLoader == null ||
+                                    ver.platformLoaders().isEmpty() ||
+                                    ver.platformLoaders().any {
+                                        it.getDisplayName().equals(selectedLoader?.getDisplayName(), ignoreCase = true)
+                                    }
+                                mcMatch && loaderMatch
+                            }
+                        }
+
+                        var selectedModVersion by remember(matchingVersions) {
+                            mutableStateOf(matchingVersions.firstOrNull())
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // Row 1: Minecraft Version + Mod Loader (Image 1)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                PickerDropdown(
+                                    modifier = Modifier.weight(1f),
+                                    label = stringResource(R.string.download_addon_select_game_version),
+                                    selectedText = selectedMcVersion ?: "-",
+                                    items = availableMcVersions,
+                                    itemLabel = { it },
+                                    onItemSelected = { selectedMcVersion = it }
+                                )
+
+                                if (availableLoaders.isNotEmpty()) {
+                                    PickerDropdown(
+                                        modifier = Modifier.weight(1f),
+                                        label = stringResource(R.string.download_addon_select_loader),
+                                        selectedText = selectedLoader?.getDisplayName() ?: "-",
+                                        items = availableLoaders,
+                                        itemLabel = { it.getDisplayName() },
+                                        onItemSelected = { selectedLoader = it }
+                                    )
+                                }
+                            }
+
+                            // Row 2: 3rd selector - Mod / Resource Version
+                            if (matchingVersions.isNotEmpty()) {
+                                PickerDropdown(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = stringResource(R.string.download_addon_select_mod_version),
+                                    selectedText = selectedModVersion?.platformDisplayName() ?: "-",
+                                    items = matchingVersions,
+                                    itemLabel = { ver ->
+                                        "${ver.platformDisplayName()} (${stringResource(ver.platformReleaseType().textRes)})"
+                                    },
+                                    onItemSelected = { selectedModVersion = it }
+                                )
+                            }
+
+                            // Selected Version Card + Green Download Button (Image 1)
+                            val targetVersion = selectedModVersion
+                            if (targetVersion != null) {
+                                val releaseType = remember(targetVersion) { targetVersion.platformReleaseType() }
+                                val timeAgo = getTimeAgo(context, targetVersion.platformDatePublished())
+                                val fileSize = remember(targetVersion) { formatFileSize(targetVersion.platformFileSize()) }
+
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = onCardColor().copy(alpha = 0.05f),
+                                    border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.1f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    modifier = Modifier.weight(1f, fill = false),
+                                                    text = targetVersion.platformDisplayName(),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = releaseType.color.copy(alpha = 0.16f),
+                                                    border = BorderStroke(1.dp, releaseType.color.copy(alpha = 0.45f))
+                                                ) {
+                                                    Text(
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                        text = stringResource(releaseType.textRes),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = releaseType.color,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+
+                                            Text(
+                                                text = "$timeAgo • $fileSize",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = onCardColor().copy(alpha = 0.65f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = modrinthGreen,
+                                            contentColor = modrinthOnGreen,
+                                            onClick = { onDownload(targetVersion) }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Icon(
+                                                    modifier = Modifier.size(18.dp),
+                                                    painter = painterResource(R.drawable.ic_download_2_outlined),
+                                                    contentDescription = null
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.generic_download),
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    text = stringResource(R.string.download_addon_no_matching_version),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = onCardColor().copy(alpha = 0.65f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> PickerDropdown(
+    modifier: Modifier = Modifier,
+    label: String,
+    selectedText: String,
+    items: List<T>,
+    itemLabel: @Composable (T) -> String,
+    onItemSelected: (T) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            modifier = Modifier.padding(start = 4.dp),
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = onCardColor().copy(alpha = 0.65f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = onCardColor().copy(alpha = 0.06f),
+                border = BorderStroke(1.dp, onCardColor().copy(alpha = 0.16f)),
+                onClick = { if (items.isNotEmpty()) expanded = true }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = selectedText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Icon(
+                        modifier = Modifier.size(18.dp),
+                        painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
+                        contentDescription = null
+                    )
+                }
+            }
+
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = 260.dp)
+            ) {
+                items.forEach { item ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = itemLabel(item),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        onClick = {
+                            onItemSelected(item)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }

@@ -519,6 +519,22 @@
     <string name="download_addon_issues_link">Report Issues</string>
     <!-- Button opening the wiki page of a project -->
     <string name="download_addon_wiki_link">View Wiki</string>
+    <!-- Suffix for download count on project detail header -->
+    <string name="download_addon_downloads_suffix">downloads</string>
+    <!-- Suffix for follower count on project detail header -->
+    <string name="download_addon_followers_suffix">followers</string>
+    <!-- Section title for the list of versions on the project detail page -->
+    <string name="download_addon_versions_title">Versions</string>
+    <!-- Title of the quick download dialog; %1$s is the project title -->
+    <string name="download_addon_dialog_title">Download %1$s</string>
+    <!-- Label for the Minecraft version dropdown in the quick download dialog -->
+    <string name="download_addon_select_game_version">Minecraft version</string>
+    <!-- Label for the mod loader dropdown in the quick download dialog -->
+    <string name="download_addon_select_loader">Mod loader</string>
+    <!-- Label for the resource/mod version dropdown in the quick download dialog -->
+    <string name="download_addon_select_mod_version">Mod / resource version</string>
+    <!-- Empty state when no version matches the selected filters in the quick download dialog -->
+    <string name="download_addon_no_matching_version">No matching version found</string>
     <!-- Release channel label next to a project version -->
     <string name="download_addon_release_type_release">Stable</string>
     <!-- Release channel label next to a project version -->

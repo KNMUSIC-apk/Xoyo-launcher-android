@@ -199,6 +199,14 @@
     <string name="download_addon_source_link">Xem code nguồn</string>
     <string name="download_addon_issues_link">Báo lỗi</string>
     <string name="download_addon_wiki_link">Xem Wiki</string>
+    <string name="download_addon_downloads_suffix">lượt tải</string>
+    <string name="download_addon_followers_suffix">người theo dõi</string>
+    <string name="download_addon_versions_title">Phiên bản</string>
+    <string name="download_addon_dialog_title">Tải xuống %1$s</string>
+    <string name="download_addon_select_game_version">Phiên bản Minecraft</string>
+    <string name="download_addon_select_loader">Trình nạp mod</string>
+    <string name="download_addon_select_mod_version">Phiên bản mod / tài nguyên</string>
+    <string name="download_addon_no_matching_version">Không tìm thấy phiên bản phù hợp</string>
     <string name="download_addon_release_type_release">Ổn định</string>
     <string name="download_addon_release_type_beta">Beta</string>
     <string name="download_addon_no_installed_versions">Chưa cài phiên bản game nào, không biết tải về đâu. Cài game trước nhé!</string>
