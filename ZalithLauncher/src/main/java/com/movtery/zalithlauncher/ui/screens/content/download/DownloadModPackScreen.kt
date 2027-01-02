@@ -380,7 +380,7 @@ private fun ModPackInstallOperation(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.download_modpack_warning3),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 confirmText = stringResource(R.string.download_install),

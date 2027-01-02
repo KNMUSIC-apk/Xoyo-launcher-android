@@ -328,7 +328,7 @@ fun AppSidebar(
                         text = "XOYO",
                         // XOYO: tiêu đề đậm, giãn chữ, dùng màu nhấn của theme
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             letterSpacing = 2.sp
                         ),
                         color = MaterialTheme.colorScheme.primary,

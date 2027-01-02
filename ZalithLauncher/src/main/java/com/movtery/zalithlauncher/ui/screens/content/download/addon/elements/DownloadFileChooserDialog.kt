@@ -174,10 +174,10 @@ fun DownloadFileChooserDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AddonIcon(
-                            modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                            modifier = Modifier.clip(shape = RoundedCornerShape(12.dp)),
                             size = 40.dp,
                             iconUrl = iconUrl
                         )
@@ -196,7 +196,7 @@ fun DownloadFileChooserDialog(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         ChooserDropdown(
                             modifier = Modifier.weight(1f),
@@ -267,9 +267,9 @@ private fun ChooserFileInfo(
         contentColor = onItemColor()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(
                 modifier = Modifier.weight(1f),

@@ -325,7 +325,6 @@ fun LaunchInfoDialog(
                             style = MaterialTheme.typography.labelMedium.copy(
                                 color = LaunchSecondaryText,
                                 fontWeight = FontWeight.Medium,
-                                letterSpacing = 1.sp
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -336,7 +335,7 @@ fun LaunchInfoDialog(
                             text = "${(overall * 100).roundToInt()}%",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 color = LaunchPrimaryText,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             ),
                             textAlign = TextAlign.End,
                             modifier = Modifier
@@ -413,7 +412,6 @@ private fun LaunchInfoChip(text: String, highlight: Boolean) {
             style = MaterialTheme.typography.labelSmall.copy(
                 color = if (highlight) LaunchPrimaryText else LaunchSecondaryText,
                 fontWeight = if (highlight) FontWeight.SemiBold else FontWeight.Medium,
-                letterSpacing = 0.8.sp
             ),
             maxLines = 1
         )
@@ -467,7 +465,6 @@ internal fun LaunchInfoRow(
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = LaunchAccent,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.5.sp
                     ),
                     maxLines = 1
                 )

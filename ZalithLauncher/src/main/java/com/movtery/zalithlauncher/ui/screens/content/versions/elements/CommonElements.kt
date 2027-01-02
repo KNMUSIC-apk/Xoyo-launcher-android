@@ -432,7 +432,7 @@ private fun TextStyleState.toSpanStyle(
         } else {
             background ?: Color.Transparent
         },
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+        fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
         textDecoration = when {
             underline && strikethrough ->

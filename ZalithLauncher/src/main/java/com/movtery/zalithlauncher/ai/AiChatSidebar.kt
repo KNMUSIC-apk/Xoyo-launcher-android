@@ -53,7 +53,7 @@ internal fun AiChatSidebar(
         drawerContentColor = SidebarText,
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 18.dp)) {
-            Text("✦  XOYO AI", style = MaterialTheme.typography.titleLarge, color = SidebarText,
+            Text("XOYO AI", style = MaterialTheme.typography.titleLarge, color = SidebarText,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp))
             SidebarAction(R.drawable.ic_ai_message_square_plus, stringResource(R.string.ai_new_chat), enabled, false, onNewChat)
             Spacer(Modifier.height(8.dp))

@@ -143,7 +143,7 @@ fun AiChatScreen() {
                             Icon(painterResource(R.drawable.ic_menu), contentDescription = stringResource(R.string.ai_open_sidebar), tint = ink)
                         }
                         Column {
-                            Text("✦  XOYO AI", color = ink, style = MaterialTheme.typography.titleLarge)
+                            Text("XOYO AI", color = ink, style = MaterialTheme.typography.titleLarge)
                             Text("Trợ lý Minecraft · OpenRouter", color = ink.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -162,9 +162,9 @@ fun AiChatScreen() {
                     }
                     messages.forEach { message ->
                         if (message.user) Box(Modifier.align(Alignment.End).widthIn(max = 540.dp).background(panel, RoundedCornerShape(18.dp)).padding(14.dp)) { Text(message.text, color = ink) }
-                        else { Text("✦  XOYO AI", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall); MarkdownView(content = message.text) }
+                        else { Text("XOYO AI", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall); MarkdownView(content = message.text) }
                     }
-                    if (busy) Text("✦  Đang chờ phản hồi…", color = ink.copy(alpha = .65f))
+                    if (busy) Text("Đang chờ phản hồi…", color = ink.copy(alpha = .65f))
                     if (error.isNotEmpty()) Text(error, color = Color(0xFFFFB4AB))
                 }
                 AiPromptComposer(

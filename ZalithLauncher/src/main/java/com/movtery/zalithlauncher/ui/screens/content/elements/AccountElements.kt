@@ -742,7 +742,7 @@ fun MicrosoftLoginTipDialog(
             Text(
                 text = buildAnnotatedString {
                     append(stringResource(R.string.account_supporting_microsoft_tip_hint_t7))
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.SemiBold)) {
                         append(stringResource(R.string.account_supporting_microsoft_tip_hint_t8))
                     }
                 },

@@ -91,32 +91,32 @@ fun defaultRichTextStyle(
             when (level) {
                 0 -> TextStyle(
                     fontSize = 34.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = headingColor,
                 )
                 1 -> TextStyle(
                     fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = headingColor,
                 )
                 2 -> TextStyle(
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = headingColor,
                 )
                 3 -> TextStyle(
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = headingColor,
                 )
                 4 -> TextStyle(
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = headingColor,
                 )
                 5 -> TextStyle(
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = headingColor,
                 )
                 else -> textStyle
@@ -145,13 +145,13 @@ fun defaultRichTextStyle(
                 style = SpanStyle(
                     color = linkColor,
                     textDecoration = TextDecoration.Underline,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 ),
                 pressedStyle = SpanStyle(
                     color = linkColor,
                     background = linkBackgroundColor,
                     textDecoration = TextDecoration.Underline,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             ),
             codeStyle = SpanStyle(

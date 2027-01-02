@@ -48,7 +48,7 @@
     <string name="generic_move_up">Move up</string>
     <string name="generic_move_down">Move down</string>
     <string name="generic_open_link">Open in Browser</string>
-    <string name="generic_cannot_empty">Content cannot be empty!</string>
+    <string name="generic_cannot_empty">Content cannot be empty</string>
     <string name="generic_input_invalid_character">Invalid character in name: \"%s\"</string>
     <string name="generic_input_failed_to_number">Input cannot be parsed as a number</string>
     <string name="generic_input_too_small">Value cannot be smaller than %s</string>
@@ -124,7 +124,7 @@
     <!-- Option in the sort menu of manager screens -->
     <string name="sort_by_last_played">Sort by Last Played</string>
     <!-- Warning card shown on the home screen in test builds; %s is the launcher name -->
-    <string name="launcher_version_debug_warning">You are using a test version of %s! This version may be unstable and is primarily intended for feature testing and early access. It is not recommended for long-term use! If you encounter any issues during testing, please report them to us via GitHub and we will address them as soon as possible.</string>
+    <string name="launcher_version_debug_warning">You are using a test version of %s. This version may be unstable and is primarily intended for feature testing and early access. It is not recommended for long-term use. If you encounter any issues during testing, please report them to us via GitHub and we will address them as soon as possible.</string>
     <!-- Caption on the test build warning card explaining it cannot be dismissed -->
     <string name="launcher_version_debug_warning_cant_close">This warning cannot be dismissed</string>
     <!-- Option of the theme color setting in launcher settings -->
@@ -264,7 +264,7 @@
     <string name="splash_loading_error_title">Could not finish starting up</string>
     <string name="splash_loading_retry">Try again</string>
     <!-- Title on the architecture mismatch screen shown when the APK arch does not match the device -->
-    <string name="splash_arch_mismatch_title">It seems you have installed the wrong version!</string>
+    <string name="splash_arch_mismatch_title">It seems you have installed the wrong version</string>
     <!-- Text on the architecture mismatch screen showing the build architecture of the installed APK -->
     <string name="splash_arch_mismatch_package_arch">The installed launcher is built for: %s</string>
     <!-- Text on the architecture mismatch screen showing the device architecture -->
@@ -280,7 +280,7 @@
     <!-- Confirm button in the notification permission dialog -->
     <string name="notification_request">Request Permission</string>
     <!-- Dialog text asking for notification permission so game installs can run in the foreground -->
-    <string name="notification_data_jvm_service_message">To ensure a smooth installation, the launcher needs to run the installer in the foreground. We\'ll try to start a foreground service to maintain stability, but this requires notification permissions. Could you help us enable notification permissions? This will help prevent installation interruptions!</string>
+    <string name="notification_data_jvm_service_message">To ensure a smooth installation, the launcher needs to run the installer in the foreground. We\'ll try to start a foreground service to maintain stability, but this requires notification permissions. Could you help us enable notification permissions? This will help prevent installation interruptions</string>
     <!-- Notification channel name of the foreground installation service -->
     <string name="notification_data_jvm_service_name">Foreground Installation Service</string>
     <!-- Notification title shown while a game is being installed -->
@@ -329,12 +329,12 @@
     <!-- Launch button on the home screen; also the title of the final launch step -->
     <string name="main_launch_game">Launch</string>
     <string name="launch_info_title">Game is starting</string>
-    <string name="launch_info_game_info">GAME INFO</string>
+    <string name="launch_info_game_info">Game info</string>
     <string name="launch_info_version">Version</string>
     <string name="launch_info_loader">Loader</string>
     <string name="launch_info_renderer">Renderer</string>
-    <string name="launch_info_plugin">PLUGIN</string>
-    <string name="launch_info_preparing">PREPARING ENVIRONMENT</string>
+    <string name="launch_info_plugin">Plugin</string>
+    <string name="launch_info_preparing">Preparing environment</string>
     <string name="launch_info_waiting">Preparing…</string>
     <string name="launch_info_step">Step %1$d/%2$d</string>
     <!-- Title of the launch step that scans the installed mods -->
@@ -399,7 +399,7 @@
     <!-- Label for Forge versions that cannot be installed automatically -->
     <string name="download_game_addon_not_installable">Not installable automatically</string>
     <!-- Warning banner on the game download screen when a mod loader API is left unselected; %s is the API name -->
-    <string name="download_game_addon_warning_api">%s is not selected. Without installing it, most mods will not work!</string>
+    <string name="download_game_addon_warning_api">%s is not selected. Without installing it, most mods will not work</string>
     <!-- Title of the task dialog shown while a game is being installed -->
     <string name="download_game_install_title">Installing Game</string>
     <!-- Task step in the game install dialog; %s is the Minecraft version being downloaded -->
@@ -441,7 +441,7 @@
     <!-- Title of the dialog shown after a successful installation -->
     <string name="download_install_success_title">Installation Successful</string>
     <!-- Body text of the installation successful dialog -->
-    <string name="download_install_success_message">Your game has been successfully installed!</string>
+    <string name="download_install_success_message">Your game has been successfully installed</string>
     <!-- Task step that clears temporary cache files before or after an installation -->
     <string name="download_install_clear_temp">Clear cache files</string>
     <!-- Task step shown while the launcher waits for the user to type a version name -->
@@ -485,7 +485,7 @@
     <!-- Label of the favorite toggle when the project is already favorited -->
     <string name="favorite_added">Favorited</string>
     <!-- Empty state text on the favorites screen when nothing has been favorited -->
-    <string name="favorites_empty">No favorites yet. Go search and favorite the resources you like!</string>
+    <string name="favorites_empty">No favorites yet. Go search and favorite the resources you like</string>
     <!-- Empty state text on the favorites screen when no favorite matches the filters -->
     <string name="favorites_empty_filtered">No favorites match the current filters</string>
     <!-- Badge on a favorites card shown when the project no longer exists on the platform -->
@@ -547,7 +547,7 @@
     <!-- Release channel label next to a project version -->
     <string name="download_addon_release_type_alpha">Alpha</string>
     <!-- Warning dialog text when installing an addon with no game version installed -->
-    <string name="download_addon_no_installed_versions">No available game version is currently installed, so the target download location for the addon cannot be determined. Please install a game version first!</string>
+    <string name="download_addon_no_installed_versions">No available game version is currently installed, so the target download location for the addon cannot be determined. Please install a game version first</string>
     <!-- Title of the game version picker in the addon install dialog -->
     <string name="download_addon_install_addons_for_versions">Install for which game versions?</string>
     <!-- Progress text of the addon download task; %1$s is the file name, %2$s and %3$s are sizes -->
@@ -555,7 +555,7 @@
     <!-- Progress text while the downloaded file is copied into the game folders; %s is the file name -->
     <string name="download_addon_install_progress_installing">Installing addons\n%s</string>
     <!-- Title of the error notification when downloading or installing an addon fails -->
-    <string name="download_addon_install_failed">Failed to install addons!</string>
+    <string name="download_addon_install_failed">Failed to install addons</string>
     <!-- Error line for a dependency without a compatible version; %s is the project title -->
     <string name="download_addon_dependency_no_compatible_version">No compatible version was found for dependency %s</string>
     <!-- Status on a dependency item in the install dialog when its info cannot be loaded -->
@@ -565,9 +565,9 @@
     <!-- Hint shown on the search by ID page before a search is made -->
     <string name="download_addon_id_tip">Quickly get the corresponding project by project ID</string>
     <!-- Message on the search by ID page when no project matches; also a status on failed dependencies -->
-    <string name="download_addon_id_not_found">Project not found!</string>
+    <string name="download_addon_id_not_found">Project not found</string>
     <!-- Message on the search by ID page when the project type is not supported -->
-    <string name="download_addon_id_unsupported">Project not supported!</string>
+    <string name="download_addon_id_unsupported">Project not supported</string>
     <!-- First paragraph of the compatibility warning dialog shown before installing a modpack -->
     <string name="download_modpack_warning1">Before installation, you need to understand that most modpacks are made for PC, and there\'s a high chance of crashes or other issues when you try to launch them. These problems are often beyond what the launcher can resolve.</string>
     <!-- Second paragraph of the modpack compatibility warning dialog -->
@@ -785,35 +785,35 @@
     <!-- Title of the dialog shown after a modpack is imported successfully -->
     <string name="import_modpack_finished_title">Import Successful</string>
     <!-- Message in the modpack import success dialog -->
-    <string name="import_modpack_finished_text">The selected modpack has been installed successfully!</string>
+    <string name="import_modpack_finished_text">The selected modpack has been installed successfully</string>
     <!-- Title of the dialog shown when modpack import fails; also a snackbar in the file manager -->
     <string name="import_modpack_failed_title">Import Failed</string>
     <!-- Intro line in the modpack import failure dialog, followed by the error details -->
     <string name="import_modpack_failed_text">An error occurred while installing the modpack:</string>
     <!-- Description of the Minecraft 2.0 April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_2_0">We won\'t update them! If you find a bug, you\'re just out of luck! XD</string>
+    <string name="version_summary_fools_2_0">We won\'t update them. If you find a bug, you\'re just out of luck. XD</string>
     <!-- Description of the Love and Hugs April Fools joke version in the game version download list -->
     <string name="version_summary_fools_the_love_and_hugs_update">Love &amp; Hugs Update, filling the world with peace and rainbows.</string>
     <!-- Description of the Trendy Update April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_trendy_update">The future is here! We\'ve added modern technology to Minecraft!</string>
+    <string name="version_summary_fools_trendy_update">The future is here. We\'ve added modern technology to Minecraft</string>
     <!-- Description of the 3D Shareware April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_3d_shareware">We\'ve dug up this "1994 DOS version" of Minecraft from the basement!</string>
+    <string name="version_summary_fools_3d_shareware">We\'ve dug up this "1994 DOS version" of Minecraft from the basement</string>
     <!-- Description of the 20w14infinite April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_infinite">We\'ve added 2 billion (exactly 2,147,483,647) new dimensions!</string>
+    <string name="version_summary_fools_infinite">We\'ve added 2 billion (exactly 2,147,483,647) new dimensions</string>
     <!-- Description of the One Block at a Time April Fools version in the game version download list -->
     <string name="version_summary_fools_one_block_at_time">We\'ve stripped the game down to its purest form: one block at a time.</string>
     <!-- Description of the 23w13a_or_b April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_a_or_b">Research shows players love making choices, so we let you vote on everything!</string>
+    <string name="version_summary_fools_a_or_b">Research shows players love making choices, so we let you vote on everything</string>
     <!-- Description of the Poisonous Potato April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_potato">For years, the Poisonous Potato was ignored and underestimated, so we gave it an epic buff!</string>
+    <string name="version_summary_fools_potato">For years, the Poisonous Potato was ignored and underestimated, so we gave it an epic buff</string>
     <!-- Description of the 25w14craftmine April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_creaft_mine">Now you can craft anything—even an entire world!</string>
+    <string name="version_summary_fools_creaft_mine">Now you can craft anything—even an entire world</string>
     <!-- Description of the 26w14a Herd Craft April Fools joke version in the game version download list -->
-    <string name="version_summary_fools_herd_craft">Stop organizing your inventory—your items and blocks want to run wild with you!</string>
+    <string name="version_summary_fools_herd_craft">Stop organizing your inventory—your items and blocks want to run wild with you</string>
     <!-- Toast shown when launching the game with no version selected; the launcher then opens version management -->
-    <string name="game_launch_no_version">No game version selected!</string>
+    <string name="game_launch_no_version">No game version selected</string>
     <!-- Toast shown when launching the game without a logged-in account; the launcher then opens account management -->
-    <string name="game_launch_no_account">No account logged in!</string>
+    <string name="game_launch_no_account">No account logged in</string>
     <!-- Toast shown during launch when no suitable Java runtime was found for automatic selection -->
     <string name="game_auto_pick_runtime_failed">No compatible runtime found. Using selected version\'s runtime.</string>
     <!-- Button on the JVM startup screen, shown while the game is starting, to switch the input method -->
@@ -894,7 +894,7 @@
     <!-- Slider in the in-game menu for the opacity of the on-screen control buttons -->
     <string name="game_menu_option_controls_opacity">Control Layout Opacity</string>
     <!-- Text in the sponsor dialog shown after 100 game launches; %s is the total launch count -->
-    <string name="game_saponsorship_finished_game">The launcher has successfully launched the game %s times! If you find it useful, please consider supporting the developer! :)</string>
+    <string name="game_saponsorship_finished_game">The launcher has successfully launched the game %s times. If you find it useful, please consider supporting the developer. :)</string>
     <!-- Title of the Vulkan check dialogs and of its entry in the version settings -->
     <string name="game_vulkan_check_title">Vulkan Check</string>
     <!-- Description of the Vulkan check entry in the version settings, also the intro text of the check dialog -->
@@ -930,17 +930,17 @@
     <!-- Label before the supported Minecraft version range of a renderer or plugin in the settings -->
     <string name="renderer_version_support">MC Version Support:</string>
     <!-- Warning dialog on game launch; %s is the renderer name, which does not support this game version -->
-    <string name="renderer_version_unsupported_warning">The current renderer %s does not support this game version. Continuing to use it may cause rendering errors or crashes! Are you sure you want to proceed?</string>
+    <string name="renderer_version_unsupported_warning">The current renderer %s does not support this game version. Continuing to use it may cause rendering errors or crashes. Are you sure you want to proceed?</string>
     <!-- Dialog on game launch asking for storage access so the renderer config can be read; %s is the renderer name -->
-    <string name="renderer_version_storage_permissions">The current renderer %s can be configured via a config file. Please enable external storage permission for the launcher first, otherwise it will not be able to read and load the renderer\'s configuration!</string>
+    <string name="renderer_version_storage_permissions">The current renderer %s can be configured via a config file. Please enable external storage permission for the launcher first, otherwise it will not be able to read and load the renderer\'s configuration</string>
     <!-- Same dialog on Android 11 and newer, asking for the Manage All Files permission; %s is the renderer name -->
-    <string name="renderer_version_storage_permissions_sdk30">The current renderer %s can be configured via a config file. Please enable the "Manage All Files" permission for the launcher first, otherwise it will not be able to read and load the renderer\'s configuration!</string>
+    <string name="renderer_version_storage_permissions_sdk30">The current renderer %s can be configured via a config file. Please enable the "Manage All Files" permission for the launcher first, otherwise it will not be able to read and load the renderer\'s configuration</string>
     <!-- Warning dialog on game launch; %s is the list of plugins not supporting this game version -->
-    <string name="plugin_unsupported_warning">The plugin %s is not supported for this game version. Continuing to use it may cause the game to crash! Are you sure you want to ignore the risk and proceed?</string>
+    <string name="plugin_unsupported_warning">The plugin %s is not supported for this game version. Continuing to use it may cause the game to crash. Are you sure you want to ignore the risk and proceed?</string>
     <!-- Title of the dialog offering plugin download links -->
     <string name="plugin_download_title">Download Plugin</string>
     <!-- Message of the plugin download dialog, explaining the plugin is installed like an app -->
-    <string name="plugin_download_summary">Download the plugin and install it as an app. Just reopen the launcher and it will load automatically!</string>
+    <string name="plugin_download_summary">Download the plugin and install it as an app. Just reopen the launcher and it will load automatically</string>
     <!-- Placeholder shown in the account list when no account has been added -->
     <string name="account_no_account">No accounts available</string>
     <!-- Confirm button of the Microsoft login tip dialog, starting the login -->
@@ -954,7 +954,7 @@
     <!-- Error message in the login failed dialog when the connection times out -->
     <string name="account_logging_time_out">Network timeout. Check your connection.</string>
     <!-- Error message in the login failed dialog when the Xbox account is banned -->
-    <string name="account_logging_xbox_banned">Your account has been banned for violating the Xbox Community Standards and can no longer be used!</string>
+    <string name="account_logging_xbox_banned">Your account has been banned for violating the Xbox Community Standards and can no longer be used</string>
     <!-- Error message in the login failed dialog when a guardian has not authorized online play -->
     <string name="account_logging_xbox_restricted">Your account is currently restricted. A guardian has not authorized you to play online games.</string>
     <!-- Error message in the login failed dialog when no Xbox profile exists yet -->
@@ -974,7 +974,7 @@
     <!-- Error message in the login failed dialog when the IP address is blocked -->
     <string name="account_logging_blocked_ip">The current IP address has been blocked from logging in.</string>
     <!-- Error message in the login failed dialog when no Minecraft profile exists -->
-    <string name="account_logging_profile_not_exists">Please create a Minecraft player profile first, then try logging in again!</string>
+    <string name="account_logging_profile_not_exists">Please create a Minecraft player profile first, then try logging in again</string>
     <!-- Error message in the login failed dialog when Minecraft ownership is not verified -->
     <string name="account_logging_not_purchased_minecraft">Minecraft ownership not verified. Please purchase it from Minecraft\'s official website.</string>
     <!-- Title of the dialog asking the user to sign in to the account again -->
@@ -1063,7 +1063,7 @@
     <!-- Line in the invalid username dialog with examples of invalid names -->
     <string name="account_supporting_username_invalid_local_message_hint4">Invalid usernames: Name@, N ame, name_name_name_name</string>
     <!-- Bold line in the invalid username dialog about mods that lift the restriction -->
-    <string name="account_supporting_username_invalid_local_message_hint5">If you use mods or plugins that remove this restriction, you may continue using this name; otherwise, please rename it!</string>
+    <string name="account_supporting_username_invalid_local_message_hint5">If you use mods or plugins that remove this restriction, you may continue using this name; otherwise, please rename it</string>
     <!-- Confirm button in the invalid username dialog to keep the name anyway -->
     <string name="account_supporting_username_invalid_still_use">Use Anyway</string>
     <!-- Error under the username field when the name is too short -->
@@ -1160,7 +1160,7 @@
     <!-- Title of the error dialog shown when adding an auth server fails -->
     <string name="account_other_login_adding_failure">Failed to add auth server</string>
     <!-- Link button in the auth server login dialog that opens the server register page -->
-    <string name="account_other_login_register">No account? Register here!</string>
+    <string name="account_other_login_register">No account? Register here</string>
     <!-- Title of the dialog for deleting an auth server -->
     <string name="account_other_login_delete_server_title">Delete Auth Server</string>
     <!-- Message in the delete auth server dialog; %s is the server name -->
@@ -1170,7 +1170,7 @@
     <!-- Progress message while logging in on an auth server; %s is the account name -->
     <string name="account_other_login_select_role_logging">Logging in as %s</string>
     <!-- Error shown when the account role is missing on the auth server -->
-    <string name="account_other_login_role_not_found">No role matching the current account was found. Please check on the server you are using to see if this role exists!</string>
+    <string name="account_other_login_role_not_found">No role matching the current account was found. Please check on the server you are using to see if this role exists</string>
     <!-- List option in the cape selection dialog meaning no cape; used to reset the cape -->
     <string name="cape_name_none">No Cape</string>
     <!-- Name of the Migrator cape shown in the cape selection dialog -->
@@ -1248,15 +1248,15 @@
     <!-- Placeholder shown in the file selector when the current folder is empty -->
     <string name="files_no_selectable_content">No selectable content</string>
     <!-- Error when a file or folder name is too long; first %d is the current length, second %d the limit -->
-    <string name="file_invalid_length">Name too long! (Current: %d, Max: %d)</string>
+    <string name="file_invalid_length">Name too long. (Current: %d, Max: %d)</string>
     <!-- Error when a file or folder name starts or ends with a space -->
-    <string name="file_invalid_leading_or_trailing_space">Cannot start or end with a space!</string>
+    <string name="file_invalid_leading_or_trailing_space">Cannot start or end with a space</string>
     <!-- Label for a corrupted Java runtime in the Java runtime list -->
     <string name="multirt_runtime_corrupt">Corrupted Java runtime</string>
     <!-- Badge for a Java runtime with an architecture not matching the device; %s is the architecture -->
     <string name="multirt_runtime_incompatible_arch">Incompatible architecture: %s</string>
     <!-- Confirmation dialog text when deleting a Java runtime; %s is the runtime name -->
-    <string name="multirt_runtime_delete_message">Are you sure you want to delete Java runtime %s? This cannot be undone!</string>
+    <string name="multirt_runtime_delete_message">Are you sure you want to delete Java runtime %s? This cannot be undone</string>
     <!-- Progress message while a Java runtime is being deleted; %s is the runtime name -->
     <string name="multirt_runtime_deleting">Deleting Java runtime: %s</string>
     <!-- Error dialog title when deleting a Java runtime fails -->
@@ -1296,13 +1296,13 @@
     <!-- Error dialog title when a game directory cannot be accessed -->
     <string name="versions_manage_game_path_error_title">Problem Accessing Game Directory</string>
     <!-- Dialog message asking for storage permission to install the game to external storage -->
-    <string name="versions_manage_game_path_storage_permissions">Want to install the game to external storage? Please enable external storage permission for the launcher first, or it won\'t be able to install the game to an external directory!</string>
+    <string name="versions_manage_game_path_storage_permissions">Want to install the game to external storage? Please enable external storage permission for the launcher first, or it won\'t be able to install the game to an external directory</string>
     <!-- Storage prompt on Android 11 and newer before installing the game to external storage -->
-    <string name="versions_manage_game_path_storage_permissions_sdk30">Want to install the game to external storage? Please enable "Manage all files on device" permission for the launcher first, or it won\'t be able to install the game to an external directory!</string>
+    <string name="versions_manage_game_path_storage_permissions_sdk30">Want to install the game to external storage? Please enable "Manage all files on device" permission for the launcher first, or it won\'t be able to install the game to an external directory</string>
     <!-- Dialog message asking for storage permission to use a game folder on external storage -->
-    <string name="versions_manage_game_storage_permissions">Want to use an external game path? Please enable external storage permission for the launcher first, or it won\'t be able to access external game files!</string>
+    <string name="versions_manage_game_storage_permissions">Want to use an external game path? Please enable external storage permission for the launcher first, or it won\'t be able to access external game files</string>
     <!-- Storage prompt on Android 11 and newer before using an external game folder -->
-    <string name="versions_manage_game_storage_permissions_sdk30">Want to use an external game path? Please enable the "Manage all files on device" permission for the launcher first, or it won\'t be able to access external game files!</string>
+    <string name="versions_manage_game_storage_permissions_sdk30">Want to use an external game path? Please enable the "Manage all files on device" permission for the launcher first, or it won\'t be able to access external game files</string>
     <!-- Placeholder shown when no installed versions exist, e.g. in the launcher version selector and server card -->
     <string name="versions_manage_no_versions">No installed versions</string>
     <!-- Filter chip for vanilla versions in the version list -->
@@ -1312,7 +1312,7 @@
     <!-- Accessibility label of the pin button on a version in the version list -->
     <string name="versions_manage_pin">Pin</string>
     <!-- Error shown when the chosen version name already exists, e.g. when downloading -->
-    <string name="versions_manage_install_exists">Version name already exists!</string>
+    <string name="versions_manage_install_exists">Version name already exists</string>
     <!-- Title of the modify version screen; also its dialogs and the entry in version settings -->
     <string name="versions_modify_version">Modify Version</string>
     <!-- Button on the modify version screen to start applying the changes -->
@@ -1334,7 +1334,7 @@
     <!-- Change entry for installing a loader; %1$s is the name, %2$s the version -->
     <string name="versions_modify_diff_install">Install %1$s %2$s</string>
     <!-- Message in the dialog shown after a version was modified successfully -->
-    <string name="versions_modify_success">Version modified successfully!</string>
+    <string name="versions_modify_success">Version modified successfully</string>
     <!-- Intro line of the error dialog shown when modifying a version fails -->
     <string name="versions_modify_error_message">An error occurred while modifying the version:</string>
     <!-- Label for an invalid version in the version list and the launcher version selector -->
@@ -1362,7 +1362,7 @@
     <!-- Third warning in the delete version dialog about non-isolated versions -->
     <string name="versions_manage_delete_version_tip_hint3">If version isolation is not enabled, game files are stored in the root directory, and deleting the version will not clean up all related files.</string>
     <!-- Final warning in the delete version dialog to back up important data first -->
-    <string name="versions_manage_delete_version_tip_hint4">Please be sure to back up important data before proceeding and delete with caution!</string>
+    <string name="versions_manage_delete_version_tip_hint4">Please be sure to back up important data before proceeding and delete with caution</string>
     <!-- Dialog text for deleting an invalid version with a missing or broken JSON file -->
     <string name="versions_manage_delete_version_tip_invalid">The current version is missing its JSON file or is not in a valid format, so it has been marked as invalid. Therefore, you cannot select this version. Click OK to delete this faulty version.</string>
     <!-- Error dialog title when a version operation fails -->
@@ -1394,7 +1394,7 @@
     <!-- Progress message while checking a version; %s is the version name -->
     <string name="versions_manage_cleanup_progress_next_version">Checking version: %s</string>
     <!-- Error dialog title when the cleanup task fails -->
-    <string name="versions_manage_cleanup_failed">An exception occurred while cleaning up game files!</string>
+    <string name="versions_manage_cleanup_failed">An exception occurred while cleaning up game files</string>
     <!-- Header of the list of files that could not be cleaned up -->
     <string name="versions_manage_cleanup_failed_files">The following files could not be cleaned up due to unknown reasons:</string>
     <!-- Result message after cleanup; %1$d is the file count, %2$s the total size -->
@@ -1538,7 +1538,7 @@
     <!-- Heading above the file list on the modpack export file picker -->
     <string name="versions_export_pack_files">Content to Package</string>
     <!-- Shown for an empty folder in the modpack export file picker -->
-    <string name="versions_export_pack_dir_empty">This directory is empty!</string>
+    <string name="versions_export_pack_dir_empty">This directory is empty</string>
     <!-- Progress step shown while the export fetches remote resource data -->
     <string name="versions_export_task_fetch_remote">Fetching Remote Data</string>
     <!-- Progress step shown while the export writes the modpack metadata -->
@@ -1550,7 +1550,7 @@
     <!-- Intro line of the modpack export failure dialog, followed by the error details -->
     <string name="versions_export_task_error_message">An error occurred while exporting the modpack:</string>
     <!-- Body text of the dialog shown when the modpack export succeeds -->
-    <string name="versions_export_task_finished">Your modpack has been successfully exported!</string>
+    <string name="versions_export_task_finished">Your modpack has been successfully exported</string>
     <!-- First of five tip lines shown when choosing the modpack export type; the lines read as one notice -->
     <string name="versions_export_tip_1">Before exporting the modpack, please ensure that your version can launch properly,</string>
     <!-- Second tip line when choosing the modpack export type, continues the previous sentence -->
@@ -1574,7 +1574,7 @@
     <!-- Error title shown when bulk deletion fails, followed by the error details -->
     <string name="manage_delete_all_error">An error occurred while deleting resources</string>
     <!-- Body of the dialog shown after the selected files are deleted -->
-    <string name="manage_delete_all_success">Successfully deleted the selected resource files!</string>
+    <string name="manage_delete_all_success">Successfully deleted the selected resource files</string>
     <!-- Title of the mods page, also its entry in the version settings -->
     <string name="mods_manage">Mods</string>
     <!-- Title of the mod info tooltip on the mods page, also the info icon label -->
@@ -1586,7 +1586,7 @@
     <!-- Mod version line in the mod info tooltip; %s is the version -->
     <string name="mods_manage_version">Mod Version: %s</string>
     <!-- Confirmation dialog before deleting a mod; %s is the mod name -->
-    <string name="mods_manage_delete_warning">Are you sure you want to delete the mod %s? This action cannot be undone!</string>
+    <string name="mods_manage_delete_warning">Are you sure you want to delete the mod %s? This action cannot be undone</string>
     <!-- Shown centered on the mods page when this version has no mods -->
     <string name="mods_manage_no_mods">No mods for this version</string>
     <!-- Warning banner on the mods page when the version has no mod loader -->
@@ -1620,7 +1620,7 @@
     <!-- Title of the dialog shown after all mods are updated -->
     <string name="mods_update_success">Update Successful</string>
     <!-- Body text of the mod update success dialog -->
-    <string name="mods_update_success_text">All selected mods have been updated to the latest version!</string>
+    <string name="mods_update_success_text">All selected mods have been updated to the latest version</string>
     <!-- Title of the dialog shown when a mod update fails -->
     <string name="mods_update_failed">Mod Update Failed</string>
     <!-- Intro line of the mod update failure dialog, followed by the error details -->
@@ -1670,7 +1670,7 @@
     <!-- Menu item to back up a save, also the title of the backup dialog -->
     <string name="saves_manage_backup">Backup Save</string>
     <!-- Confirmation dialog before deleting a save; %s is the save folder name -->
-    <string name="saves_manage_delete_warning">Are you sure you want to delete the save file %s? This action cannot be undone!</string>
+    <string name="saves_manage_delete_warning">Are you sure you want to delete the save file %s? This action cannot be undone</string>
     <!-- Menu item to launch the game straight into this save; also a label in server card settings -->
     <string name="saves_manage_quick_play">Quick Play</string>
     <!-- Shown for the quick play menu item when the game version is older than 1.20 -->
@@ -1706,7 +1706,7 @@
     <!-- Label of the name field in the resource pack rename dialog -->
     <string name="resource_pack_manage_name">Resource Pack Name</string>
     <!-- Confirmation dialog before deleting a resource pack; %s is the file name -->
-    <string name="resource_pack_manage_delete_warning">Are you sure you want to delete the resource pack %s? This action cannot be undone!</string>
+    <string name="resource_pack_manage_delete_warning">Are you sure you want to delete the resource pack %s? This action cannot be undone</string>
     <!-- Shown centered on the resource packs page when there are none -->
     <string name="resource_pack_manage_no_packs">No resource packs available for the current version</string>
     <!-- Title of the shader packs page, also its entry in the version settings -->
@@ -1716,7 +1716,7 @@
     <!-- Label of the name field in the shader pack rename dialog -->
     <string name="shader_pack_manage_name">Shader Pack Name</string>
     <!-- Confirmation dialog before deleting a shader pack; %s is the file name -->
-    <string name="shader_pack_manage_delete_warning">Are you sure you want to delete the shader pack %s? This action cannot be undone!</string>
+    <string name="shader_pack_manage_delete_warning">Are you sure you want to delete the shader pack %s? This action cannot be undone</string>
     <!-- Shown centered on the shader packs page when this version has none -->
     <string name="shader_pack_manage_no_packs">No shader packs for this version</string>
     <!-- Title of the screenshots page, also its entry in the version settings -->
@@ -2241,7 +2241,7 @@
     <!-- Message in the binding completed dialog while the mappings are being saved -->
     <string name="settings_gamepad_remapping_finished_saving">Please wait, the launcher is saving and applying the settings.</string>
     <!-- Message in the binding completed dialog after the mappings are saved -->
-    <string name="settings_gamepad_remapping_finished_saved">Gamepad mapping saved successfully. You can now close this dialog!</string>
+    <string name="settings_gamepad_remapping_finished_saved">Gamepad mapping saved successfully. You can now close this dialog</string>
     <!-- Title of the gamepad mapping profile picker in Gamepad settings; also in the in-game menu -->
     <string name="settings_gamepad_config_title">Gamepad Mapping Configuration</string>
     <!-- Description of the gamepad mapping profile setting -->
@@ -2363,7 +2363,7 @@
     <!-- Title of the error dialog shown when importing a control layout file fails -->
     <string name="control_manage_import_failed">Failed to import control layout file</string>
     <!-- Message in the import error dialog when the control layout file has an unrecognized format -->
-    <string name="control_manage_import_failed_to_parse">Control layout format error, the launcher cannot recognize it!</string>
+    <string name="control_manage_import_failed_to_parse">Control layout format error, the launcher cannot recognize it</string>
     <!-- Title of the editor menu, the side menu of the control layout editor -->
     <string name="control_editor_menu_title">Editor Menu</string>
     <!-- Editor menu button to add a new button widget to the layout -->
@@ -2693,7 +2693,7 @@
     <!-- Title of the last month sponsors settlement dialog -->
     <string name="sponsors_last_month_title">Last Month\'s Sponsors</string>
     <!-- Summary of the last month sponsors settlement dialog; %s is the hardcoded launcher name -->
-    <string name="sponsors_last_month_summary">Here are the sponsors who supported %s last month. Thanks for all your support!</string>
+    <string name="sponsors_last_month_summary">Here are the sponsors who supported %s last month. Thanks for all your support</string>
     <!-- Section title of the acknowledgements list on the About page -->
     <string name="about_acknowledgements_title">Acknowledgements</string>
     <!-- Description of the PojavLauncher item in the acknowledgements; %s is the launcher name -->
@@ -2780,15 +2780,15 @@
     <!-- Option in the game version touch vibration setting for a tick effect -->
     <string name="vibrate_kind_tick">Tick</string>
     <!-- Greeting shown in place of the launcher title on New Year's Day -->
-    <string name="festivals_new_year">Happy New Year!</string>
+    <string name="festivals_new_year">Happy New Year</string>
     <!-- Greeting shown in place of the launcher title on April Fools' Day -->
-    <string name="festivals_april_fools">Happy April Fools\' Day!</string>
+    <string name="festivals_april_fools">Happy April Fools\' Day</string>
     <!-- Greeting shown in place of the launcher title on Halloween -->
-    <string name="festivals_halloween">Happy Halloween!</string>
+    <string name="festivals_halloween">Happy Halloween</string>
     <!-- Greeting shown in place of the launcher title on Valentine's Day -->
-    <string name="festivals_valentines">Happy Valentine\'s Day!</string>
+    <string name="festivals_valentines">Happy Valentine\'s Day</string>
     <!-- Greeting shown in place of the launcher title on Christmas -->
-    <string name="festivals_christmas">Merry Christmas!</string>
+    <string name="festivals_christmas">Merry Christmas</string>
 
     <!-- Name of the standalone file manager, shown as its title in the recent apps overview -->
     <string name="fm_activity_name">File Manager</string>
@@ -3093,7 +3093,7 @@
     <!-- Validation error shown when the chosen name already exists in the current directory -->
     <string name="fm_name_conflict">Name conflicts with an existing entry</string>
     <!-- Welcome card shown centered on the screen at the very start of the main-screen guide; %s is the launcher name -->
-    <string name="guide_main_welcome_title">Welcome to %s!</string>
+    <string name="guide_main_welcome_title">Welcome to %s</string>
     <!-- Second line of the centered welcome card that opens the main-screen guide -->
     <string name="guide_main_welcome_text">Let\'s take a quick look at what the main screen can do.</string>
     <!-- Guide text next to the account avatar on the action menu card; tapping it opens the account manager -->
@@ -3113,15 +3113,15 @@
     <!-- Title of the guide card suggesting to pin content onto the main screen as cards -->
     <string name="guide_main_card_tip_title">Looking a bit empty here?</string>
     <!-- Body of the guide card about pinning contents as cards on the main screen; %s is the name of the pin-to-home option -->
-    <string name="guide_main_card_tip_text">Don\'t worry! You can pin content here as cards and arrange it freely, as long as it provides the \"%s\" option</string>
+    <string name="guide_main_card_tip_text">Don\'t worry. You can pin content here as cards and arrange it freely, as long as it provides the \"%s\" option</string>
     <!-- Welcome card shown centered on the screen at the very start of the control-editor guide -->
-    <string name="guide_editor_welcome_title">Welcome to the control layout editor!</string>
+    <string name="guide_editor_welcome_title">Welcome to the control layout editor</string>
     <!-- Second line of the centered welcome card that opens the control-editor guide -->
     <string name="guide_editor_welcome_text">Let\'s take a quick look at how to use it.</string>
     <!-- Title of the guide card for the floating menu button of the control-editor screen -->
     <string name="guide_editor_menu_ball_title">This is the control layout editor\'s floating menu button</string>
     <!-- Body of the guide card about the floating menu button; dragging repositions it, tapping opens the editor menu with the control layer list -->
-    <string name="guide_editor_menu_ball_text">Drag it to reposition it! Tap it to open the editor menu and the control layer list</string>
+    <string name="guide_editor_menu_ball_text">Drag it to reposition it. Tap it to open the editor menu and the control layer list</string>
     <!-- Title of the guide card for the control layer list in the right-hand editor menu card -->
     <string name="guide_editor_layer_list_title">This is the control layer list</string>
     <!-- Body explaining the concept: a control layer works like a graphics layer and acts as a container for controls -->
@@ -3131,7 +3131,7 @@
     <!-- Guide card for the button at the bottom of the control layer list that creates a new control layer -->
     <string name="guide_editor_create_layer">Tap this button to create a new control layer</string>
     <!-- Title of the guide card for the add-control buttons at the top of the editor menu -->
-    <string name="guide_editor_add_widgets_title">Add controls here!</string>
+    <string name="guide_editor_add_widgets_title">Add controls here</string>
     <!-- Body explaining that controls are added to the currently selected control layer -->
     <string name="guide_editor_add_widgets_text">Once a control layer is selected, you can add any type of control to it</string>
     <!-- Title of the guide card for the control and joystick appearance lists in the editor menu -->
@@ -3139,7 +3139,7 @@
     <!-- Body explaining control appearances, which can be created once and reused across controls -->
     <string name="guide_editor_styles_text">You can create appearances for your controls so they can be quickly reused and switched between</string>
     <!-- Title of the guide card introducing the style cabinet in the control editor -->
-    <string name="guide_editor_style_cabinet_title">You can also add your favorite styles to the shared style cabinet!</string>
+    <string name="guide_editor_style_cabinet_title">You can also add your favorite styles to the shared style cabinet</string>
     <!-- Body of the guide card explaining that the style cabinet is shared across all control layouts -->
     <string name="guide_editor_style_cabinet_text">The style cabinet is global: no matter which control layout you are editing, the styles inside are always there~</string>
     <!-- Closing note of the style cabinet guide card about adding favorited styles to the current layout -->
@@ -3147,7 +3147,7 @@
     <!-- Guide card for the preview option in the editor menu; preview mode lets the user test the control layout -->
     <string name="guide_editor_preview">Use the preview mode to test out your control layout</string>
     <!-- Final guide card reminding the user to save the control layout -->
-    <string name="guide_editor_save">Once you\'re done editing, remember to save your control layout!</string>
+    <string name="guide_editor_save">Once you\'re done editing, remember to save your control layout</string>
     <!-- Next-step hint shown near a screen corner during non-final guide steps; tapping any blank area advances to the next step -->
     <string name="guide_tip_blank">Tap any blank area to continue to the next step</string>
     <!-- Next-step hint shown near a screen corner during the final guide step; tapping any blank area finishes the whole guide -->
@@ -3248,7 +3248,7 @@
     <string name="duration_minutes">%1$d min</string>
 
     <!-- XOYO: hero on the home screen -->
-    <string name="hero_play">PLAY</string>
+    <string name="hero_play">Play</string>
     <string name="hero_rotate_model">Rotate model</string>
     <string name="hero_stat_ram">RAM %1$d MB</string>
     <string name="hero_stat_fps_target">Target %1$d Hz</string>

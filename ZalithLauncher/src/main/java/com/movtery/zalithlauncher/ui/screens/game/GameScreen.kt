@@ -1102,7 +1102,6 @@ private fun GameInfoBox(
                             style = MaterialTheme.typography.labelMedium.copy(
                                 color = LaunchSecondaryText,
                                 fontWeight = FontWeight.Medium,
-                                letterSpacing = 1.sp
                             ),
                             maxLines = 1,
                             modifier = Modifier.weight(1f)

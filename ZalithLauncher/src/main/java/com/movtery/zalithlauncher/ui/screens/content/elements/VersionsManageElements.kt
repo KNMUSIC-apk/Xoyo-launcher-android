@@ -595,7 +595,7 @@ fun DeleteVersionDialog(
                     Text(text = stringResource(R.string.versions_manage_delete_version_tip_hint3))
                     Text(
                         text = stringResource(R.string.versions_manage_delete_version_tip_hint4),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             },

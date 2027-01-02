@@ -572,13 +572,13 @@ private fun ProjectHeader(
     var isFavorite by remember(platform, projectId) {
         mutableStateOf(FavoriteProjectsRepository.isFavorite(platform, projectId))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
             AddonIcon(
-                modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)),
+                modifier = Modifier.clip(shape = RoundedCornerShape(12.dp)),
                 size = 56.dp,
                 iconUrl = project.platformIconUrl()
             )
@@ -598,7 +598,7 @@ private fun ProjectHeader(
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HeaderStat(
                         iconRes = R.drawable.ic_download_2_outlined,
@@ -638,7 +638,7 @@ private fun ProjectHeader(
         ) {
             ClassesIdentifier(
                 classes = classes,
-                iconSize = 16.dp,
+                iconSize = 18.dp,
                 textStyle = MaterialTheme.typography.labelMedium
             )
             IconButton(
@@ -676,7 +676,7 @@ private fun HeaderStat(iconRes: Int, text: String) {
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
             painter = painterResource(iconRes),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -694,7 +694,7 @@ private fun HeaderStat(iconRes: Int, text: String) {
 private fun ProjectHeaderShimmer() {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         ShimmerBox(
-            modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)).size(56.dp)
+            modifier = Modifier.clip(shape = RoundedCornerShape(12.dp)).size(56.dp)
         )
         Column(
             modifier = Modifier.weight(1f),

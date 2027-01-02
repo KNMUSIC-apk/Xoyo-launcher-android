@@ -238,7 +238,7 @@ fun VoiceDbShower(
                 .align(Alignment.Center)
                 .padding(horizontal = 8.dp),
             fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
     }
 }

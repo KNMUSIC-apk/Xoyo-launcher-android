@@ -518,7 +518,7 @@ private fun LocalLoginOperation(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.account_supporting_username_invalid_local_message_hint2),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(text = stringResource(R.string.account_supporting_username_invalid_local_message_hint3))
@@ -526,7 +526,7 @@ private fun LocalLoginOperation(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.account_supporting_username_invalid_local_message_hint5),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 confirmText = stringResource(R.string.account_supporting_username_invalid_still_use),
@@ -739,7 +739,7 @@ private fun AccountsLayout(
             ) {
                 item {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
-                        Text(stringResource(R.string.account_list_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.account_list_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.account_list_count, accounts.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
