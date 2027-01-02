@@ -22,6 +22,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -506,33 +508,42 @@ fun DownloadAddonScreen(
                                             style = MaterialTheme.typography.titleMedium
                                         )
 
-                                        ProjectUrlsContent(
-                                            platform = project.platform(),
-                                            urls = urls,
-                                            mcmod = mcmod,
-                                            openLink = { url ->
-                                                eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
-                                            },
-                                        )
+                                        FlowRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            ProjectUrlsContent(
+                                                platform = project.platform(),
+                                                urls = urls,
+                                                mcmod = mcmod,
+                                                openLink = { url ->
+                                                    eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }
 
-                            //屏幕截图
-                            items(project.platformScreenshots()) { screenshot ->
-                                ScreenshotItemLayout(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    screenshot = screenshot
-                                )
+                            //屏幕截图：横向滑动的缩略图行
+                            val screenshots = project.platformScreenshots()
+                            if (screenshots.isNotEmpty()) {
+                                item {
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        contentPadding = PaddingValues(end = 12.dp)
+                                    ) {
+                                        items(screenshots) { screenshot ->
+                                            ScreenshotItemLayout(
+                                                modifier = Modifier.width(280.dp),
+                                                screenshot = screenshot
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
-                            //XOYO: 项目信息（取代原版本列表位置）
-                            item {
-                                ProjectInfoSection(
-                                    project = project,
-                                    classes = viewModel.classes
-                                )
-                            }
                         }
                         is DownloadAddonState.Error -> {}
                     }
@@ -545,7 +556,7 @@ fun DownloadAddonScreen(
 
 /**
  * XOYO: 项目头——图标、标题、简介、统计行（下载量/跟随/分类），
- * 右下角类型标识、收藏按钮与下载按钮（打开文件选择对话框）。
+ * 右上角下载按钮（打开文件选择对话框），下方类型标识与收藏按钮。
  */
 @Composable
 private fun ProjectHeader(
@@ -562,7 +573,10 @@ private fun ProjectHeader(
         mutableStateOf(FavoriteProjectsRepository.isFavorite(platform, projectId))
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
             AddonIcon(
                 modifier = Modifier.clip(shape = RoundedCornerShape(14.dp)),
                 size = 56.dp,
@@ -601,6 +615,20 @@ private fun ProjectHeader(
                     }
                 }
             }
+
+            Button(
+                onClick = onDownloadClick,
+                enabled = downloadEnabled,
+                modifier = Modifier.padding(top = 2.dp)
+            ) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    painter = painterResource(R.drawable.ic_download_2_outlined),
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(text = stringResource(R.string.generic_download))
+            }
         }
 
         Row(
@@ -636,18 +664,6 @@ private fun ProjectHeader(
                     tint = if (isFavorite) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-            Button(
-                onClick = onDownloadClick,
-                enabled = downloadEnabled
-            ) {
-                Icon(
-                    modifier = Modifier.size(18.dp),
-                    painter = painterResource(R.drawable.ic_download_2_outlined),
-                    contentDescription = null
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(text = stringResource(R.string.generic_download))
             }
         }
     }
@@ -696,70 +712,6 @@ private fun ProjectHeaderShimmer() {
                 modifier = Modifier.fillMaxWidth(0.4f).height(14.dp)
                     .clip(RoundedCornerShape(4.dp))
             )
-        }
-    }
-}
-
-/**
- * XOYO: 项目信息区——作者、下载量、跟随数、分类与平台，
- * 位于截图下方（原版本列表的位置）。
- */
-@Composable
-private fun ProjectInfoSection(
-    project: PlatformProject,
-    classes: PlatformClasses
-) {
-    val context = LocalContext.current
-    val rows = buildList {
-        project.platformAuthors()?.takeIf { it.isNotEmpty() }?.let { authors ->
-            add(R.string.download_addon_info_authors to authors.joinToString(", "))
-        }
-        add(
-            R.string.download_addon_info_downloads to
-                formatNumberByLocale(context, project.platformDownloadCount())
-        )
-        project.platformFollows()?.let { follows ->
-            add(
-                R.string.download_addon_info_followers to
-                    formatNumberByLocale(context, follows)
-            )
-        }
-        project.platformCategories(classes)?.takeIf { it.isNotEmpty() }?.let { codes ->
-            var categoriesText = ""
-            for ((index, code) in codes.withIndex()) {
-                if (index > 0) categoriesText += " • "
-                categoriesText += stringResource(code.getDisplayName())
-            }
-            add(R.string.download_addon_info_categories to categoriesText)
-        }
-        add(R.string.download_addon_info_platform to project.platform().displayName)
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.download_addon_info_title),
-            style = MaterialTheme.typography.titleMedium
-        )
-        rows.forEach { (labelRes, value) ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    modifier = Modifier.width(112.dp),
-                    text = stringResource(labelRes),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = value,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
         }
     }
 }
