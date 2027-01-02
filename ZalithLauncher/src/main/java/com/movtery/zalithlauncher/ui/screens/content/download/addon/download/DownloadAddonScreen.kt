@@ -103,6 +103,7 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Cla
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DependencyEntry
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DownloadAddonState
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DownloadAddonVersionLoading
+import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.DownloadFileChooserDialog
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FavoriteIdentifier
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.favoriteStateText
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ProjectUrlsContent
